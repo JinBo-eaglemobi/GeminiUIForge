@@ -865,4 +865,17 @@
     <string name="uistudio_repair_confirm_title">拆分修复内嵌子页面</string>
     <string name="uistudio_repair_confirm_body">检测到 %1$d 处内嵌子界面（如 lineStake / betStake）。即将自动提取拆分为独立页面并转为外部引用实例。操作支持 Ctrl+Z 整体撤销。</string>
     <string name="uistudio_repair_done">修复完成：已自动新建 %1$d 个独立页面，双击引用组件即可进入编辑。</string>
+
+    <!-- UI Export & Game Project Unified Settings -->
+    <string name="export_settings_dialog_title">游戏工程关联与导出设置</string>
+    <string name="export_settings_format_section">纯代码资源导出格式</string>
+    <string name="export_format_separate_title">散装单页面 JSON</string>
+    <string name="export_format_separate_desc">每个页面独立生成 res/layout/{pageId}.json，组件实例走 src 外部解耦引用。开发期秒开与修改即所得。</string>
+    <string name="export_format_bundle_title">单一合包 JSON</string>
+    <string name="export_format_bundle_desc">全工程页面合并打包为单个 res/layout/bundle.json，纯文本可读可查，单文件一次性注册。</string>
+    <string name="export_format_binary_title">单一二进制合包</string>
+    <string name="export_format_binary_desc">采用 28 字节头 + Raw-Deflate 高压为 res/ui_bundle.bin，体积削减 95%，对齐工业级首包极速加载。</string>
+    <string name="export_settings_btn_save">保存配置</string>
+    <string name="export_settings_btn_save_and_export">保存并立即导出</string>
+    <string name="uistudio_export_settings_tip">游戏工程关联与导出设置</string>
 </resources>

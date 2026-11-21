@@ -1,5 +1,9 @@
 package org.gemini.ui.forge.service.game
 
+import kotlinx.serialization.json.*
+import org.gemini.ui.forge.model.export.UIExportConfig
+import org.gemini.ui.forge.model.export.UIExportFormat
+import org.gemini.ui.forge.model.export.UIExportManifest
 import org.gemini.ui.forge.model.ui.BlockProperties
 import org.gemini.ui.forge.model.ui.ImageResizeMode
 import org.gemini.ui.forge.model.ui.UIBlockType
@@ -7,31 +11,54 @@ import org.gemini.ui.forge.model.ui.UIStudioBlock
 import org.gemini.ui.forge.model.ui.UIStudioPage
 import org.gemini.ui.forge.ui.uistudio.model.UIAssetItem
 import org.gemini.ui.forge.ui.uistudio.model.UIAssetLibrary
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.zip.CRC32
+import java.util.zip.Deflater
 
 /**
- * 负责将 UI Studio 活跃视图（Page）与图元树（UIStudioBlock）导出为游戏工程中的
- * 纯代码 UIFactory TypeScript 布局配置，并同步复制引用的切片资产。
+ * 纯静态 UI 资源导出服务 (GameUiExportService)。
+ *
+ * 核心设计准则（职责纯化、绝对解耦）：
+ * 1. 程序只专职负责将 UI Studio 视图树导出为纯静态 UI 资源（支持三种格式）；
+ * 2. 程序只专职负责将切片图片资源物理同步到 res/gameui/ 静态目录；
+ * 3. 程序同步输出 export_manifest.json 元数据清单，包含当前导出格式的标准初始化代码配置 (initCodeSnippet)，
+ *    供程序内嵌入的 AI 架构师读取消费；
+ * 4. 程序绝对不参与业务代码 (Main.ts) 的篡改，绝对不参与编译打包与运行调度，代码与运行完全交由嵌入式 AI 自主执行！
  */
 object GameUiExportService {
 
     /**
-     * 将当前页面图元树与切片资产完整导出到游戏工程目录，并执行 node game/build.js 重新打包。
+     * 将当前页面或全工程页面图元树与切片资产完整导出至游戏工程目录。
+     *
+     * @param gameRootDir 游戏工程根目录（本地文件）
+     * @param page 当前活跃页面
+     * @param allPages 全工程所有平级页面列表（若为空则默认仅导出当前页面）
+     * @param assetLibrary 项目切片素材库实体
+     * @param exportConfig 导出格式专属配置（三态格式、相对路径等）
+     * @param onLog 实时日志回调
      */
     suspend fun exportPageToGameProject(
         gameRootDir: File,
         page: UIStudioPage,
         assetLibrary: UIAssetLibrary?,
+        allPages: List<UIStudioPage> = listOf(page),
+        exportConfig: UIExportConfig = UIExportConfig(),
         onLog: (String) -> Unit = {}
     ): Result<Unit> = runCatching {
         if (!gameRootDir.exists() || !gameRootDir.isDirectory) {
             error("游戏项目根目录不存在: ${gameRootDir.absolutePath}")
         }
 
-        onLog("🚀 开始将 UI Studio 页面 [${page.id}] 导出至游戏工程...")
+        val pagesToExport = if (allPages.isNotEmpty()) allPages else listOf(page)
+        val mainPageId = pagesToExport.find { it.id.equals("Main", ignoreCase = true) }?.id ?: page.id
+        onLog("🚀 开始导出 UI Studio 静态界面资源 (格式: ${exportConfig.format.name}, 页面数: ${pagesToExport.size})...")
 
-        // 1. 确保切片输出目录 build/res/gameui/ 存在
-        val resGameUiDir = File(gameRootDir, "build/res/gameui").apply { mkdirs() }
+        // 1. 确保切片输出目录与布局输出目录存在
+        val outputAssetDir = File(gameRootDir, "build/${exportConfig.outputAssetDir}").apply { mkdirs() }
+        val outputLayoutDir = File(gameRootDir, "build/${exportConfig.outputLayoutDir}").apply { mkdirs() }
         val userHome = System.getProperty("user.home") ?: ""
         val appDataDir = File(userHome, ".geminiuiforge")
 
@@ -39,7 +66,7 @@ object GameUiExportService {
         val assetHashMap = mutableMapOf<String, UIAssetItem>()
         assetLibrary?.let { collectAssetItems(it, assetHashMap) }
 
-        // 2. 扫描图元并物理同步切片资源
+        // 2. 扫描图元并物理同步切片图片资源
         val copiedFiles = mutableSetOf<String>()
         val blockAssetNames = mutableMapOf<String, String>() // block.id -> fileName
 
@@ -53,7 +80,7 @@ object GameUiExportService {
                     val fileName = File(relativePath).name
                     blockAssetNames[block.id] = fileName
 
-                    val targetFile = File(resGameUiDir, fileName)
+                    val targetFile = File(outputAssetDir, fileName)
                     if (sourceFile.exists() && (!targetFile.exists() || targetFile.length() != sourceFile.length())) {
                         sourceFile.copyTo(targetFile, overwrite = true)
                         copiedFiles.add(fileName)
@@ -66,79 +93,92 @@ object GameUiExportService {
             }
         }
 
-        for (block in page.blocks) {
-            scanBlockAssets(block)
+        for (p in pagesToExport) {
+            for (block in p.blocks) {
+                scanBlockAssets(block)
+            }
         }
 
         if (copiedFiles.isNotEmpty()) {
-            onLog("✅ 本次共同步 ${copiedFiles.size} 个切片资源至 build/res/gameui/")
+            onLog("✅ 本次共同步 ${copiedFiles.size} 个切片资源至 build/${exportConfig.outputAssetDir}/")
         } else {
             onLog("ℹ️ 切片资源无需更新或已与磁盘保持一致")
         }
 
-        // 3. 将 UIStudioBlock 树生成符合纯代码 UIFactory 规范的 TypeScript 配置
-        val canvasWidth = page.width
-        val canvasHeight = page.height
-        val elementsTsCode = generateElementsTsCode(page.blocks, blockAssetNames, indent = "        ")
+        // 3. 构建全工程页面的纯代码 JsonObject 字典与独立单页面输出
+        val layoutMap = mutableMapOf<String, JsonObject>()
+        val exportedPagePaths = mutableListOf<String>()
+        val jsonSerializer = Json { prettyPrint = true; encodeDefaults = true }
 
-        val layoutConfigTs = buildString {
-            appendLine("/**")
-            appendLine(" * 由 GeminiUIForge UI Studio 全自动导出的纯代码 UIFactory 页面布局配置。")
-            appendLine(" * 页面名称: ${page.id}")
-            appendLine(" * 设计基准分辨率: ${canvasWidth}x${canvasHeight}")
-            appendLine(" * 遵循规范: tsCore.UIFactory")
-            appendLine(" */")
-            appendLine("export const layoutConfig: any = {")
-            appendLine("    type: 'panel',")
-            appendLine("    name: '${page.id.ifBlank { "MainView" }}',")
-            appendLine("    x: 0,")
-            appendLine("    y: 0,")
-            appendLine("    width: $canvasWidth,")
-            appendLine("    height: $canvasHeight,")
-            if (page.controllers.isNotEmpty()) {
-                appendLine("    controllers: [")
-                appendLine(page.controllers.joinToString(",\n") { ctrl ->
-                    "        " + ctrl.toString()
-                })
-                appendLine("    ],")
-            }
-            if (page.transitions.isNotEmpty()) {
-                appendLine("    transitions: [")
-                appendLine(page.transitions.joinToString(",\n") { trans ->
-                    "        " + trans.toString()
-                })
-                appendLine("    ],")
-            }
-            appendLine("    elements: [")
-            append(elementsTsCode)
-            appendLine("    ]")
-            appendLine("};")
+        for (p in pagesToExport) {
+            val pageJson = serializePageToJson(p, blockAssetNames, exportConfig.outputLayoutDir)
+            val pathKey = "${exportConfig.outputLayoutDir}/${p.id}.json"
+            layoutMap[pathKey] = pageJson
+            exportedPagePaths.add(pathKey)
+
+            // 各页面标准独立 JSON 文件输出
+            val pageFile = File(outputLayoutDir, "${p.id}.json")
+            pageFile.writeText(jsonSerializer.encodeToString(pageJson), Charsets.UTF_8)
+            onLog("📄 生成页面布局 JSON: build/${exportConfig.outputLayoutDir}/${p.id}.json")
         }
 
-        // 4. 写入 game/src/ui/layoutConfig.ts
-        val layoutConfigFile = File(gameRootDir, "game/src/ui/layoutConfig.ts")
-        layoutConfigFile.parentFile.mkdirs()
-        layoutConfigFile.writeText(layoutConfigTs, Charsets.UTF_8)
-        onLog("📝 生成纯代码 UIFactory 配置文件: game/src/ui/layoutConfig.ts")
+        // 4. 根据用户选定的格式进行分流合包输出
+        when (exportConfig.format) {
+            UIExportFormat.SEPARATE_JSON -> {
+                onLog("✨ 模式 1 [散装单个界面 JSON] 导出完成，共输出 ${pagesToExport.size} 个独立页面资源。")
+            }
 
-        // 5. 调度执行 node game/build.js 编译打包至 build/main.min.js
-        onLog("⚡ 开始执行 rollup 编译打包 (node game/build.js)...")
-        val (packOk, packOutput) = GameEnvironmentManager.runProcess(
-            workDir = gameRootDir,
-            command = listOf("node", "game/build.js"),
-            timeoutMinutes = 3,
-            onLog = onLog
+            UIExportFormat.BUNDLE_JSON -> {
+                // 模式 2：单一合包明文 JSON (res/layout/bundle.json)
+                val bundleObj = buildJsonObject {
+                    put("version", "1.0")
+                    put("timestamp", org.gemini.ui.forge.getCurrentTimeMillis())
+                    put("layouts", JsonObject(layoutMap))
+                }
+                val bundleFile = File(outputLayoutDir, "bundle.json")
+                bundleFile.writeText(jsonSerializer.encodeToString(bundleObj), Charsets.UTF_8)
+                onLog("📦 模式 2 [单一合包 JSON] 导出成功: build/${exportConfig.outputLayoutDir}/bundle.json (含 ${layoutMap.size} 个页面)")
+            }
+
+            UIExportFormat.BINARY_BUNDLE -> {
+                // 模式 3：单一二进制合包 (res/ui_bundle.bin，28字节自定义文件头 + Raw-Deflate 高压)
+                val bundleObj = buildJsonObject {
+                    put("version", "1.0")
+                    put("timestamp", org.gemini.ui.forge.getCurrentTimeMillis())
+                    put("layouts", JsonObject(layoutMap))
+                }
+                val rawJsonBytes = bundleObj.toString().toByteArray(Charsets.UTF_8)
+                val binBytes = packBinaryBundle(rawJsonBytes)
+                val resDir = File(gameRootDir, "build/res").apply { mkdirs() }
+                val binFile = File(resDir, "ui_bundle.bin")
+                binFile.writeBytes(binBytes)
+
+                val ratio = if (rawJsonBytes.isNotEmpty()) (binBytes.size.toFloat() / rawJsonBytes.size.toFloat() * 100).toInt() else 0
+                onLog("⚡ 模式 3 [单一二进制合包] 导出成功: build/res/ui_bundle.bin (原始: ${rawJsonBytes.size / 1024}KB -> 压缩后: ${binBytes.size / 1024}KB, 压缩比: $ratio%)")
+            }
+        }
+
+        // 5. 自动清理已废弃的历史 TypeScript 布局源码文件 (若存在)
+        val oldTsFile = File(gameRootDir, "game/src/ui/layoutConfig.ts")
+        if (oldTsFile.exists()) {
+            oldTsFile.delete()
+            onLog("🧹 已自动清理过时的旧版 TypeScript 布局配置: game/src/ui/layoutConfig.ts")
+        }
+
+        // 6. 输出导出元数据清单与初始化代码配置模型 (export_manifest.json)，供嵌入式 AI 读取消费
+        val initSnippet = generateInitCodeSnippet(exportConfig.format, mainPageId, exportConfig.outputLayoutDir)
+        val manifest = UIExportManifest(
+            format = exportConfig.format,
+            timestamp = org.gemini.ui.forge.getCurrentTimeMillis(),
+            mainPageId = mainPageId,
+            exportedPages = exportedPagePaths,
+            initCodeSnippet = initSnippet
         )
-        if (!packOk) {
-            error("Rollup 编译打包失败: $packOutput")
-        }
+        val manifestFile = File(outputLayoutDir, "export_manifest.json")
+        manifestFile.writeText(jsonSerializer.encodeToString(manifest), Charsets.UTF_8)
+        onLog("📋 导出配置元数据与初始化代码清单已生成: build/${exportConfig.outputLayoutDir}/export_manifest.json")
 
-        val mainBundle = File(gameRootDir, "build/main.min.js")
-        if (!mainBundle.exists() || mainBundle.length() == 0L) {
-            error("打包产物 build/main.min.js 未生成或为空！")
-        }
-
-        onLog("🎉 UI Studio 页面与游戏代码编译闭环完成！产物大小: ${mainBundle.length() / 1024} KB")
+        onLog("🎉 UI 静态资源导出完成！具体的业务逻辑代码与运行由嵌入式 AI 自主执行。")
     }
 
     private fun collectAssetItems(library: UIAssetLibrary, map: MutableMap<String, UIAssetItem>) {
@@ -148,335 +188,438 @@ object GameUiExportService {
     }
 
     /**
-     * 将图元列表转换为 UIFactory element 配置的 TypeScript 源码字符串
+     * 根据当前选定的导出格式，精准生成对应的 TypeScript 初始化调用代码片段
      */
-    private fun generateElementsTsCode(
-        blocks: List<UIStudioBlock>,
+    fun generateInitCodeSnippet(
+        format: UIExportFormat,
+        mainPageId: String = "Main",
+        layoutDir: String = "res/layout"
+    ): String = when (format) {
+        UIExportFormat.SEPARATE_JSON -> """
+// [模式 1: 散装单页面独立 JSON 加载范式]
+tsCore.UIFactory.resBasePath = "res/gameui/";
+const layout = await Laya.loader.load("$layoutDir/$mainPageId.json", Laya.Loader.JSON);
+const mainPanel = tsCore.UIFactory.createPanel(layout, width, height);
+if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
+    fgui.GRoot.inst.addChild(mainPanel);
+}
+        """.trimIndent()
+
+        UIExportFormat.BUNDLE_JSON -> """
+// [模式 2: 单一合包明文 JSON 加载范式]
+tsCore.UIFactory.resBasePath = "res/gameui/";
+const bundle = await Laya.loader.load("$layoutDir/bundle.json", Laya.Loader.JSON);
+tsCore.UIFactory.registerBundle(bundle);
+const mainPanel = tsCore.UIFactory.createFromLayout("$layoutDir/$mainPageId.json");
+if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
+    fgui.GRoot.inst.addChild(mainPanel);
+}
+        """.trimIndent()
+
+        UIExportFormat.BINARY_BUNDLE -> """
+// [模式 3: 单一二进制高压合包加载范式]
+tsCore.UIFactory.resBasePath = "res/gameui/";
+await tsCore.UIFactory.loadBundle("res/ui_bundle");
+const mainPanel = tsCore.UIFactory.createFromLayout("$layoutDir/$mainPageId.json");
+if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
+    fgui.GRoot.inst.addChild(mainPanel);
+}
+        """.trimIndent()
+    }
+
+    /**
+     * 将单个 UIStudioPage 页面序列化为符合 UIFactory 标准的 JsonObject (IPanelConfig)
+     */
+    fun serializePageToJson(
+        page: UIStudioPage,
         assetNameMap: Map<String, String>,
-        indent: String
-    ): String = buildString {
-        for ((idx, block) in blocks.withIndex()) {
-            if (!block.isVisible) continue
+        layoutDir: String = "res/layout"
+    ): JsonObject = buildJsonObject {
+        put("type", "panel")
+        put("name", page.id.ifBlank { "MainView" })
+        put("x", 0)
+        put("y", 0)
+        put("width", page.width.toInt())
+        put("height", page.height.toInt())
 
-            val assetFileName = assetNameMap[block.id]
-            val x = block.bounds.left.toInt()
-            val y = block.bounds.top.toInt()
-            val w = block.bounds.width.toInt()
-            val h = block.bounds.height.toInt()
-            val alpha = block.opacity
+        if (page.controllers.isNotEmpty()) {
+            put("controllers", JsonArray(page.controllers))
+        }
 
-            appendLine("$indent{")
-            when (block.type) {
-                UIBlockType.BUTTON -> {
-                    val props = block.properties as? BlockProperties.ButtonProperties ?: BlockProperties.ButtonProperties()
-                    appendLine("$indent    type: 'button',")
-                    appendLine("$indent    name: '${block.id}',")
-                    appendLine("$indent    x: $x,")
-                    appendLine("$indent    y: $y,")
-                    appendLine("$indent    width: $w,")
-                    appendLine("$indent    height: $h,")
-                    appendLine("$indent    alpha: $alpha,")
-                    appendLine("$indent    downEffect: ${props.downEffect},")
-                    appendLine("$indent    downEffectValue: ${props.downEffectValue},")
-                    if (props.mode != "Common") {
-                        appendLine("$indent    mode: '${props.mode}',")
-                    }
-                    if (props.relatedController.isNotBlank()) {
-                        appendLine("$indent    relatedController: '${props.relatedController}',")
-                    }
-                    if (props.pageId.isNotBlank()) {
-                        appendLine("$indent    pageId: '${props.pageId}',")
-                    }
-                    if (props.text.isNotBlank()) {
-                        appendLine("$indent    text: '${props.text}',")
-                    }
-                    appendLine("$indent    elements: [")
+        if (page.transitions.isNotEmpty()) {
+            put("transitions", JsonArray(page.transitions))
+        }
 
-                    val buttonElements = mutableListOf<String>()
+        val elementsArray = buildJsonArray {
+            for (block in page.blocks) {
+                if (!block.isVisible) continue
+                add(serializeBlockToJson(block, assetNameMap, layoutDir))
+            }
+        }
+        put("elements", elementsArray)
+    }
+
+    /**
+     * 递归将单个 UIStudioBlock 序列化为符合 UIFactory 标准的 JsonObject
+     */
+    fun serializeBlockToJson(
+        block: UIStudioBlock,
+        assetNameMap: Map<String, String>,
+        layoutDir: String = "res/layout"
+    ): JsonObject = buildJsonObject {
+        val assetFileName = assetNameMap[block.id]
+        val x = block.bounds.left.toInt()
+        val y = block.bounds.top.toInt()
+        val w = block.bounds.width.toInt()
+        val h = block.bounds.height.toInt()
+        val alpha = block.opacity
+
+        // ★ 外部组件引用解耦：若该节点为组件引用实例 (targetPageId != null)，输出 src 外部引用属性，零 children！
+        if (!block.targetPageId.isNullOrBlank()) {
+            put("type", "panel")
+            put("name", block.id)
+            put("src", "$layoutDir/${block.targetPageId}.json")
+            put("x", x)
+            put("y", y)
+            put("width", w)
+            put("height", h)
+            if (alpha < 1.0f) put("alpha", alpha)
+            return@buildJsonObject
+        }
+
+        when (block.type) {
+            UIBlockType.BUTTON -> {
+                val props = block.properties as? BlockProperties.ButtonProperties ?: BlockProperties.ButtonProperties()
+                put("type", "button")
+                put("name", block.id)
+                put("x", x)
+                put("y", y)
+                put("width", w)
+                put("height", h)
+                if (alpha < 1.0f) put("alpha", alpha)
+                put("downEffect", props.downEffect)
+                put("downEffectValue", props.downEffectValue)
+                if (props.mode != "Common") put("mode", props.mode)
+                if (props.relatedController.isNotBlank()) put("relatedController", props.relatedController)
+                if (props.pageId.isNotBlank()) put("pageId", props.pageId)
+                if (props.text.isNotBlank()) put("text", props.text)
+
+                val btnElements = buildJsonArray {
                     if (!assetFileName.isNullOrBlank()) {
-                        val iconCode = buildString {
-                            appendLine("$indent        {")
-                            appendLine("$indent            type: 'icon',")
-                            appendLine("$indent            name: '${block.id}_icon',")
-                            appendLine("$indent            url: '$assetFileName',")
-                            appendLine("$indent            x: 0,")
-                            appendLine("$indent            y: 0,")
-                            appendLine("$indent            width: $w,")
-                            appendLine("$indent            height: $h")
-                            append("$indent        }")
+                        add(buildJsonObject {
+                            put("type", "icon")
+                            put("name", "${block.id}_icon")
+                            put("url", assetFileName)
+                            put("x", 0)
+                            put("y", 0)
+                            put("width", w)
+                            put("height", h)
+                        })
+                    }
+                    for (child in block.children) {
+                        if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir))
+                    }
+                }
+                put("elements", btnElements)
+            }
+
+            UIBlockType.LIST -> {
+                val props = block.properties as? BlockProperties.ListProperties ?: BlockProperties.ListProperties()
+                put("type", "list")
+                put("name", block.id)
+                put("x", x)
+                put("y", y)
+                put("width", w)
+                put("height", h)
+                if (alpha < 1.0f) put("alpha", alpha)
+                put("listLayout", props.listLayout)
+                put("lineGap", props.safeLineGap)
+                put("columnGap", props.safeColumnGap)
+                if (props.safeItemWidth > 0) put("itemWidth", props.safeItemWidth)
+                if (props.safeItemHeight > 0) put("itemHeight", props.safeItemHeight)
+                put("align", props.align)
+                put("verticalAlign", props.verticalAlign)
+                if (props.scrollType >= 0) {
+                    put("scrollType", props.scrollType)
+                    put("overflow", props.overflow)
+                }
+                if (props.safeLineCount > 0) put("lineCount", props.safeLineCount)
+                if (props.safeColumnCount > 0) put("columnCount", props.safeColumnCount)
+                if (props.autoResizeItem) put("autoResizeItem", true)
+                if (props.selectionMode != "None") put("selectionMode", props.selectionMode)
+                if (props.defaultItem.isNotBlank()) {
+                    put("defaultItem", props.defaultItem)
+                }
+                if (block.children.isNotEmpty()) {
+                    val listElements = buildJsonArray {
+                        for (child in block.children) {
+                            if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir))
                         }
-                        buttonElements.add(iconCode)
                     }
-
-                    if (block.children.isNotEmpty()) {
-                        val childrenCode = generateElementsTsCode(block.children, assetNameMap, "$indent        ").trimEnd()
-                        if (childrenCode.isNotBlank()) {
-                            buttonElements.add(childrenCode)
-                        }
-                    }
-
-                    if (buttonElements.isNotEmpty()) {
-                        appendLine(buttonElements.joinToString(",\n"))
-                    }
-                    appendLine("$indent    ]")
-                }
-
-                UIBlockType.LIST -> {
-                    val props = block.properties as? BlockProperties.ListProperties ?: BlockProperties.ListProperties()
-                    appendLine("$indent    type: 'list',")
-                    appendLine("$indent    name: '${block.id}',")
-                    appendLine("$indent    x: $x,")
-                    appendLine("$indent    y: $y,")
-                    appendLine("$indent    width: $w,")
-                    appendLine("$indent    height: $h,")
-                    appendLine("$indent    alpha: $alpha,")
-                    appendLine("$indent    listLayout: '${props.listLayout}',")
-                    appendLine("$indent    lineGap: ${props.safeLineGap},")
-                    appendLine("$indent    columnGap: ${props.safeColumnGap},")
-                    if (props.safeItemWidth > 0) appendLine("$indent    itemWidth: ${props.safeItemWidth},")
-                    if (props.safeItemHeight > 0) appendLine("$indent    itemHeight: ${props.safeItemHeight},")
-                    appendLine("$indent    align: '${props.align}',")
-                    appendLine("$indent    verticalAlign: '${props.verticalAlign}',")
-                    if (props.scrollType >= 0) {
-                        appendLine("$indent    scrollType: ${props.scrollType},")
-                        appendLine("$indent    overflow: ${props.overflow},")
-                    }
-                    if (props.safeLineCount > 0) appendLine("$indent    lineCount: ${props.safeLineCount},")
-                    if (props.safeColumnCount > 0) appendLine("$indent    columnCount: ${props.safeColumnCount},")
-                    if (props.autoResizeItem) appendLine("$indent    autoResizeItem: true,")
-                    if (props.selectionMode != "None") appendLine("$indent    selectionMode: '${props.selectionMode}',")
-                    if (props.defaultItem.isNotBlank()) {
-                        appendLine("$indent    defaultItem: '${props.defaultItem}',")
-                    }
-                    if (block.children.isNotEmpty()) {
-                        appendLine("$indent    elements: [")
-                        append(generateElementsTsCode(block.children, assetNameMap, "$indent        "))
-                        appendLine("$indent    ]")
-                    }
-                }
-
-                UIBlockType.PROGRESS_BAR -> {
-                    val props = block.properties as? BlockProperties.ProgressBarProperties ?: BlockProperties.ProgressBarProperties()
-                    appendLine("$indent    type: 'progressBar',")
-                    appendLine("$indent    name: '${block.id}',")
-                    appendLine("$indent    x: $x,")
-                    appendLine("$indent    y: $y,")
-                    appendLine("$indent    width: $w,")
-                    appendLine("$indent    height: $h,")
-                    appendLine("$indent    alpha: $alpha,")
-                    appendLine("$indent    max: ${props.max},")
-                    appendLine("$indent    value: ${props.value},")
-                    appendLine("$indent    titleType: '${props.titleType}'")
-                }
-
-                UIBlockType.SLIDER -> {
-                    val props = block.properties as? BlockProperties.SliderProperties ?: BlockProperties.SliderProperties()
-                    appendLine("$indent    type: 'slider',")
-                    appendLine("$indent    name: '${block.id}',")
-                    appendLine("$indent    x: $x,")
-                    appendLine("$indent    y: $y,")
-                    appendLine("$indent    width: $w,")
-                    appendLine("$indent    height: $h,")
-                    appendLine("$indent    alpha: $alpha,")
-                    appendLine("$indent    min: ${props.min},")
-                    appendLine("$indent    max: ${props.max},")
-                    appendLine("$indent    value: ${props.value},")
-                    appendLine("$indent    step: ${props.step},")
-                    appendLine("$indent    wholeNumbers: ${props.wholeNumbers}")
-                }
-
-                UIBlockType.COMBO_BOX, UIBlockType.POPUP_MENU -> {
-                    val props = block.properties as? BlockProperties.ComboBoxProperties ?: BlockProperties.ComboBoxProperties()
-                    appendLine("$indent    type: 'comboBox',")
-                    appendLine("$indent    name: '${block.id}',")
-                    appendLine("$indent    x: $x,")
-                    appendLine("$indent    y: $y,")
-                    appendLine("$indent    width: $w,")
-                    appendLine("$indent    height: $h,")
-                    appendLine("$indent    alpha: $alpha,")
-                    val itemsCode = props.items.joinToString(", ", "[", "]") { "'$it'" }
-                    appendLine("$indent    items: $itemsCode,")
-                    appendLine("$indent    selectedIndex: ${props.selectedIndex},")
-                    appendLine("$indent    visibleItemCount: ${props.visibleItemCount}")
-                }
-
-                UIBlockType.LOADER -> {
-                    val props = block.properties as? BlockProperties.LoaderProperties ?: BlockProperties.LoaderProperties()
-                    val url = props.url.ifBlank { assetFileName ?: "" }
-                    appendLine("$indent    type: 'icon',")
-                    appendLine("$indent    name: '${block.id}',")
-                    appendLine("$indent    url: '$url',")
-                    appendLine("$indent    x: $x,")
-                    appendLine("$indent    y: $y,")
-                    appendLine("$indent    width: $w,")
-                    appendLine("$indent    height: $h,")
-                    appendLine("$indent    alpha: $alpha,")
-                    appendLine("$indent    fill: '${props.fill}',")
-                    if (props.clip) appendLine("$indent    clip: true,")
-                    appendLine("$indent    align: '${props.align}',")
-                    appendLine("$indent    valign: '${props.verticalAlign}'")
-                }
-
-                UIBlockType.SPINE -> {
-                    val props = block.properties as? BlockProperties.SpineProperties ?: BlockProperties.SpineProperties()
-                    appendLine("$indent    type: 'spine',")
-                    appendLine("$indent    name: '${block.id}',")
-                    appendLine("$indent    x: $x,")
-                    appendLine("$indent    y: $y,")
-                    appendLine("$indent    width: $w,")
-                    appendLine("$indent    height: $h,")
-                    appendLine("$indent    alpha: $alpha,")
-                    appendLine("$indent    animationName: '${props.animationName}',")
-                    appendLine("$indent    skinName: '${props.skinName}',")
-                    appendLine("$indent    loop: ${props.loop},")
-                    appendLine("$indent    timeScale: ${props.timeScale}")
-                }
-
-                UIBlockType.SCROLL_BAR -> {
-                    val props = block.properties as? BlockProperties.ScrollBarProperties ?: BlockProperties.ScrollBarProperties()
-                    appendLine("$indent    type: 'scrollBar',")
-                    appendLine("$indent    name: '${block.id}',")
-                    appendLine("$indent    x: $x,")
-                    appendLine("$indent    y: $y,")
-                    appendLine("$indent    width: $w,")
-                    appendLine("$indent    height: $h,")
-                    appendLine("$indent    alpha: $alpha,")
-                    appendLine("$indent    fixedGripSize: ${props.fixedGripSize},")
-                    appendLine("$indent    arrowButton: ${props.arrowButton}")
-                }
-
-                UIBlockType.COMPONENT -> {
-                    val props = block.properties as? BlockProperties.ViewProperties ?: BlockProperties.ViewProperties()
-                    appendLine("$indent    type: 'panel',")
-                    appendLine("$indent    name: '${block.id}',")
-                    appendLine("$indent    x: $x,")
-                    appendLine("$indent    y: $y,")
-                    appendLine("$indent    width: $w,")
-                    appendLine("$indent    height: $h,")
-                    appendLine("$indent    alpha: $alpha,")
-                    if (props.layoutType != "none") {
-                        appendLine("$indent    layoutType: '${props.layoutType}',")
-                        appendLine("$indent    gap: ${props.gap},")
-                        if (props.flexWrap) appendLine("$indent    flexWrap: true,")
-                        if (props.alignItems != "flex-start") appendLine("$indent    alignItems: '${props.alignItems}',")
-                        if (props.justifyContent != "flex-start") appendLine("$indent    justifyContent: '${props.justifyContent}',")
-                    }
-                    if (props.scrollType >= 0) {
-                        appendLine("$indent    scrollType: ${props.scrollType},")
-                        appendLine("$indent    overflow: ${props.overflow},")
-                    }
-                    if (props.backgroundColor.isNotBlank()) {
-                        appendLine("$indent    background: { type: 'graph', fillColor: '${props.backgroundColor}' },")
-                    }
-                    appendLine("$indent    elements: [")
-                    append(generateElementsTsCode(block.children, assetNameMap, "$indent        "))
-                    appendLine("$indent    ]")
-                }
-
-                UIBlockType.TEXT -> {
-                    val props = block.properties as? BlockProperties.TextProperties ?: BlockProperties.TextProperties()
-                    val textVal = props.text.ifBlank { block.id }
-                    val hAlign = props.horizontalAlign.lowercase()
-                    val vAlign = if (props.verticalAlign.equals("CENTER", true)) "middle" else props.verticalAlign.lowercase()
-                    appendLine("$indent    type: 'text',")
-                    appendLine("$indent    name: '${block.id}',")
-                    appendLine("$indent    text: '$textVal',")
-                    appendLine("$indent    fontSize: ${props.textSize},")
-                    appendLine("$indent    color: '${props.textColor}',")
-                    appendLine("$indent    align: '$hAlign',")
-                    appendLine("$indent    valign: '$vAlign',")
-                    if (props.isUbb) appendLine("$indent    isUbb: true,")
-                    if (props.isBold) appendLine("$indent    bold: true,")
-                    if (props.isItalic) appendLine("$indent    italic: true,")
-                    if (props.underline) appendLine("$indent    underline: true,")
-                    if (props.singleLine) appendLine("$indent    singleLine: true,")
-                    if (props.strokeWidth > 0 && props.strokeColor.isNotBlank()) {
-                        appendLine("$indent    stroke: ${props.strokeWidth},")
-                        appendLine("$indent    strokeColor: '${props.strokeColor}',")
-                    }
-                    if (props.leading != 4) appendLine("$indent    leading: ${props.leading},")
-                    if (props.letterSpacing != 0) appendLine("$indent    letterSpacing: ${props.letterSpacing},")
-                    if (props.autoSize != "both") appendLine("$indent    autoSize: '${props.autoSize}',")
-                    appendLine("$indent    x: $x,")
-                    appendLine("$indent    y: $y,")
-                    appendLine("$indent    width: $w,")
-                    appendLine("$indent    height: $h,")
-                    appendLine("$indent    alpha: $alpha")
-                }
-
-                UIBlockType.INPUT -> {
-                    val props = block.properties as? BlockProperties.InputProperties ?: BlockProperties.InputProperties()
-                    appendLine("$indent    type: 'text',")
-                    appendLine("$indent    isInput: true,")
-                    appendLine("$indent    name: '${block.id}',")
-                    if (props.hintText.isNotBlank()) appendLine("$indent    promptText: '${props.hintText}',")
-                    appendLine("$indent    fontSize: ${props.textSize},")
-                    appendLine("$indent    color: '${props.textColor}',")
-                    if (props.maxLength > 0) appendLine("$indent    maxLength: ${props.maxLength},")
-                    if (props.isPassword) appendLine("$indent    isPassword: true,")
-                    appendLine("$indent    singleLine: ${props.singleLine},")
-                    appendLine("$indent    x: $x,")
-                    appendLine("$indent    y: $y,")
-                    appendLine("$indent    width: $w,")
-                    appendLine("$indent    height: $h,")
-                    appendLine("$indent    alpha: $alpha")
-                }
-
-                else -> {
-                    // 其他图元类型（IMAGE, ICON 等）
-                    val imgProps = block.properties as? BlockProperties.ImageProperties
-                    if (block.children.isNotEmpty()) {
-                        // 带有子图元的复合图元，构建为 panel 容器
-                        appendLine("$indent    type: 'panel',")
-                        appendLine("$indent    name: '${block.id}',")
-                        appendLine("$indent    x: $x,")
-                        appendLine("$indent    y: $y,")
-                        appendLine("$indent    width: $w,")
-                        appendLine("$indent    height: $h,")
-                        appendLine("$indent    alpha: $alpha,")
-                        appendLine("$indent    elements: [")
-                        if (!assetFileName.isNullOrBlank()) {
-                            appendLine("$indent        {")
-                            appendLine("$indent            type: 'icon',")
-                            appendLine("$indent            name: '${block.id}_bg',")
-                            appendLine("$indent            url: '$assetFileName',")
-                            appendLine("$indent            x: 0,")
-                            appendLine("$indent            y: 0,")
-                            appendLine("$indent            width: $w,")
-                            appendLine("$indent            height: $h")
-                            appendLine("$indent        },")
-                        }
-                        append(generateElementsTsCode(block.children, assetNameMap, "$indent        "))
-                        appendLine("$indent    ]")
-                    } else if (!assetFileName.isNullOrBlank()) {
-                        // 独立切片图元，构建为 icon
-                        appendLine("$indent    type: 'icon',")
-                        appendLine("$indent    name: '${block.id}',")
-                        appendLine("$indent    url: '$assetFileName',")
-                        if (imgProps != null && imgProps.resizeMode == ImageResizeMode.NINE_PATCH) {
-                            val np = imgProps.ninePatchConfig
-                            appendLine("$indent    sizeGrid: '${np.left},${np.top},${np.right},${np.bottom}',")
-                        }
-                        appendLine("$indent    x: $x,")
-                        appendLine("$indent    y: $y,")
-                        appendLine("$indent    width: $w,")
-                        appendLine("$indent    height: $h,")
-                        appendLine("$indent    alpha: $alpha")
-                    } else {
-                        // 空白占位图元，构建为基础 panel
-                        appendLine("$indent    type: 'panel',")
-                        appendLine("$indent    name: '${block.id}',")
-                        appendLine("$indent    x: $x,")
-                        appendLine("$indent    y: $y,")
-                        appendLine("$indent    width: $w,")
-                        appendLine("$indent    height: $h,")
-                        appendLine("$indent    alpha: $alpha")
-                    }
+                    put("elements", listElements)
                 }
             }
-            append("$indent}")
-            if (idx < blocks.size - 1) append(",")
-            appendLine()
+
+            UIBlockType.PROGRESS_BAR -> {
+                val props = block.properties as? BlockProperties.ProgressBarProperties ?: BlockProperties.ProgressBarProperties()
+                put("type", "progressBar")
+                put("name", block.id)
+                put("x", x)
+                put("y", y)
+                put("width", w)
+                put("height", h)
+                if (alpha < 1.0f) put("alpha", alpha)
+                put("max", props.max)
+                put("value", props.value)
+                put("titleType", props.titleType)
+            }
+
+            UIBlockType.SLIDER -> {
+                val props = block.properties as? BlockProperties.SliderProperties ?: BlockProperties.SliderProperties()
+                put("type", "slider")
+                put("name", block.id)
+                put("x", x)
+                put("y", y)
+                put("width", w)
+                put("height", h)
+                if (alpha < 1.0f) put("alpha", alpha)
+                put("min", props.min)
+                put("max", props.max)
+                put("value", props.value)
+                put("step", props.step)
+                put("wholeNumbers", props.wholeNumbers)
+            }
+
+            UIBlockType.COMBO_BOX, UIBlockType.POPUP_MENU -> {
+                val props = block.properties as? BlockProperties.ComboBoxProperties ?: BlockProperties.ComboBoxProperties()
+                put("type", "comboBox")
+                put("name", block.id)
+                put("x", x)
+                put("y", y)
+                put("width", w)
+                put("height", h)
+                if (alpha < 1.0f) put("alpha", alpha)
+                put("items", JsonArray(props.items.map { JsonPrimitive(it) }))
+                put("selectedIndex", props.selectedIndex)
+                put("visibleItemCount", props.visibleItemCount)
+            }
+
+            UIBlockType.LOADER -> {
+                val props = block.properties as? BlockProperties.LoaderProperties ?: BlockProperties.LoaderProperties()
+                val url = props.url.ifBlank { assetFileName ?: "" }
+                put("type", "icon")
+                put("name", block.id)
+                put("url", url)
+                put("x", x)
+                put("y", y)
+                put("width", w)
+                put("height", h)
+                if (alpha < 1.0f) put("alpha", alpha)
+                put("fill", props.fill)
+                if (props.clip) put("clip", true)
+                put("align", props.align)
+                put("valign", props.verticalAlign)
+            }
+
+            UIBlockType.SPINE -> {
+                val props = block.properties as? BlockProperties.SpineProperties ?: BlockProperties.SpineProperties()
+                put("type", "spine")
+                put("name", block.id)
+                put("x", x)
+                put("y", y)
+                put("width", w)
+                put("height", h)
+                if (alpha < 1.0f) put("alpha", alpha)
+                put("animationName", props.animationName)
+                put("skinName", props.skinName)
+                put("loop", props.loop)
+                put("timeScale", props.timeScale)
+            }
+
+            UIBlockType.SCROLL_BAR -> {
+                val props = block.properties as? BlockProperties.ScrollBarProperties ?: BlockProperties.ScrollBarProperties()
+                put("type", "scrollBar")
+                put("name", block.id)
+                put("x", x)
+                put("y", y)
+                put("width", w)
+                put("height", h)
+                if (alpha < 1.0f) put("alpha", alpha)
+                put("fixedGripSize", props.fixedGripSize)
+                put("arrowButton", props.arrowButton)
+            }
+
+            UIBlockType.COMPONENT -> {
+                val props = block.properties as? BlockProperties.ViewProperties ?: BlockProperties.ViewProperties()
+                put("type", "panel")
+                put("name", block.id)
+                put("x", x)
+                put("y", y)
+                put("width", w)
+                put("height", h)
+                if (alpha < 1.0f) put("alpha", alpha)
+                if (props.layoutType != "none") {
+                    put("layoutType", props.layoutType)
+                    put("gap", props.gap)
+                    if (props.flexWrap) put("flexWrap", true)
+                    if (props.alignItems != "flex-start") put("alignItems", props.alignItems)
+                    if (props.justifyContent != "flex-start") put("justifyContent", props.justifyContent)
+                }
+                if (props.scrollType >= 0) {
+                    put("scrollType", props.scrollType)
+                    put("overflow", props.overflow)
+                }
+                if (props.backgroundColor.isNotBlank()) {
+                    put("background", buildJsonObject {
+                        put("type", "graph")
+                        put("fillColor", props.backgroundColor)
+                    })
+                }
+                val childElements = buildJsonArray {
+                    for (child in block.children) {
+                        if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir))
+                    }
+                }
+                put("elements", childElements)
+            }
+
+            UIBlockType.TEXT -> {
+                val props = block.properties as? BlockProperties.TextProperties ?: BlockProperties.TextProperties()
+                val textVal = props.text.ifBlank { block.id }
+                val hAlign = props.horizontalAlign.lowercase()
+                val vAlign = if (props.verticalAlign.equals("CENTER", true)) "middle" else props.verticalAlign.lowercase()
+                put("type", "text")
+                put("name", block.id)
+                put("text", textVal)
+                put("fontSize", props.textSize)
+                put("color", props.textColor)
+                put("align", hAlign)
+                put("valign", vAlign)
+                if (props.isUbb) put("isUbb", true)
+                if (props.isBold) put("bold", true)
+                if (props.isItalic) put("italic", true)
+                if (props.underline) put("underline", true)
+                if (props.singleLine) put("singleLine", true)
+                if (props.strokeWidth > 0 && props.strokeColor.isNotBlank()) {
+                    put("stroke", props.strokeWidth)
+                    put("strokeColor", props.strokeColor)
+                }
+                if (props.leading != 4) put("leading", props.leading)
+                if (props.letterSpacing != 0) put("letterSpacing", props.letterSpacing)
+                if (props.autoSize != "both") put("autoSize", props.autoSize)
+                put("x", x)
+                put("y", y)
+                put("width", w)
+                put("height", h)
+                if (alpha < 1.0f) put("alpha", alpha)
+            }
+
+            UIBlockType.INPUT -> {
+                val props = block.properties as? BlockProperties.InputProperties ?: BlockProperties.InputProperties()
+                put("type", "text")
+                put("isInput", true)
+                put("name", block.id)
+                if (props.hintText.isNotBlank()) put("promptText", props.hintText)
+                put("fontSize", props.textSize)
+                put("color", props.textColor)
+                if (props.maxLength > 0) put("maxLength", props.maxLength)
+                if (props.isPassword) put("isPassword", true)
+                put("singleLine", props.singleLine)
+                put("x", x)
+                put("y", y)
+                put("width", w)
+                put("height", h)
+                if (alpha < 1.0f) put("alpha", alpha)
+            }
+
+            else -> {
+                val imgProps = block.properties as? BlockProperties.ImageProperties
+                if (block.children.isNotEmpty()) {
+                    put("type", "panel")
+                    put("name", block.id)
+                    put("x", x)
+                    put("y", y)
+                    put("width", w)
+                    put("height", h)
+                    if (alpha < 1.0f) put("alpha", alpha)
+                    val containerElements = buildJsonArray {
+                        if (!assetFileName.isNullOrBlank()) {
+                            add(buildJsonObject {
+                                put("type", "icon")
+                                put("name", "${block.id}_bg")
+                                put("url", assetFileName)
+                                put("x", 0)
+                                put("y", 0)
+                                put("width", w)
+                                put("height", h)
+                            })
+                        }
+                        for (child in block.children) {
+                            if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir))
+                        }
+                    }
+                    put("elements", containerElements)
+                } else if (!assetFileName.isNullOrBlank()) {
+                    put("type", "icon")
+                    put("name", block.id)
+                    put("url", assetFileName)
+                    if (imgProps != null && imgProps.resizeMode == ImageResizeMode.NINE_PATCH) {
+                        val np = imgProps.ninePatchConfig
+                        put("sizeGrid", "${np.left},${np.top},${np.right},${np.bottom}")
+                    }
+                    put("x", x)
+                    put("y", y)
+                    put("width", w)
+                    put("height", h)
+                    if (alpha < 1.0f) put("alpha", alpha)
+                } else {
+                    put("type", "panel")
+                    put("name", block.id)
+                    put("x", x)
+                    put("y", y)
+                    put("width", w)
+                    put("height", h)
+                    if (alpha < 1.0f) put("alpha", alpha)
+                }
+            }
         }
+    }
+
+    /**
+     * 将原始合包 JSON 字节流封包为标准的 28 字节头部 + Raw-Deflate 高压二进制文件流 (ui_bundle.bin)。
+     * 遵循白皮书 §四.2 工业级封包规范。
+     */
+    fun packBinaryBundle(rawJsonBytes: ByteArray): ByteArray {
+        val rawLen = rawJsonBytes.size
+        val crc = CRC32().apply { update(rawJsonBytes) }.value
+        val deflater = Deflater(Deflater.BEST_COMPRESSION, true)
+        deflater.setInput(rawJsonBytes)
+        deflater.finish()
+
+        val compBuffer = ByteArray(rawLen + 1024)
+        val compStream = ByteArrayOutputStream()
+        while (!deflater.finished()) {
+            val count = deflater.deflate(compBuffer)
+            compStream.write(compBuffer, 0, count)
+        }
+        deflater.end()
+        val compressedBytes = compStream.toByteArray()
+        val compLen = compressedBytes.size
+
+        val header = ByteBuffer.allocate(28).order(ByteOrder.BIG_ENDIAN).apply {
+            put('U'.code.toByte())
+            put('I'.code.toByte())
+            put('F'.code.toByte())
+            put('B'.code.toByte())
+            putShort(1.toShort())            // HeaderVer
+            put(0x01.toByte())               // Flags: Deflate 压缩
+            put(0x00.toByte())               // Crypto: 无加密
+            putInt(rawLen)                   // RawLength
+            putInt(compLen)                  // CompLength
+            putInt(crc.toInt())              // CRC32
+            putLong(0L)                      // 8 字节保留
+        }.array()
+
+        return header + compressedBytes
     }
 }

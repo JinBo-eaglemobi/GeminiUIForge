@@ -41,6 +41,8 @@ private object IosGameScaffoldBridge : GameScaffoldBridge {
         gameRootDirPath: String,
         page: org.gemini.ui.forge.model.ui.UIStudioPage,
         assetLibrary: org.gemini.ui.forge.ui.uistudio.model.UIAssetLibrary?,
+        allPages: List<org.gemini.ui.forge.model.ui.UIStudioPage>,
+        exportConfig: org.gemini.ui.forge.model.export.UIExportConfig,
         onLog: (String) -> Unit
     ): Result<Unit> =
         Result.failure(UnsupportedOperationException("iOS does not support game scaffold activation"))

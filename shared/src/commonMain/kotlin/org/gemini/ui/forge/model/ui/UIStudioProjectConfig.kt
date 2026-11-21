@@ -1,6 +1,7 @@
 package org.gemini.ui.forge.model.ui
 
 import kotlinx.serialization.Serializable
+import org.gemini.ui.forge.model.export.UIExportConfig
 
 /**
  * UI Studio 项目级公用配置文件数据模型 (template.json)
@@ -15,6 +16,7 @@ import kotlinx.serialization.Serializable
  * @property updatedAt 项目最后修改时间戳（毫秒）
  * @property gameProjectPath 关联的游戏代码工程物理路径
  * @property pageIndex 项目包含的所有页面轻量索引清单
+ * @property exportConfig 专属定制化导出配置（导出格式三态、输出目录与选项，首次由弹窗引导记录）
  */
 @Serializable
 data class UIStudioProjectConfig(
@@ -24,5 +26,6 @@ data class UIStudioProjectConfig(
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
     val gameProjectPath: String? = null,
-    val pageIndex: List<UIStudioPageIndexItem> = emptyList()
+    val pageIndex: List<UIStudioPageIndexItem> = emptyList(),
+    val exportConfig: UIExportConfig? = null
 )

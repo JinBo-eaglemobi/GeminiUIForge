@@ -2,6 +2,7 @@ package org.gemini.ui.forge.state.ui
 
 import kotlinx.serialization.Serializable
 import org.gemini.ui.forge.data.TemplateFile
+import org.gemini.ui.forge.model.export.UIExportConfig
 import org.gemini.ui.forge.model.ui.BlockProperties
 import org.gemini.ui.forge.model.ui.UIBlock
 import org.gemini.ui.forge.model.ui.UIBlockType
@@ -32,7 +33,9 @@ data class ProjectState(
     /** 模板创建时间戳（毫秒） */
     val createdAt: Long = 0L,
     /** 绑定的外部游戏工程物理根目录（为 UI Studio 提供游戏运行预览与代码生成对接） */
-    val gameProjectPath: String? = null
+    val gameProjectPath: String? = null,
+    /** UI Studio 专属资源导出配置（定制格式模式、路径等，首次弹窗配置并持久化） */
+    val exportConfig: UIExportConfig? = null
 ) {
 
     /**

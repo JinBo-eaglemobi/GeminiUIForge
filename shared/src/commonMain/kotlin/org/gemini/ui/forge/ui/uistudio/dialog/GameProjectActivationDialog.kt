@@ -3,6 +3,7 @@ package org.gemini.ui.forge.ui.uistudio.dialog
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,6 +26,8 @@ import androidx.compose.ui.unit.sp
 import geminiuiforge.composeapp.generated.resources.*
 import org.gemini.ui.forge.data.repository.TemplateRepository
 import org.gemini.ui.forge.extend.rememberClipboardAction
+import org.gemini.ui.forge.model.export.UIExportConfig
+import org.gemini.ui.forge.model.export.UIExportFormat
 import org.gemini.ui.forge.model.gameproject.GameProjectInspection
 import org.gemini.ui.forge.model.gameproject.GameProjectKind
 import org.gemini.ui.forge.ui.common.VerticalScrollbarAdapter
@@ -37,10 +40,14 @@ import org.gemini.ui.forge.utils.rememberFilePicker
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * UI Studio 首次运行游戏预览激活向导弹窗组件。
- * 遵循一文件一 Composable 铁律，提供项目名称设定、独立外部物理保存路径校验（拦截私有缓存目录）、
- * 实时环境检测/静默安装、源码与打包流水线调度进度条与终端流式日志输出。
- * 支持文本自由划词框选复制、一键复制全部日志、以及 960dp 巨幕全屏查看模式。
+ * UI Studio 游戏项目关联激活与纯代码资源导出一体化融合弹窗组件 (GameProjectActivationDialog)。
+ *
+ * 核心功能融合：
+ * 1. 游戏项目名称与宿主机外部物理保存目录设定（含私有缓存目录拦截防呆）；
+ * 2. 智能工程特征探测（完整已有项目 / 半成品源码 / 全新脚手架）；
+ * 3. 纯代码 UIFactory 资源导出三维格式定制 (散装单个JSON / 单一合包JSON / 单一二进制合包)；
+ * 4. 首次使用时由系统自动弹出引导，确认后持久化记忆并作为后续默认导出模式；
+ * 5. 全套环境检测、自动安装、脚手架写入与流式终端日志查看。
  */
 @Composable
 fun GameProjectActivationDialog(
@@ -64,6 +71,10 @@ fun GameProjectActivationDialog(
         }
         mutableStateOf(defaultParent)
     }
+
+    // 导出格式三态选择状态 (从工程持久化配置中恢复默认值)
+    val existingExportConfig = currentProject?.exportConfig ?: UIExportConfig()
+    var selectedFormat: UIExportFormat by remember { mutableStateOf(existingExportConfig.format) }
 
     var isConsoleFullscreen by remember { mutableStateOf(false) }
     val copyToClipboard = rememberClipboardAction()
@@ -100,7 +111,6 @@ fun GameProjectActivationDialog(
         }
     }
 
-    // 若检测到已有成熟工程的 package.json 中有工程名，且用户未修改过初始名称，智能同步填入
     LaunchedEffect(inspection?.detectedName) {
         val detected = inspection?.detectedName
         if (!detected.isNullOrBlank() && inputProjectName == initialProjectName) {
@@ -113,7 +123,6 @@ fun GameProjectActivationDialog(
 
     val logListState = rememberLazyListState()
 
-    // 系统目录选择器：唤起原生目录选择对话框
     val dirPicker = rememberFilePicker(
         title = stringResource(Res.string.gp_form_save_path_pick),
         isFolder = true,
@@ -130,7 +139,7 @@ fun GameProjectActivationDialog(
         }
     }
 
-    val dialogWidth = if (isConsoleFullscreen) spacing.dialogLargeWidth else spacing.dialogMediumWidth
+    val dialogWidth = if (isConsoleFullscreen) 1200.dp else spacing.dialogLargeWidth
 
     AppDraggableAlertDialog(
         onDismissRequest = {
@@ -150,19 +159,18 @@ fun GameProjectActivationDialog(
                     horizontalArrangement = Arrangement.spacedBy(spacing.small)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.PlayCircle,
+                        imageVector = Icons.Default.Tune,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
                     Text(
-                        text = stringResource(Res.string.game_activation_dialog_title),
+                        text = stringResource(Res.string.export_settings_dialog_title),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
-                // 全屏/退出全屏快捷手柄
                 AppIconButton(
                     imageVector = if (isConsoleFullscreen) Icons.Default.FullscreenExit else Icons.Default.Fullscreen,
                     onClick = { isConsoleFullscreen = !isConsoleFullscreen },
@@ -179,7 +187,6 @@ fun GameProjectActivationDialog(
                     .padding(vertical = spacing.small),
                 verticalArrangement = Arrangement.spacedBy(spacing.medium)
             ) {
-                // 非全屏模式下展示完整配置表单
                 if (!isConsoleFullscreen) {
                     // 顶部说明提示条
                     Surface(
@@ -211,7 +218,14 @@ fun GameProjectActivationDialog(
                         }
                     }
 
-                    // 项目名称输入
+                    // ==================== 板块一：游戏工程关联物理路径 ====================
+                    Text(
+                        text = "一、 游戏项目路径与名称",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
                     OutlinedTextField(
                         value = inputProjectName,
                         onValueChange = { inputProjectName = it },
@@ -221,7 +235,6 @@ fun GameProjectActivationDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    // 保存父目录输入与警告
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(spacing.small)
@@ -230,7 +243,7 @@ fun GameProjectActivationDialog(
                             value = inputParentPath,
                             onValueChange = { inputParentPath = it },
                             label = { Text(stringResource(Res.string.game_activation_field_project_path)) },
-                            placeholder = { Text("请选择或输入项目保存父目录") },
+                            placeholder = { Text("请选择或输入项目保存父目录，例如 D:/WorkSpace/Idea/TypeScript") },
                             singleLine = true,
                             isError = !isPathValid,
                             enabled = !isActivating,
@@ -430,6 +443,49 @@ fun GameProjectActivationDialog(
                             }
                         }
                     }
+
+                    // ==================== 板块二：纯代码 UIFactory 资源导出格式定制 (三卡片 Bento) ====================
+                    Text(
+                        text = "二、 " + stringResource(Res.string.export_settings_format_section),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.small)
+                    ) {
+                        ExportFormatCard(
+                            title = stringResource(Res.string.export_format_separate_title),
+                            description = stringResource(Res.string.export_format_separate_desc),
+                            icon = Icons.Default.Description,
+                            tag = "开发期推荐",
+                            isSelected = selectedFormat == UIExportFormat.SEPARATE_JSON,
+                            onClick = { selectedFormat = UIExportFormat.SEPARATE_JSON },
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        ExportFormatCard(
+                            title = stringResource(Res.string.export_format_bundle_title),
+                            description = stringResource(Res.string.export_format_bundle_desc),
+                            icon = Icons.Default.FolderZip,
+                            tag = "生产期明文",
+                            isSelected = selectedFormat == UIExportFormat.BUNDLE_JSON,
+                            onClick = { selectedFormat = UIExportFormat.BUNDLE_JSON },
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        ExportFormatCard(
+                            title = stringResource(Res.string.export_format_binary_title),
+                            description = stringResource(Res.string.export_format_binary_desc),
+                            icon = Icons.Default.Bolt,
+                            tag = "95%无损高压",
+                            isSelected = selectedFormat == UIExportFormat.BINARY_BUNDLE,
+                            onClick = { selectedFormat = UIExportFormat.BINARY_BUNDLE },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 } else {
                     // 全屏模式下展示紧凑单行状态摘要
                     Surface(
@@ -460,7 +516,7 @@ fun GameProjectActivationDialog(
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
-                                    text = "项目: $inputProjectName  |  目录: $finalProjectDirectory",
+                                    text = "项目: $inputProjectName  |  目录: $finalProjectDirectory  |  格式: ${selectedFormat.name}",
                                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -488,7 +544,6 @@ fun GameProjectActivationDialog(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(spacing.small)
                     ) {
-                        // 步骤指示、当前消息与右上角日志操作栏
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -513,7 +568,6 @@ fun GameProjectActivationDialog(
                                 )
                             }
 
-                            // 控制台操作工具栏（复制全部日志 + 全屏切换）
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall)
@@ -524,10 +578,7 @@ fun GameProjectActivationDialog(
                                         imageVector = Icons.Default.ContentCopy,
                                         onClick = {
                                             val allLogs = state.gameActivationLogs.joinToString("\n")
-                                            copyToClipboard(
-                                                allLogs,
-                                                copySuccessMsg
-                                            )
+                                            copyToClipboard(allLogs, copySuccessMsg)
                                         },
                                         tier = AppIconButtonTier.COMPACT,
                                         tooltip = stringResource(Res.string.game_activation_console_copy_all)
@@ -550,8 +601,7 @@ fun GameProjectActivationDialog(
                             )
                         }
 
-                        // 终端日志控制台（常规 240dp，全屏模式 480dp）
-                        val consoleHeight = if (isConsoleFullscreen) 480.dp else 240.dp
+                        val consoleHeight = if (isConsoleFullscreen) 480.dp else 200.dp
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -560,7 +610,6 @@ fun GameProjectActivationDialog(
                                 .background(Color(0xFF1E1E1E))
                                 .border(1.dp, Color(0xFF333333), RoundedCornerShape(8.dp))
                         ) {
-                            // 自由划词选择容器，支持鼠标框选与 Ctrl+C 复制
                             SelectionContainer(modifier = Modifier.fillMaxSize()) {
                                 LazyColumn(
                                     state = logListState,
@@ -596,7 +645,6 @@ fun GameProjectActivationDialog(
                     }
                 }
 
-                // 错误信息展示
                 if (!state.gameActivationError.isNullOrBlank()) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
@@ -627,53 +675,81 @@ fun GameProjectActivationDialog(
         confirmButton = {
             val isCompleteProject = inspection?.kind == GameProjectKind.COMPLETE_PROJECT
             val isSourceProject = inspection?.kind == GameProjectKind.PARTIAL_SOURCE_PROJECT
+            val isAlreadyActivated = inspection?.kind == GameProjectKind.ALREADY_ACTIVATED ||
+                (!currentProject?.gameProjectPath.isNullOrBlank() && viewModel.scaffoldBridge.isGameProjectActivated(currentProject!!.gameProjectPath!!))
 
-            Button(
-                onClick = {
-                    if (isCompleteProject) {
-                        viewModel.bindExistingGameProject(
-                            repo = templateRepo,
-                            gameProjectName = inputProjectName.trim(),
-                            targetDir = finalProjectDirectory
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+                // 操作 1：仅保存配置
+                OutlinedButton(
+                    onClick = {
+                        val newConfig = UIExportConfig(format = selectedFormat)
+                        viewModel.updateGameProjectAndExportConfig(finalProjectDirectory, newConfig, templateRepo)
+                        viewModel.dismissGameActivationDialog()
+                    },
+                    enabled = canConfirm
+                ) {
+                    Text(stringResource(Res.string.export_settings_btn_save))
+                }
+
+                // 操作 2：初始化并激活 / 保存并立即导出
+                Button(
+                    onClick = {
+                        val newConfig = UIExportConfig(format = selectedFormat)
+                        viewModel.updateGameProjectAndExportConfig(finalProjectDirectory, newConfig, templateRepo)
+
+                        if (isAlreadyActivated) {
+                            // 已激活成熟工程：直接关闭弹窗并触发纯数据资源导出与运行
+                            viewModel.dismissGameActivationDialog()
+                            viewModel.onRunPreviewClicked()
+                        } else if (isCompleteProject) {
+                            viewModel.bindExistingGameProject(
+                                repo = templateRepo,
+                                gameProjectName = inputProjectName.trim(),
+                                targetDir = finalProjectDirectory
+                            )
+                        } else {
+                            viewModel.activateGameProject(
+                                repo = templateRepo,
+                                gameProjectName = inputProjectName.trim(),
+                                targetDir = finalProjectDirectory
+                            )
+                        }
+                    },
+                    enabled = canConfirm,
+                    colors = if (isCompleteProject || isAlreadyActivated) {
+                        ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF2E7D32),
+                            contentColor = Color.White
                         )
                     } else {
-                        viewModel.activateGameProject(
-                            repo = templateRepo,
-                            gameProjectName = inputProjectName.trim(),
-                            targetDir = finalProjectDirectory
-                        )
+                        ButtonDefaults.buttonColors()
                     }
-                },
-                enabled = canConfirm,
-                colors = if (isCompleteProject) {
-                    ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF2E7D32),
-                        contentColor = Color.White
-                    )
-                } else {
-                    ButtonDefaults.buttonColors()
-                }
-            ) {
-                if (isActivating) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                    Spacer(Modifier.width(spacing.small))
-                    Text(stringResource(Res.string.game_activation_step_installing_deps))
-                } else if (isCompleteProject) {
-                    Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(spacing.extraSmall))
-                    Text(stringResource(Res.string.game_activation_btn_bind_existing))
-                } else if (isSourceProject) {
-                    Icon(Icons.Default.Build, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(spacing.extraSmall))
-                    Text(stringResource(Res.string.game_activation_btn_build_existing))
-                } else {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(spacing.extraSmall))
-                    Text(stringResource(Res.string.game_activation_btn_confirm))
+                ) {
+                    if (isActivating) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(Modifier.width(spacing.small))
+                        Text(stringResource(Res.string.game_activation_step_installing_deps))
+                    } else if (isAlreadyActivated) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(spacing.extraSmall))
+                        Text(stringResource(Res.string.export_settings_btn_save_and_export))
+                    } else if (isCompleteProject) {
+                        Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(spacing.extraSmall))
+                        Text(stringResource(Res.string.game_activation_btn_bind_existing))
+                    } else if (isSourceProject) {
+                        Icon(Icons.Default.Build, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(spacing.extraSmall))
+                        Text(stringResource(Res.string.game_activation_btn_build_existing))
+                    } else {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(spacing.extraSmall))
+                        Text(stringResource(Res.string.game_activation_btn_confirm))
+                    }
                 }
             }
         },
@@ -700,4 +776,75 @@ fun GameProjectActivationDialog(
             }
         }
     )
+}
+
+/**
+ * 导出格式单选 Bento 卡片
+ */
+@Composable
+private fun ExportFormatCard(
+    title: String,
+    description: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tag: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    val bgColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(bgColor)
+            .border(if (isSelected) 2.dp else 1.dp, borderColor, RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(12.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.padding(2.dp)
+                ) {
+                    Text(
+                        text = tag,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                    )
+                }
+            }
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }

@@ -67,6 +67,9 @@
      1. `mode = "REPLACE_PAGE"`：全量替换或新建指定视图页面（传入 `viewName`, `canvasWidth`, `canvasHeight`, `elements`）；
      2. `mode = "REPLACE_CONTAINER"`：局部重构指定父容器（`targetId`）内部的子图元列表（`elements`），保持容器外壳与同级组件不变；
      3. `mode = "PATCH"`：对指定页面（`viewName`）内的图元执行精确增量操作（`elements` 中每项指定 `op: "UPDATE" | "ADD" | "REMOVE"`，配合 `id`、属性字段或 `parentBlockId`）；
+   - **【纯代码资源纯静态导出铁律 (Pure-Static Resource Export Redline)】**：
+     - 全系统严禁生成任何包含 `layoutConfig.ts` 的 TypeScript 源码，所有 UI 导出统一通过 `GameUiExportService` 输出为纯静态声明式 JSON 资源（`res/layout/*.json` 与合包 `res/layout/bundle.json` 或二进制 `res/ui_bundle.bin`）；
+     - 组件引用实例统一通过 `"src": "res/layout/{targetPageId}.json"` 建立外部解耦引用，由游戏端 UIFactory 纯数据驱动加载，彻底消除重新编译 TS 代码开销；
    - **【AI 视图命名纯英文绝对红线】**：在声明 `viewName` 或 `targetPageId` 时，**必须且仅能使用纯英文标识符**（仅允许英文字母、数字和下划线，如 `MainPage`, `slots_window`, `bottom_control_hud`），**绝对禁止使用任何中文字符**！
 
 8. **独立文生图与素材绘制铁律 (Independent Text-to-Image Redline)**：

@@ -400,7 +400,6 @@ object GameScaffoldService {
     ) {
         val gameDir = File(gameRootDir, "game").apply { mkdirs() }
         val gameSrcDir = File(gameDir, "src").apply { mkdirs() }
-        val gameSrcUiDir = File(gameSrcDir, "ui").apply { mkdirs() }
         val buildDir = File(gameRootDir, "build").apply { mkdirs() }
 
         fun safeWrite(file: File, tplName: String, transform: (String) -> String = { it }) {
@@ -434,13 +433,7 @@ object GameScaffoldService {
                 .replace("{{CANVAS_HEIGHT}}", canvasHeight.toString())
         }
 
-        // 6. game/src/ui/layoutConfig.ts
-        safeWrite(File(gameSrcUiDir, "layoutConfig.ts"), "game/src/ui/layoutConfig.ts.tpl") {
-            it.replace("{{CANVAS_WIDTH}}", canvasWidth.toString())
-                .replace("{{CANVAS_HEIGHT}}", canvasHeight.toString())
-        }
-
-        // 7. game/libs/common.d.ts (类型定义)
+        // 6. game/libs/common.d.ts (类型定义)
         safeCopy("game/libs/common.d.ts", File(gameDir, "libs/common.d.ts"))
 
         // 8. build/index.html

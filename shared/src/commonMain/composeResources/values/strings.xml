@@ -855,4 +855,17 @@
     <string name="uistudio_repair_confirm_title">Extract Inline Sub-Pages</string>
     <string name="uistudio_repair_confirm_body">Found %1$d inline sub-page(s) (such as lineStake/betStake). They will be extracted into independent pages and converted to external references. You can undo this via Ctrl+Z.</string>
     <string name="uistudio_repair_done">Repair complete: created %1$d standalone pages. Double-click any component to edit.</string>
+
+    <!-- UI Export & Game Project Unified Settings -->
+    <string name="export_settings_dialog_title">Game Project &amp; Export Settings</string>
+    <string name="export_settings_format_section">Pure-Code Resource Export Format</string>
+    <string name="export_format_separate_title">Separate Layout JSON</string>
+    <string name="export_format_separate_desc">Export each page as an independent res/layout/{pageId}.json. Component instances use src external decoupling references. Ideal for instant local dev.</string>
+    <string name="export_format_bundle_title">Single Bundle JSON</string>
+    <string name="export_format_bundle_desc">Pack all pages into a single res/layout/bundle.json. Human readable plain text, batch registers in one call.</string>
+    <string name="export_format_binary_title">Binary Bundle (.bin)</string>
+    <string name="export_format_binary_desc">Compress with 28-byte header &amp; Raw-Deflate into res/ui_bundle.bin. Slashes size by 95% for production fast-start.</string>
+    <string name="export_settings_btn_save">Save Settings</string>
+    <string name="export_settings_btn_save_and_export">Save &amp; Export Now</string>
+    <string name="uistudio_export_settings_tip">Game Project &amp; Export Settings</string>
 </resources>

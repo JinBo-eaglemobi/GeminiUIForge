@@ -193,6 +193,7 @@ class TemplateRepository(
                 createdAt = projectState.createdAt,
                 updatedAt = org.gemini.ui.forge.getCurrentTimeMillis(),
                 gameProjectPath = projectState.gameProjectPath,
+                exportConfig = projectState.exportConfig,
                 pageIndex = projectState.studioPages.map { page ->
                     UIStudioPageIndexItem(id = page.id)
                 }
@@ -421,7 +422,8 @@ class TemplateRepository(
                     pages = emptyList(),
                     studioPages = assembledPages,
                     createdAt = config.createdAt,
-                    gameProjectPath = config.gameProjectPath
+                    gameProjectPath = config.gameProjectPath,
+                    exportConfig = config.exportConfig
                 )
                 return validateAndCleanMissingReferencesInMemory(runtimeState)
             } catch (e: Exception) {

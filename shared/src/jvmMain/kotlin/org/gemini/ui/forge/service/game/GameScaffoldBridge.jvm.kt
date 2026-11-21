@@ -77,12 +77,16 @@ class JvmGameScaffoldBridge : GameScaffoldBridge {
         gameRootDirPath: String,
         page: UIStudioPage,
         assetLibrary: UIAssetLibrary?,
+        allPages: List<UIStudioPage>,
+        exportConfig: org.gemini.ui.forge.model.export.UIExportConfig,
         onLog: (String) -> Unit
     ): Result<Unit> =
         GameUiExportService.exportPageToGameProject(
             gameRootDir = File(gameRootDirPath),
             page = page,
             assetLibrary = assetLibrary,
+            allPages = allPages,
+            exportConfig = exportConfig,
             onLog = onLog
         )
 }

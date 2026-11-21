@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import geminiuiforge.composeapp.generated.resources.Res
 import geminiuiforge.composeapp.generated.resources.action_save_layout
+import geminiuiforge.composeapp.generated.resources.uistudio_export_settings_tip
 import geminiuiforge.composeapp.generated.resources.app_name
 import geminiuiforge.composeapp.generated.resources.back_to_home
 import geminiuiforge.composeapp.generated.resources.menu_help
@@ -214,6 +215,15 @@ fun UIStudioTopBar(
                     tier = AppIconButtonTier.LARGE,
                     tooltip = stringResource(Res.string.ui_studio_btn_run_preview),
                     tint = if (isGameActivated) Color(0xFF4CAF50) else MaterialTheme.colorScheme.primary
+                )
+
+                // 游戏工程关联与纯代码资源导出设置按钮 (常驻唤出融合弹窗)
+                AppIconButton(
+                    imageVector = Icons.Default.Tune,
+                    onClick = { viewModel.showGameActivationDialog() },
+                    tier = AppIconButtonTier.LARGE,
+                    tooltip = stringResource(Res.string.uistudio_export_settings_tip),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 // 一键保存工程按钮（带未保存状态小圆点指示）

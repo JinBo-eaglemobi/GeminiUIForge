@@ -1,5 +1,6 @@
 package org.gemini.ui.forge.service.game
 
+import org.gemini.ui.forge.model.export.UIExportConfig
 import org.gemini.ui.forge.model.gameproject.ForgeGameProjectConfig
 import org.gemini.ui.forge.model.gameproject.GameProjectInspection
 import org.gemini.ui.forge.model.ui.UIStudioPage
@@ -52,6 +53,8 @@ interface GameScaffoldBridge {
         gameRootDirPath: String,
         page: UIStudioPage,
         assetLibrary: UIAssetLibrary?,
+        allPages: List<UIStudioPage> = listOf(page),
+        exportConfig: UIExportConfig = UIExportConfig(),
         onLog: (String) -> Unit = {}
     ): Result<Unit>
 }

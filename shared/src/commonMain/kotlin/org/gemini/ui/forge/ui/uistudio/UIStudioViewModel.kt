@@ -16,6 +16,7 @@ import org.gemini.ui.forge.manager.ConfigManager
 import org.gemini.ui.forge.manager.SessionTrafficStore
 import org.gemini.ui.forge.model.assetsheet.AssetImportDraft
 import org.gemini.ui.forge.model.assetsheet.NormalizedAssetItem
+import org.gemini.ui.forge.model.export.UIExportConfig
 import org.gemini.ui.forge.model.ui.UIStudioPage
 import org.gemini.ui.forge.model.ui.UIStudioProjectConfig
 import org.gemini.ui.forge.service.LocalMattingService
@@ -310,22 +311,53 @@ class UIStudioViewModel {
     }
 
     /**
+     * 更新工程绑定的游戏路径与纯代码资源导出专属配置，并原子持久化到 template.json。
+     */
+    fun updateGameProjectAndExportConfig(
+        path: String,
+        exportConfig: UIExportConfig,
+        repo: TemplateRepository
+    ) {
+        val proj = state.project ?: return
+        val updated = proj.copy(
+            gameProjectPath = path.trim().ifBlank { null },
+            exportConfig = exportConfig
+        )
+        state = state.copy(project = updated, isDirty = true)
+        scope.launch {
+            repo.saveTemplate(updated.projectId, updated)
+            Toast.show("游戏工程路径与导出配置已保存", ToastType.SUCCESS)
+        }
+    }
+
+    /**
      * 点击【▶ 运行预览】核心处理流程：
-     * 若已绑定且已激活则直接拉起浏览器打开静态预览服务；
-     * 否则弹出首次激活与初始化配置向导弹窗。
+     * 1. 若尚未配置关联路径或尚未选择导出格式，则自动拦截并唤起融合设置弹窗引导初次配置；
+     * 2. 若已配置且工程已激活，直接按选定格式将全工程导出为纯静态资源 (res/layout/ 与 res/gameui/)，并秒级拉起浏览器预览！
+     * 3. 若已配置但工程未激活，同样呼出融合弹窗引导激活。
      */
     fun onRunPreviewClicked() {
         val proj = state.project ?: return
         val gamePath = proj.gameProjectPath
-        if (!gamePath.isNullOrBlank() && scaffoldBridge.isGameProjectActivated(gamePath)) {
+
+        // 初次使用拦截引导：未配置游戏路径或未配置导出格式时，弹出融合设置向导
+        if (gamePath.isNullOrBlank() || proj.exportConfig == null) {
+            showGameActivationDialog()
+            return
+        }
+
+        if (scaffoldBridge.isGameProjectActivated(gamePath)) {
             val currentView = state.currentView
             if (currentView != null) {
                 Toast.show("正在同步UI并构建预览...", ToastType.INFO)
                 scope.launch {
+                    val exportCfg = proj.exportConfig ?: UIExportConfig()
                     scaffoldBridge.exportCurrentPageToGame(
                         gameRootDirPath = gamePath,
                         page = currentView,
-                        assetLibrary = state.assetLibrary
+                        assetLibrary = state.assetLibrary,
+                        allPages = proj.studioPages,
+                        exportConfig = exportCfg
                     )
                     val previewUrl = scaffoldBridge.getPreviewUrl(gamePath)
                     if (!previewUrl.isNullOrBlank()) {
