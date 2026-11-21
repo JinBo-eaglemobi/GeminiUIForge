@@ -331,6 +331,44 @@ class UIStudioViewModel {
     }
 
     /**
+     * 显式以给定的目标目录和导出配置执行保存、导出与浏览器预览，消除状态延迟闭包。
+     */
+    fun exportAndPreviewGame(
+        targetDir: String,
+        exportConfig: UIExportConfig,
+        repo: TemplateRepository
+    ) {
+        val proj = state.project ?: return
+        val updated = proj.copy(
+            gameProjectPath = targetDir.trim().ifBlank { null },
+            exportConfig = exportConfig
+        )
+        state = state.copy(project = updated, isDirty = true)
+        scope.launch {
+            repo.saveTemplate(updated.projectId, updated)
+            val exportPage = state.currentView
+                ?: updated.studioPages.find { it.id.equals("Main", ignoreCase = true) }
+                ?: updated.studioPages.firstOrNull()
+            if (exportPage != null) {
+                Toast.show("正在导出UI资源并启动预览...", ToastType.INFO)
+                scaffoldBridge.exportCurrentPageToGame(
+                    gameRootDirPath = targetDir,
+                    page = exportPage,
+                    assetLibrary = state.assetLibrary,
+                    allPages = updated.studioPages,
+                    exportConfig = exportConfig
+                )
+                val previewUrl = scaffoldBridge.getPreviewUrl(targetDir)
+                if (!previewUrl.isNullOrBlank()) {
+                    getPlatform().openInBrowser(previewUrl)
+                }
+            } else {
+                Toast.show("当前工程中没有可导出的页面", ToastType.INFO)
+            }
+        }
+    }
+
+    /**
      * 点击【▶ 运行预览】核心处理流程：
      * 1. 若尚未配置关联路径或尚未选择导出格式，则自动拦截并唤起融合设置弹窗引导初次配置；
      * 2. 若已配置且工程已激活，直接按选定格式将全工程导出为纯静态资源 (res/layout/ 与 res/gameui/)，并秒级拉起浏览器预览！
@@ -347,16 +385,18 @@ class UIStudioViewModel {
         }
 
         if (scaffoldBridge.isGameProjectActivated(gamePath)) {
-            val currentView = state.currentView
-            if (currentView != null) {
+            val exportPage = state.currentView
+                ?: proj.studioPages.find { it.id.equals("Main", ignoreCase = true) }
+                ?: proj.studioPages.firstOrNull()
+            if (exportPage != null) {
                 Toast.show("正在同步UI并构建预览...", ToastType.INFO)
                 scope.launch {
-                    val exportCfg = proj.exportConfig ?: UIExportConfig()
+                    val exportCfg = state.project?.exportConfig ?: proj.exportConfig ?: UIExportConfig()
                     scaffoldBridge.exportCurrentPageToGame(
                         gameRootDirPath = gamePath,
-                        page = currentView,
+                        page = exportPage,
                         assetLibrary = state.assetLibrary,
-                        allPages = proj.studioPages,
+                        allPages = state.project?.studioPages ?: proj.studioPages,
                         exportConfig = exportCfg
                     )
                     val previewUrl = scaffoldBridge.getPreviewUrl(gamePath)

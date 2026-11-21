@@ -698,9 +698,9 @@ fun GameProjectActivationDialog(
                         viewModel.updateGameProjectAndExportConfig(finalProjectDirectory, newConfig, templateRepo)
 
                         if (isAlreadyActivated) {
-                            // 已激活成熟工程：直接关闭弹窗并触发纯数据资源导出与运行
+                            // 已激活成熟工程：直接关闭弹窗并显式使用最新选定的格式执行导出与运行
                             viewModel.dismissGameActivationDialog()
-                            viewModel.onRunPreviewClicked()
+                            viewModel.exportAndPreviewGame(finalProjectDirectory, newConfig, templateRepo)
                         } else if (isCompleteProject) {
                             viewModel.bindExistingGameProject(
                                 repo = templateRepo,
