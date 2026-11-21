@@ -224,7 +224,7 @@ if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
 tsCore.UIFactory.resBasePath = "res/gameui/";
 const bundle = await Laya.loader.load("$layoutDir/bundle.json", Laya.Loader.JSON);
 tsCore.UIFactory.registerBundle(bundle);
-const mainPanel = tsCore.UIFactory.createFromLayout("$layoutDir/$mainPageId.json");
+const mainPanel = tsCore.UIFactory.createFromConfig("$layoutDir/$mainPageId.json");
 if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
     fgui.GRoot.inst.addChild(mainPanel);
 }
@@ -234,7 +234,7 @@ if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
 // [模式 3: 单一二进制高压合包加载范式]
 tsCore.UIFactory.resBasePath = "res/gameui/";
 await tsCore.UIFactory.loadBundle("res/ui_bundle");
-const mainPanel = tsCore.UIFactory.createFromLayout("$layoutDir/$mainPageId.json");
+const mainPanel = tsCore.UIFactory.createFromConfig("$layoutDir/$mainPageId.json");
 if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
     fgui.GRoot.inst.addChild(mainPanel);
 }
