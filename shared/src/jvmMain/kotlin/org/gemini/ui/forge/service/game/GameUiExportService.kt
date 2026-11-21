@@ -179,7 +179,13 @@ object GameUiExportService {
             onLog("🧹 已自动清理过时的旧版 TypeScript 布局配置: game/src/ui/layoutConfig.ts")
         }
 
-        // 6. 输出导出元数据清单与初始化代码配置模型 (export_manifest.json)，供嵌入式 AI 读取消费
+        // 7. 清理 build/res/layout/ 中误放的旧 export_manifest.json (保持静态资源目录 100% 纯净)
+        val legacyManifestInLayout = File(outputLayoutDir, "export_manifest.json")
+        if (legacyManifestInLayout.exists()) {
+            legacyManifestInLayout.delete()
+        }
+
+        // 8. 将导出元数据清单与初始化代码配置记录至工程根目录的 forge-game.json (或工程根目录)
         val initSnippet = generateInitCodeSnippet(exportConfig.format, mainPageId, exportConfig.outputLayoutDir)
         val manifest = UIExportManifest(
             format = exportConfig.format,
@@ -188,9 +194,23 @@ object GameUiExportService {
             exportedPages = exportedPagePaths,
             initCodeSnippet = initSnippet
         )
-        val manifestFile = File(outputLayoutDir, "export_manifest.json")
-        manifestFile.writeText(jsonSerializer.encodeToString(manifest), Charsets.UTF_8)
-        onLog("📋 导出配置元数据与初始化代码清单已生成: build/${exportConfig.outputLayoutDir}/export_manifest.json")
+        val forgeGameFile = File(gameRootDir, "forge-game.json")
+        if (forgeGameFile.exists()) {
+            try {
+                val oldConfig = jsonSerializer.decodeFromString<org.gemini.ui.forge.model.gameproject.ForgeGameProjectConfig>(forgeGameFile.readText(Charsets.UTF_8))
+                val updatedConfig = oldConfig.copy(exportManifest = manifest, updatedAt = org.gemini.ui.forge.getCurrentTimeMillis())
+                forgeGameFile.writeText(jsonSerializer.encodeToString(updatedConfig), Charsets.UTF_8)
+                onLog("📋 导出清单与初始化代码已成功记录至工程根配置: forge-game.json")
+            } catch (e: Exception) {
+                val rootManifestFile = File(gameRootDir, "export_manifest.json")
+                rootManifestFile.writeText(jsonSerializer.encodeToString(manifest), Charsets.UTF_8)
+                onLog("📋 导出清单已记录至工程根目录: export_manifest.json")
+            }
+        } else {
+            val rootManifestFile = File(gameRootDir, "export_manifest.json")
+            rootManifestFile.writeText(jsonSerializer.encodeToString(manifest), Charsets.UTF_8)
+            onLog("📋 导出清单已记录至工程根目录: export_manifest.json")
+        }
 
         onLog("🎉 UI 静态资源导出完成！具体的业务逻辑代码与运行由嵌入式 AI 自主执行。")
     }
@@ -679,8 +699,8 @@ if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
         if (currentFormat.isBundle) {
             val layoutFiles = outputLayoutDir.listFiles() ?: emptyArray()
             for (f in layoutFiles) {
-                // 排除 bundle.json 与 export_manifest.json 元数据
-                if (f.isFile && f.name.endsWith(".json") && f.name != "bundle.json" && f.name != "export_manifest.json") {
+                // 仅保留合包文件 bundle.json，其余单页面与旧 manifest 全部清理
+                if (f.isFile && f.name.endsWith(".json") && f.name != "bundle.json") {
                     f.delete()
                     purgedCount++
                 }

@@ -1,6 +1,7 @@
 package org.gemini.ui.forge.model.gameproject
 
 import kotlinx.serialization.Serializable
+import org.gemini.ui.forge.model.export.UIExportManifest
 
 /**
  * 专属于 GeminiUIForge 生成/纳管的外部独立游戏项目的核心识别配置文件 (forge-game.json)。
@@ -20,6 +21,7 @@ import kotlinx.serialization.Serializable
  * @property canvasHeight 游戏设计基准高度（从 UI Studio 继承）
  * @property createdAt 项目创建时间戳（毫秒）
  * @property updatedAt 项目最后修改时间戳（毫秒）
+ * @property exportManifest 纯静态 UI 资源最新导出清单与初始化代码配置模型 (供嵌入式 AI 调取，不污染游戏资源目录)
  */
 @Serializable
 data class ForgeGameProjectConfig(
@@ -35,5 +37,6 @@ data class ForgeGameProjectConfig(
     val canvasWidth: Int = 1080,
     val canvasHeight: Int = 1920,
     val createdAt: Long = 0L,
-    val updatedAt: Long = 0L
+    val updatedAt: Long = 0L,
+    val exportManifest: UIExportManifest? = null
 )
