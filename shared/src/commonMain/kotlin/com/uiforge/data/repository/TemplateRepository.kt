@@ -368,9 +368,10 @@ class TemplateRepository(
                 try {
                     val content = fileStorage.readFromFile("$pagesDir/$fileName")
                     if (!content.isNullOrBlank()) {
-                        val normalized = if (content.contains("org.gemini.ui.forge")) {
-                            content.replace("org.gemini.ui.forge", "com.uiforge")
-                        } else content
+                        val cleanBom = content.trim().removePrefix("\uFEFF")
+                        val normalized = if (cleanBom.contains("org.gemini.ui.forge")) {
+                            cleanBom.replace("org.gemini.ui.forge", "com.uiforge")
+                        } else cleanBom
                         val page = looseJson.decodeFromString<UIStudioPage>(normalized)
                         loadedPagesMap[page.id] = page
                     }
@@ -415,9 +416,10 @@ class TemplateRepository(
      */
     private suspend fun parseTemplateJsonContent(dirName: String, content: String): ProjectState? {
         val sanitizedName = sanitizeName(dirName)
-        val normalizedContent = if (content.contains("org.gemini.ui.forge")) {
-            content.replace("org.gemini.ui.forge", "com.uiforge")
-        } else content
+        val cleanBomContent = content.trim().removePrefix("\uFEFF")
+        val normalizedContent = if (cleanBomContent.contains("org.gemini.ui.forge")) {
+            cleanBomContent.replace("org.gemini.ui.forge", "com.uiforge")
+        } else cleanBomContent
         // 1. 优先尝试解析为全新的纯净项目级公用配置 (UIStudioProjectConfig)
         if (normalizedContent.contains("\"pageIndex\"")) {
             try {
@@ -465,9 +467,10 @@ class TemplateRepository(
             try {
                 val content = fileStorage.readFromFile("$pagesDir/$fileName")
                 if (!content.isNullOrBlank()) {
-                    val normalized = if (content.contains("org.gemini.ui.forge")) {
-                        content.replace("org.gemini.ui.forge", "com.uiforge")
-                    } else content
+                    val cleanBom = content.trim().removePrefix("\uFEFF")
+                    val normalized = if (cleanBom.contains("org.gemini.ui.forge")) {
+                        cleanBom.replace("org.gemini.ui.forge", "com.uiforge")
+                    } else cleanBom
                     val page = looseJson.decodeFromString<UIStudioPage>(normalized)
                     loadedPagesMap[page.id] = page
                 }
