@@ -750,7 +750,7 @@
     <string name="game_activation_field_project_path">游戏保存目录 (父目录)</string>
     <string name="game_activation_final_directory">最终存放目录</string>
     <string name="game_activation_field_select_path">浏览选择...</string>
-    <string name="game_activation_path_private_cache_error">游戏项目目录严禁存放在程序私有缓存路径（~/.geminiuiforge）下！</string>
+    <string name="game_activation_path_private_cache_error">游戏项目目录严禁存放在程序私有缓存路径（~/.uiforge）下！</string>
     <string name="game_activation_path_empty_error">请选择有效的游戏保存目录。</string>
     <string name="game_activation_name_empty_error">请输入有效的游戏项目名称。</string>
     <string name="game_activation_btn_activate">激活并运行</string>

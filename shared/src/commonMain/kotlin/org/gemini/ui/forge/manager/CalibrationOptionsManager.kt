@@ -9,7 +9,7 @@ import org.gemini.ui.forge.utils.AppLogger
  * 全局校验后处理选项仓库 (单例)
  *
  * 承载顶部状态栏校验拆分下拉按钮的两个独立选项状态，并经 ConfigManager 持久化到
- * `~/.geminiuiforge/config.conf`，实现跨重启的全局记忆：
+ * `~/.uiforge/config.conf`，实现跨重启的全局记忆：
  * - [syncData]  选项 a：校验后参考数据同步模块数据 (UI 默认未勾选，用户未操作过即显示未勾选)
  * - [alsoCrop]  选项 b：校验后同时使用参考范围对参考图进行切图并保存到磁盘 (默认关闭)
  *

@@ -45,7 +45,7 @@ actual class LocalFileStorage {
         return false
     }
 
-    actual suspend fun getDataDir(): String = "$userHomePath.geminiuiforge"
+    actual suspend fun getDataDir(): String = "$userHomePath.uiforge"
 
     actual suspend fun saveToFile(fileName: String, content: String): String {
         try {

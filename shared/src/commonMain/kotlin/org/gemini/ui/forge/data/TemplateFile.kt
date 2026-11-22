@@ -233,7 +233,7 @@ class TemplateFile(
         /**
          * 快捷工厂方法：以操作系统当前用户主目录 [userHomePath] 为基准创建实例。
          *
-         * 适用于读写全局配置文件、用户持久化缓存（如 `~/.geminiuiforge/`）：
+         * 适用于读写全局配置文件、用户持久化缓存（如 `~/.uiforge/`）：
          * 自动绑定当前用户的主目录（User Home）。
          *
          * @param relativePath 相对于当前用户主目录的相对路径

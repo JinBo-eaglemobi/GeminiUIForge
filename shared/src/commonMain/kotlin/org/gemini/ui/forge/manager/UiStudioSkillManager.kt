@@ -19,7 +19,7 @@ import org.gemini.ui.forge.utils.LocalFileStorage
  * 【核心架构原则】：
  * 1. 技能配置文件与人设指令 100% 外部 Markdown 文件化（YAML Frontmatter + Markdown Instructions），代码中 0 技能数据硬编码；
  * 2. 复用通用 ExternalResourceLoader 基础加载器，外部优先 -> 内置出厂预设兜底，Cache Miss 时自动释放落盘到磁盘；
- * 3. 动态扫描支持：自动感知 ~/.geminiuiforge/skills/<skill_id>/SKILL.md 子目录下新增的标准技能并动态挂载；
+ * 3. 动态扫描支持：自动感知 ~/.uiforge/skills/<skill_id>/SKILL.md 子目录下新增的标准技能并动态挂载；
  * 4. 严格遵循完全按需懒加载原则（On-Demand Loading），使用时异步加载并进入内存缓存，启动期零 I/O；
  * 5. 独立于 PromptManager，专职于技能结构反序列化与运行时工具调度。
  */

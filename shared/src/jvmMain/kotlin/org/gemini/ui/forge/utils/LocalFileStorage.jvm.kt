@@ -5,7 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 actual class LocalFileStorage {
-    private var dataDir = File(org.gemini.ui.forge.userHomePath, ".geminiuiforge")
+    private var dataDir = File(org.gemini.ui.forge.userHomePath, ".uiforge")
 
     companion object {
         private var hasMigrated = false

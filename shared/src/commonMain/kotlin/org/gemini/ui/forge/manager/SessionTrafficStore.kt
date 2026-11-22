@@ -11,8 +11,8 @@ import org.gemini.ui.forge.utils.looseJson
  * 原始通信档案（Raw Traffic Archive）本地持久化管理器。
  *
  * 存储路径规则：
- * 1. 项目模式（UI Studio 绑定的项目会话）：`~/.geminiuiforge/templates/{proj}/sessions/{sessionId}/traffic/{seq}_{direction}.json`
- * 2. 全局模式（非项目绑定的独立场景）：`~/.geminiuiforge/sessions/{safeScope}/{sessionId}/traffic/{seq}_{direction}.json`
+ * 1. 项目模式（UI Studio 绑定的项目会话）：`~/.uiforge/templates/{proj}/sessions/{sessionId}/traffic/{seq}_{direction}.json`
+ * 2. 全局模式（非项目绑定的独立场景）：`~/.uiforge/sessions/{safeScope}/{sessionId}/traffic/{seq}_{direction}.json`
  *
  * 严格遵循旁路分文件存储原则与项目高内聚原则，不污染主会话 JSON，按需轻量加载。
  */

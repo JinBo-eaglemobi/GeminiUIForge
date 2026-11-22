@@ -27,7 +27,7 @@ object McpTrafficInspector {
     const val MAX_LOGS_PER_SESSION = 1000
 
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-    private val logFilePath: String = "$userHomePath/.geminiuiforge/logs/mcp_traffic.log"
+    private val logFilePath: String = "$userHomePath/.uiforge/logs/mcp_traffic.log"
 
     private val _logs = MutableStateFlow<List<McpTrafficRecord>>(emptyList())
     /** 全局双向报文流 (最新条目在前) */

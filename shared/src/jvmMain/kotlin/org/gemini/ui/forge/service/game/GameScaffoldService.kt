@@ -22,7 +22,7 @@ object GameScaffoldService {
 
     /**
      * 校验游戏保存目录是否合法。
-     * 铁律：游戏保存目录必须由用户指定，且严禁存放在程序自身私有缓存目录（~/.geminiuiforge）下！
+     * 铁律：游戏保存目录必须由用户指定，且严禁存放在程序自身私有缓存目录（~/.uiforge）下！
      *
      * @return 错误文案，若返回 null 表示路径完全合法有效。
      */
@@ -34,10 +34,10 @@ object GameScaffoldService {
         val absPath = file.absolutePath.replace("\\", "/").lowercase()
 
         val userHome = System.getProperty("user.home")?.replace("\\", "/")?.lowercase()
-        val privateCachePath = if (userHome != null) "$userHome/.geminiuiforge" else null
+        val privateCachePath = if (userHome != null) "$userHome/.uiforge" else null
 
         if (privateCachePath != null && (absPath == privateCachePath || absPath.startsWith("$privateCachePath/"))) {
-            return "游戏保存目录严禁存放在程序私有缓存目录 (~/.geminiuiforge) 下，请选择外部独立的磁盘工作目录！"
+            return "游戏保存目录严禁存放在程序私有缓存目录 (~/.uiforge) 下，请选择外部独立的磁盘工作目录！"
         }
         return null
     }

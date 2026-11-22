@@ -25,7 +25,7 @@ object SystemElevationHelper {
      */
     fun isRunAsAdminEnabled(): Boolean {
         return try {
-            val confFile = File(org.gemini.ui.forge.userHomePath, ".geminiuiforge/config.conf")
+            val confFile = File(org.gemini.ui.forge.userHomePath, ".uiforge/config.conf")
             if (!confFile.exists()) return true
             val line = confFile.readLines().firstOrNull { it.trim().startsWith("export $RUN_AS_ADMIN_KEY=") }
             val value = line?.substringAfter("=")?.trim()?.removeSurrounding("\"")
@@ -39,11 +39,11 @@ object SystemElevationHelper {
     /**
      * 设置“以管理员身份运行”全局开关
      *
-     * 同步持久化写入 ~/.geminiuiforge/config.conf
+     * 同步持久化写入 ~/.uiforge/config.conf
      */
     fun setRunAsAdminEnabled(enabled: Boolean) {
         try {
-            val confFile = File(org.gemini.ui.forge.userHomePath, ".geminiuiforge/config.conf")
+            val confFile = File(org.gemini.ui.forge.userHomePath, ".uiforge/config.conf")
             if (!confFile.parentFile.exists()) {
                 confFile.parentFile.mkdirs()
             }

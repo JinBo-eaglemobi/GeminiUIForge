@@ -157,7 +157,7 @@ UI Studio 独立工作台是 Gemini UI Forge 针对现代游戏 UI 切片资产�
   - **未配置严格为 null 与杜绝硬编码默认路径**：当前工程若未关联代码项目，其路径配置严格保持为 `null`，向导弹窗中保存父目录与最终存放目录默认保持为空白与破折号占位，绝对杜绝任何写死的默认路径（如 `D:/WorkSpace/LayaBox`），未明确选择保存目录时「初始化并激活」按钮强制保持禁用；
   - **工程专属持久化与一键清除解绑**：关联的游戏代码工程路径（`gameProjectPath`）作为当前 UI Studio 工程的专有属性，在保存与加载时 100% 同步落盘于该工程私有目录下的 `template.json` 中，互不干扰；弹窗与业务层支持显式一键「清除配置」，将项目代码路径重置为 `null` 并即时原子刷盘；
   - 界面动态高亮展示「最终存放目录」（父目录 + 项目名），并随用户输入实时联动刷新，杜绝路径层级混乱；
-  - **私有缓存物理拦截**：强校验拦截机制，对最终存放目录严格排查，严禁选在软件私有缓存目录（`~/.geminiuiforge` 及其子路径）下，确保项目代码的持久安全与独立归属。
+  - **私有缓存物理拦截**：强校验拦截机制，对最终存放目录严格排查，严禁选在软件私有缓存目录（`~/.uiforge` 及其子路径）下，确保项目代码的持久安全与独立归属。
 - **工程特征智能探测与无损接入机制 (Smart Inspection & Lossless Activation)**：
   - **非侵入式四态特征探测**：在用户选定或输入路径时，系统自动对目标目录进行非侵入式特征排查，精准识别四种工程状态：已激活工程（`ALREADY_ACTIVATED`）、完整成熟工程（`COMPLETE_PROJECT`，已具备 `package.json`、源码与构建产物 `build/index.html`/`main.min.js`）、源码工程（`PARTIAL_SOURCE_PROJECT`，具备源码但缺少构建产物）以及空白/新目录（`EMPTY_OR_NEW`）；
   - **既有工程文件与依赖绝对保护**：全面废除盲目覆写逻辑。脚手架写入时对目标工程中任何已存在的文件（`package.json`、`tsconfig.json`、源码等）严格执行物理只读保护，严禁覆写；检测到已存在 `node_modules` 依赖库时自动跳过耗时的全量安装，彻底保障既有代码与依赖的完整性；
@@ -230,11 +230,11 @@ UI Studio 独立工作台是 Gemini UI Forge 针对现代游戏 UI 切片资产�
     - **页面引用实例智能自动路由与零反向污染**：在执行 `ADD` 增量补丁时，若目标父节点（`parentBlockId`）为页面引用组件（`targetPageId != null`），系统严禁将其直接追加到当前宿主页面的 children 中，而是智能拦截并自动路由重定向追加至对应的目标独立子页面（`targetSubPage`）顶层；同时在任何子页面更新或保存时，**绝对禁止调用 `syncReferencedPageRecursively` 将子页面的图元反向复制塞回宿主引用节点的 `children` 中**；当外部通过 `REPLACE_PAGE` 重建页面、或通过 `PATCH` (`op = "UPDATE"`) 显式传入 `children: []` / 绑定 `targetPageId` 清理了该节点的 `children` 时，其 `children` 彻底清空为 `emptyList()` 并落盘，不再保存任何历史 `children`（而对于未经外部触碰处理的历史本地文件节点，仍原样保留磁盘原有的 `children` 供后续新建页面提取）；
     - **纯容器/引用节点免误绑与切片槽位内切等比适配 (Contain Fit)**：`autoFitAssetsToSlots` 严格跳过 `isPureContainer == true` 与 `targetPageId != null` 的节点，杜绝容器被自动绑上贴图或篡改尺寸；当绑定切片的图元顯式指定了槽位框 `[x, y, w, h]` 且与切片原生宽高比存在偏差（$> 5\%$）时，采用框内等比内切居中（`scale = minOf(w / assetW, h / assetH)`），确保切片既保持原生纵横比不变形，又绝不超出或撑破父容器底边。
 
-11. **【游戏项目独立保存目录与防缓存污染红线】**：游戏项目的源码、依赖库与运行编译产物必须保存在用户显式指定的外部独立物理目录中，**绝对严禁**存放在程序自身私有缓存目录（如 `~/.geminiuiforge/templates/...`）下，从底层杜绝因程序缓存清理导致用户代码被误删的严重隐患；
+11. **【游戏项目独立保存目录与防缓存污染红线】**：游戏项目的源码、依赖库与运行编译产物必须保存在用户显式指定的外部独立物理目录中，**绝对严禁**存放在程序自身私有缓存目录（如 `~/.uiforge/templates/...`）下，从底层杜绝因程序缓存清理导致用户代码被误删的严重隐患；
 12. **【专属配置文件单一事实源红线 (forge-game.json)】**：未包含有效专属识别配置文件 `forge-game.json` 的目录，系统坚决不认定为有效游戏工程；运行预览时若项目已激活则直接浏览器极速拉起，未激活则强制弹出向导弹窗完成环境就绪、脚手架写入与完整构建流水线校验；
 13. **【纯代码 UIFactory 界面导出与切片物理同步红线】**：
     - **规范化纯代码构建**：游戏端 UI 一律严格遵循《纯代码创建UI规则 (UIFactory)》标准规范，通过 `tsCore.UIFactory` 配置化工厂驱动纯代码 FGUI 界面（严禁使用 Laya 原生对象）。UI Studio 当前视图自动转换为 `game/src/ui/layoutConfig.ts`（包含 icon、panel、尺寸、坐标、不透明度与层级树），并在主类 `game/src/Main.ts` 中通过 `UIFactory.createPanel(layoutConfig, width, height)` 纯代码构建并挂载至 `fgui.GRoot.inst`；
-    - **切片素材原子物理同步**：每次导出时，系统自动扫描当前视图引用的全部素材切片，并将其从程序数据目录（`~/.geminiuiforge/templates/{projectName}/assets/...`）物理同步拷贝至游戏工程的静态资源目录（`build/res/gameui/<fileName>`）；全局统一配置 `tsCore.UIFactory.resBasePath = "res/gameui/"`，实现切片相对路径的无缝静态寻址与加载；
+    - **切片素材原子物理同步**：每次导出时，系统自动扫描当前视图引用的全部素材切片，并将其从程序数据目录（`~/.uiforge/templates/{projectName}/assets/...`）物理同步拷贝至游戏工程的静态资源目录（`build/res/gameui/<fileName>`）；全局统一配置 `tsCore.UIFactory.resBasePath = "res/gameui/"`，实现切片相对路径的无缝静态寻址与加载；
     - **GM 动态脚本批加载流水线与 Google Analytics 脱敏**：静态脚手架（`build/index.html` 与 `build/index.js`）完全对齐 GM 商业工程的动态分批脚本加载流水线，统一引入 `common.min.js` 及其类型定义 `common.d.ts`，彻底剥离第三方谷歌统计（Google Analytics）逻辑，确保单机纯净、秒级启动并在本地 `http://localhost:1234/` 端口实现 100% 视觉无损预览。
 14. **【纯代码组件按 Type 严格分发与按钮点击变暗特效红线】**：
     - **严格 Type 单一事实源分发**：系统将 UI Studio 图元树转换为 `layoutConfig.ts` 时，**必须 100% 严格依据图元自身的强类型字段 `block.type`（`UIBlockType`）决定导出组件类型，绝对禁止依据图元名称（如包含 btn/button）进行任何模糊猜测**；

@@ -19,7 +19,7 @@ class SavePromptTool(
     override val name: String = "save_prompt"
 
     override val description: String =
-        "保存或更新指定的 AI 提示词/规范模板内容。修改后立即持久化至本地外部存储目录 (~/.geminiuiforge/prompts/) 并对后续全部生成任务即时生效。"
+        "保存或更新指定的 AI 提示词/规范模板内容。修改后立即持久化至本地外部存储目录 (~/.uiforge/prompts/) 并对后续全部生成任务即时生效。"
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = false,

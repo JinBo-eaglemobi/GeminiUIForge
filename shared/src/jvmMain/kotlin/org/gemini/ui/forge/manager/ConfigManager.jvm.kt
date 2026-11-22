@@ -9,15 +9,15 @@ import org.gemini.ui.forge.utils.AppLogger
 actual open class ConfigManager {
     /**
      * JVM (桌面端) 平台的配置文件路径。
-     * 将配置存储在用户的 Home 目录下的隐藏文件夹中（`~/.geminiuiforge/config.conf`），
+     * 将配置存储在用户的 Home 目录下的隐藏文件夹中（`~/.uiforge/config.conf`），
      * 保证桌面应用的配置持久化且不会污染项目代码目录。
      */
-    private val envFile = File(org.gemini.ui.forge.userHomePath, ".geminiuiforge/config.conf")
+    private val envFile = File(org.gemini.ui.forge.userHomePath, ".uiforge/config.conf")
 
     /**
      * JVM 专用启动参数配置文件路径。
      */
-    private val vmOptionsFile = File(org.gemini.ui.forge.userHomePath, ".geminiuiforge/app.vmoptions")
+    private val vmOptionsFile = File(org.gemini.ui.forge.userHomePath, ".uiforge/app.vmoptions")
 
     init {
         // 确保父目录和文件存在

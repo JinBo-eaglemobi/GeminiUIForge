@@ -33,7 +33,7 @@ class PathTest {
     fun testCropImage() {
 
         val imagePath =
-            Path("C:\\Users\\10371\\.geminiuiforge\\templates\\effect_main\\assets\\gift_icon/crop_1778840864765_1778840864765.png")
+            Path("C:\\Users\\10371\\.uiforge\\templates\\effect_main\\assets\\gift_icon/crop_1778840864765_1778840864765.png")
         val imageBytes = SystemFileSystem.source(imagePath).buffered().readByteArray()
         val byte2 = scaleImage(imageBytes, 60, 60)
 

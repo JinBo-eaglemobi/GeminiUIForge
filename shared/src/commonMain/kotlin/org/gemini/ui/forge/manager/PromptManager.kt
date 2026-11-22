@@ -34,7 +34,7 @@ data class PromptMeta(
  * AI 提示词管理器
  *
  * 核心架构原则：
- * 1. 复用统一的公用基础加载器 ExternalResourceLoader，外部本地存储 (~/.geminiuiforge/prompts/$name) 绝对优先；
+ * 1. 复用统一的公用基础加载器 ExternalResourceLoader，外部本地存储 (~/.uiforge/prompts/$name) 绝对优先；
  * 2. 外部文件不存在时，按需回退读取内置资源作为出厂预设；
  * 3. 彻底按需懒加载 (On-Demand Loading)，启动期零全量扫描与预载，使用时自动进入内存轻量缓存；
  * 4. 强类型枚举 PromptKey 优先，杜绝魔法字符串传参。
@@ -265,7 +265,7 @@ class PromptManager(
         }
 
         /**
-         * 保存用户定制的 UI Studio 智能设计助理 Agent 系统提示词到全局外部缓存 (~/.geminiuiforge/prompts/ui_studio_agent_prompt.md)
+         * 保存用户定制的 UI Studio 智能设计助理 Agent 系统提示词到全局外部缓存 (~/.uiforge/prompts/ui_studio_agent_prompt.md)
          */
         suspend fun saveUiStudioAgentPrompt(newPrompt: String, storage: LocalFileStorage = LocalFileStorage()): Boolean {
             return try {

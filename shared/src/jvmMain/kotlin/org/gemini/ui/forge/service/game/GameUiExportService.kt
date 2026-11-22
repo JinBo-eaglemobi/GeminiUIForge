@@ -60,7 +60,7 @@ object GameUiExportService {
         val outputAssetDir = File(gameRootDir, "build/${exportConfig.outputAssetDir}").apply { mkdirs() }
         val outputLayoutDir = File(gameRootDir, "build/${exportConfig.outputLayoutDir}").apply { mkdirs() }
         val userHome = System.getProperty("user.home") ?: ""
-        val appDataDir = File(userHome, ".geminiuiforge")
+        val appDataDir = File(userHome, ".uiforge")
 
         // 建立 Hash 到 UIAssetItem 的索引映射
         val assetHashMap = mutableMapOf<String, UIAssetItem>()

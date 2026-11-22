@@ -740,7 +740,7 @@
     <string name="game_activation_field_project_path">Game Save Location (Parent Directory)</string>
     <string name="game_activation_final_directory">Final Project Directory</string>
     <string name="game_activation_field_select_path">Browse...</string>
-    <string name="game_activation_path_private_cache_error">The game directory cannot be inside the program private cache directory (~/.geminiuiforge)!</string>
+    <string name="game_activation_path_private_cache_error">The game directory cannot be inside the program private cache directory (~/.uiforge)!</string>
     <string name="game_activation_path_empty_error">Please select a valid game directory.</string>
     <string name="game_activation_name_empty_error">Please enter a valid game project name.</string>
     <string name="game_activation_btn_activate">Activate &amp; Run</string>

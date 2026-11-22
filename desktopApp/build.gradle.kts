@@ -45,7 +45,7 @@ fun resolveUnifiedJvmArgs(): List<String> {
         "--enable-native-access=ALL-UNNAMED"
     )
     val userHome = System.getProperty("user.home")
-    val vmOptionsFile = File(userHome, ".geminiuiforge/app.vmoptions")
+    val vmOptionsFile = File(userHome, ".uiforge/app.vmoptions")
     if (vmOptionsFile.exists()) {
         val customArgs = vmOptionsFile.readLines().map { it.trim() }.filter { it.startsWith("-") }
         unifiedArgs.addAll(customArgs)

@@ -26,7 +26,7 @@ actual open class ConfigManager {
         }
     }
 
-    private val configDirPath = "$userHomePath.geminiuiforge"
+    private val configDirPath = "$userHomePath.uiforge"
 
     /**
      * JS 平台下利用 OPFS (Origin Private File System) 进行文件写入。

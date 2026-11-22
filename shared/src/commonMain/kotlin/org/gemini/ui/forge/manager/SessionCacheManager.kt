@@ -11,7 +11,7 @@ import org.gemini.ui.forge.utils.looseJson
 /**
  * 独立功能域会话缓存与持久化管理器。
  *
- * 存储路径规则：`~/.geminiuiforge/sessions/{scopeId}/{sessionId}.json`
+ * 存储路径规则：`~/.uiforge/sessions/{scopeId}/{sessionId}.json`
  */
 class SessionCacheManager(private val storage: LocalFileStorage) {
     private val TAG = "SessionCacheManager"

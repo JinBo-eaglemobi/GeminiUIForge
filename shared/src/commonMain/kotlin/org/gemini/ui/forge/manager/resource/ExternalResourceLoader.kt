@@ -9,7 +9,7 @@ import org.jetbrains.compose.resources.readResourceBytes
  * 通用外部资源加载与按需缓存管理器。
  *
  * 核心三级加载管道：
- * 1. 外部本地存储 (~/.geminiuiforge/$subDir/$fileName) 具有最高覆盖优先级；
+ * 1. 外部本地存储 (~/.uiforge/$subDir/$fileName) 具有最高覆盖优先级；
  * 2. 内置打包资源 ($subDir/$fileName) 作为出厂预设兜底；
  * 3. 内存按需缓存 (Cache)：仅在首次被调用时懒加载并写入内存，后续直接命中；
  * 4. 写入与重置时自动失效对应内存缓存。

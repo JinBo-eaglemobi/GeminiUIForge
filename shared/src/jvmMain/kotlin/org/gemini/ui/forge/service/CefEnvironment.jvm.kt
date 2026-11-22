@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit
  * CEF（Chromium 嵌入式浏览器）运行环境管理器（仅桌面端）。
  *
  * 设计目标：支持用户手动预置 Chromium natives 资源，避免每次启动在线下载：
- * 1. 约定安装目录为 ~/.geminiuiforge/cef；
+ * 1. 约定安装目录为 ~/.uiforge/cef；
  * 2. 用户可将下载好的 natives 压缩包（.jar/.zip/.tar.gz/.tgz）直接放入该目录；
  * 3. [extractPlacedArchives] 会自动解压这些压缩包到目录根部，之后 jcefmaven
  *    检测到已安装的 natives 将跳过下载，实现"一次预置、后续秒开"；
@@ -23,9 +23,9 @@ object CefEnvironment {
     /** jcefmaven 版本号（与 gradle/libs.versions.toml 中保持一致） */
     private const val JCEFMAVEN_VERSION = "146.0.10"
 
-    /** natives 安装目录：~/.geminiuiforge/cef */
+    /** natives 安装目录：~/.uiforge/cef */
     private val installDirFile: File by lazy {
-        File(System.getProperty("user.home") ?: ".", ".geminiuiforge${File.separator}cef")
+        File(System.getProperty("user.home") ?: ".", ".uiforge${File.separator}cef")
     }
 
     /**

@@ -148,8 +148,8 @@
   - 打开设置参考区域窗口时，初始选区读取 `cropRect ?: toAbsoluteBounds()`（真实反映参考图覆盖范围）；
   - 调整保存参考区域时，**仅更新 `cropRect` 与切片 `referenceImage`，绝对不修改模块自身的显示 `bounds`**。
 - **聊天生成图片本地存储、自愈恢复与安全定位规范**:
-  - 聊天生成图片落盘路径：`~/.geminiuiforge/templates/{projectName}/assets/{blockId}/`；
-  - 原始通信报文备份路径：`~/.geminiuiforge/sessions/{safeScope}/{sessionId}/traffic/`；
+  - 聊天生成图片落盘路径：`~/.uiforge/templates/{projectName}/assets/{blockId}/`；
+  - 原始通信报文备份路径：`~/.uiforge/sessions/{safeScope}/{sessionId}/traffic/`；
   - **自动再次缓存**：本地图片文件被删除后，用户在聊天界面点击「应用」时，系统自动回溯读取会话对应的 `RESP.json` 报文，提取 Base64 重新落盘生成本地缓存文件后应用；
   - **安全定位目录**：点击打开文件目录时，文件存在则高亮文件；文件不存在但父目录存在则打开该空白目录；若均不存在则优雅弹出气泡提示，严禁静默无响应。
 
@@ -410,6 +410,6 @@ rememberUpdatedState 进行安全收拢，拖拽结束/中断时必须通过 onD
 ## 其他注意
 
 - 抠图功能依赖本地 Python 环境（rembg/pillow），脚本位于 `shared/src/commonMain/resources/scripts/remove_bg.py`，应用内置环境自检与自动安装。
-- 桌面端运行时会读取 `~/.geminiuiforge/app.vmoptions` 覆盖 JVM 参数（调试内存问题时注意）。
+- 桌面端运行时会读取 `~/.uiforge/app.vmoptions` 覆盖 JVM 参数（调试内存问题时注意）。
 - 分支为单 `master`；提交信息遵循 Conventional Commits 且描述用中文，如 `feat(workspace): 重构旋转按钮组件支持双状态独立配置`。
 - 详细文档：`README.md`（功能概览，注意其中 wasm 命令已过时）、`RELEASE_GUIDE.md`（发布流程）、`shared/src/commonMain/resources/HELP.md`（用户手册）。

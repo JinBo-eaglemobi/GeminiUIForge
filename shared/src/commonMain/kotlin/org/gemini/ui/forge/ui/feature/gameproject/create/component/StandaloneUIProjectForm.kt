@@ -96,10 +96,10 @@ fun StandaloneUIProjectForm(
         try {
             baseDataDir = storage.getDataDir().replace("\\", "/")
         } catch (_: Exception) {
-            baseDataDir = "~/.geminiuiforge"
+            baseDataDir = "~/.uiforge"
         }
     }
-    val physicalDiskPath = if (baseDataDir.isNotEmpty()) "$baseDataDir/templates/$effectiveName" else "~/.geminiuiforge/templates/$effectiveName"
+    val physicalDiskPath = if (baseDataDir.isNotEmpty()) "$baseDataDir/templates/$effectiveName" else "~/.uiforge/templates/$effectiveName"
 
     Column(
         modifier = modifier.fillMaxWidth(),

@@ -12,5 +12,5 @@ actual fun printToConsole(level: String, tag: String, message: String, throwable
 
 actual fun getPlatformLogDirectory(): String {
     // 浏览器没有传统的文件系统绝对路径，我们使用基于 OPFS 的虚拟路径标志
-    return "/geminiuiforge_logs"
+    return "/uiforge_logs"
 }

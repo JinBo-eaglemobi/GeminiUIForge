@@ -59,10 +59,10 @@ object DownloadSourceSpeedTester {
     )
 
     /**
-     * 本地环境安装包持久化下载与缓存目录：~/.geminiuiforge/downloads
+     * 本地环境安装包持久化下载与缓存目录：~/.uiforge/downloads
      */
     val ENV_DOWNLOADS_DIR: File by lazy {
-        File(System.getProperty("user.home"), ".geminiuiforge/downloads").apply {
+        File(System.getProperty("user.home"), ".uiforge/downloads").apply {
             if (!exists()) {
                 mkdirs()
             }

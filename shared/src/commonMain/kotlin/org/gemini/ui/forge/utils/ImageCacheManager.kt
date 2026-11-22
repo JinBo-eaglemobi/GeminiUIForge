@@ -20,7 +20,7 @@ import org.gemini.ui.forge.parseUnsignedDateTime
  */
 object ImageCacheManager {
 
-    /** 缓存根子目录（位于应用数据根目录 ~/.geminiuiforge/ 下） */
+    /** 缓存根子目录（位于应用数据根目录 ~/.uiforge/ 下） */
     private const val CACHE_DIR = "screenshot_cache"
 
     /** 默认过期时长：24 小时 */
