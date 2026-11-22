@@ -222,10 +222,12 @@ fun GameProjectActivationDialog(
 
                     // ==================== 板块一：游戏工程关联物理路径 ====================
                     Text(
-                        text = "一、 游戏项目路径与名称",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        text = "项目路径与名称",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Column(
@@ -233,7 +235,8 @@ fun GameProjectActivationDialog(
                         verticalArrangement = Arrangement.spacedBy(spacing.inspectorRowSpacing)
                     ) {
                         InspectorPropRow(
-                            label = stringResource(Res.string.game_activation_field_project_name),
+                            label = "项目名称",
+                            labelWidth = 84.dp,
                             tooltip = "游戏工程唯一名称"
                         ) {
                             SelectAllOutlinedTextField(
@@ -246,7 +249,8 @@ fun GameProjectActivationDialog(
                         }
 
                         InspectorPropRow(
-                            label = stringResource(Res.string.game_activation_field_project_path),
+                            label = "保存目录",
+                            labelWidth = 84.dp,
                             tooltip = "项目在本地磁盘的保存父目录"
                         ) {
                             SelectAllOutlinedTextField(
@@ -282,57 +286,52 @@ fun GameProjectActivationDialog(
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
-                    }
 
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(spacing.small)
-                    ) {
-
-                        // 最终存放目录高亮展示卡片
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                if (!isPathValid) MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
-                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
+                        InspectorPropRow(
+                            label = "完整路径",
+                            labelWidth = 84.dp,
+                            tooltip = "工程最终在本地磁盘的完整物理绝对路径"
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = spacing.medium, vertical = spacing.small),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(spacing.small)
+                            Surface(
+                                shape = RoundedCornerShape(spacing.inspectorFieldCornerRadius),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                                border = androidx.compose.foundation.BorderStroke(
+                                    1.dp,
+                                    if (!isPathValid) MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
+                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                                ),
+                                modifier = Modifier.fillMaxWidth().height(spacing.inspectorFieldHeight)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Folder,
-                                    contentDescription = null,
-                                    tint = if (!isPathValid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(Res.string.game_activation_final_directory),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                Row(
+                                    modifier = Modifier.fillMaxSize().padding(horizontal = spacing.small),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Folder,
+                                        contentDescription = null,
+                                        tint = if (!isPathValid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = if (finalProjectDirectory.isNotBlank()) finalProjectDirectory else "—",
                                         style = MaterialTheme.typography.bodySmall.copy(
                                             fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.Medium
+                                            fontSize = 12.sp
                                         ),
-                                        color = if (!isPathValid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                                        color = if (!isPathValid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
                         }
+                    }
 
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(spacing.small)
+                    ) {
                         // 智能工程特征检测结果卡片展示
                         if (inspection != null && !isConsoleFullscreen) {
                             when (inspection.kind) {
@@ -460,12 +459,14 @@ fun GameProjectActivationDialog(
                         }
                     }
 
-                    // ==================== 板块二：纯代码 UIFactory 资源导出格式定制 (三卡片 Bento) ====================
+                    // ==================== 板块二：纯代码 UIFactory 资源导出格式定制 ====================
                     Text(
-                        text = "二、 " + stringResource(Res.string.export_settings_format_section),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        text = stringResource(Res.string.export_settings_format_section),
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Row(
@@ -734,14 +735,10 @@ fun GameProjectActivationDialog(
                         }
                     },
                     enabled = canConfirm,
-                    colors = if (isCompleteProject || isAlreadyActivated) {
-                        ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF2E7D32),
-                            contentColor = Color.White
-                        )
-                    } else {
-                        ButtonDefaults.buttonColors()
-                    }
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
                 ) {
                     if (isActivating) {
                         CircularProgressIndicator(
@@ -809,14 +806,14 @@ private fun ExportFormatCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-    val bgColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surface
+    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+    val bgColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(bgColor)
-            .border(if (isSelected) 2.dp else 1.dp, borderColor, RoundedCornerShape(10.dp))
+            .border(if (isSelected) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .padding(12.dp)
     ) {
