@@ -54,7 +54,7 @@ object McpServerManager {
 
     fun createMcpServerInstance(): Server {
         val server = Server(
-            serverInfo = Implementation(name = "gemini-ui-forge", version = ProjectConfig.VERSION),
+            serverInfo = Implementation(name = "ui-forge", version = ProjectConfig.VERSION),
             options = ServerOptions(
                 capabilities = ServerCapabilities(
                     tools = ServerCapabilities.Tools(listChanged = true)

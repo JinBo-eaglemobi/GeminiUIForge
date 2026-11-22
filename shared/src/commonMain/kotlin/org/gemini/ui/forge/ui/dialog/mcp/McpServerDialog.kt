@@ -94,6 +94,7 @@ fun McpServerDialog(
     val currentUrl = activeUrl ?: "http://$hostInput:$portInput/mcp"
 
     fun refreshClients() {
+        McpClientConfigManager.migrateLegacyServerKey(currentUrl)
         clientsStatus = McpClientConfigManager.getSupportedClientsStatus(currentUrl)
     }
 
@@ -131,7 +132,7 @@ fun McpServerDialog(
         """
         {
           "mcpServers": {
-            "gemini-ui-forge": {
+            "ui-forge": {
               "url": "$currentUrl",
               "disabled": true
             }
@@ -510,7 +511,7 @@ fun McpServerDialog(
                             verticalArrangement = Arrangement.spacedBy(spacing.small)
                         ) {
                             Text(
-                                text = "自动感知本地配置文件，一键开关安全注入本工具服务（严格仅操作 gemini-ui-forge 单一服务项，其余配置与注释零破坏）：",
+                                text = "自动感知本地配置文件，一键开关安全注入本工具服务（严格仅操作 ui-forge 单一服务项，其余配置与注释零破坏）：",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(bottom = spacing.extraSmall)

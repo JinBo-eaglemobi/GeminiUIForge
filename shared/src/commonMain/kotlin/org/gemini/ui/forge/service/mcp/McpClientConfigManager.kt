@@ -20,4 +20,11 @@ expect object McpClientConfigManager {
      * @return 操作是否成功
      */
     fun toggleClientConfig(clientType: McpClientType, enable: Boolean, serverUrl: String): Boolean
+
+    /**
+     * 一次性安全迁移旧版客户端配置中的键名（如 gemini-ui-forge -> ui-forge）
+     *
+     * @param serverUrl 当前应用的 MCP 服务访问地址
+     */
+    fun migrateLegacyServerKey(serverUrl: String)
 }
