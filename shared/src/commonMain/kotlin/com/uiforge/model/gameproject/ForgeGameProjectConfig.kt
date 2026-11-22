@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import com.uiforge.model.export.UIExportManifest
 
 /**
- * 专属于 GeminiUIForge 生成/纳管的外部独立游戏项目的核心识别配置文件 (forge-game.json)。
+ * 专属于 UIForge 生成/纳管的外部独立游戏项目的核心识别配置文件 (forge-game.json)。
  *
  * 缺乏此配置文件或版本不符的游戏项目系统坚决不认。
  *

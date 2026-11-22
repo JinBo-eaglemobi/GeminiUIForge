@@ -78,7 +78,7 @@
 - **IntelliJ IDEA xdebug 调试模式接入与实机断点取证规范 (IntelliJ IDEA xdebug Debugger & Runtime Data Inspection Specification)**: **【红线规则】**
   1. **【准入首要硬前提：IDEA MCP 在线 + 调试模式启动】**：
      - **首要前提门禁**：只要同时满足 **① 当前 IntelliJ IDEA MCP 通信连接可用** 且 **② 应用程序已处于调试模式（Debug）启动或附加运行中**（通过 `tools.idea.xdebug_get_debugger_status` 能探测到活跃会话 `sessionId`），智能体即可直接选择开启断点调试；
-     - **程序未以 Debug 启动时的处理**：若当前程序仅为普通 Run 模式（缺少 JDWP 调试代理支持，断点无法生效），严禁盲目调用 `WAIT_FOR_PAUSE` 等待挂起；智能体应优先提示用户在 IDEA 中切换为 **Debug 模式（小甲虫启动）**，或在获得许可后通过 `tools.idea.xdebug_start_debugger_session` 拉起调试配置（如 `GeminiUIForge [:desktopApp:run]` 或配合 `desktopApp [hot] 🔥` 调试热更）；
+     - **程序未以 Debug 启动时的处理**：若当前程序仅为普通 Run 模式（缺少 JDWP 调试代理支持，断点无法生效），严禁盲目调用 `WAIT_FOR_PAUSE` 等待挂起；智能体应优先提示用户在 IDEA 中切换为 **Debug 模式（小甲虫启动）**，或在获得许可后通过 `tools.idea.xdebug_start_debugger_session` 拉起调试配置（如 `UIForge [:desktopApp:run]` 或配合 `desktopApp [hot] 🔥` 调试热更）；
   2. **【核心宗旨：查看运行中的具体数据是否正确 (Inspect Runtime Data)】**：
      - **取证核心目的**：断点调试的核心价值在于**直接审查运行态内存中的真实物理数据**，杜绝凭空猜测。当需要确认“ViewModel 状态流当前实际值、函数实参及返回值、图元坐标计算绝对数值、复杂数据对象内部深层嵌套字段、或是条件分支走哪一路”时，均可通过断点或表达式求值进行实操验证；
      - **低干扰日志取证优先 (Logpoint First)**：若仅需观察数据变化轨迹或打印变量数值，优先打设非挂起日志断点（设置 `logExpression` 并指定 `suspendPolicy = "NONE"`），不中断 UI 主线程与动画渲染，通过 `xdebug_control_session(action = "DRAIN_EVENTS")` 极速回捞数据；

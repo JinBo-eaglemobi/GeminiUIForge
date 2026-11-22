@@ -24,7 +24,7 @@ data class PipPackageJson(
  * @property version 当前安装的本地版本
  * @property latestVersion PyPI 官方最新发布版本
  * @property isInstalled 是否已在当前 Python 虚拟环境中成功安装
- * @property isRecommended 是否属于 GeminiUIForge 项目官方推荐/必需的核心依赖
+ * @property isRecommended 是否属于 UIForge 项目官方推荐/必需的核心依赖
  * @property description 依赖包用途概述与中文简短说明
  * @property projectUrl 依赖包在 PyPI 或 GitHub 的主页链接
  */

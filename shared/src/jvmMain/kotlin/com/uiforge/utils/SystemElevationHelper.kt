@@ -9,11 +9,11 @@ import java.io.File
  * 专职用于：
  * 1. 毫秒级探测当前运行环境是否具备操作系统最高管理员特权 (Administrator / Root)；
  * 2. 在普通受限权限下，通过操作系统原生接口（如 Windows UAC RunAs）拉起新进程完成代码级自提权 (Self-Elevation)；
- * 3. 防死循环提权保护 (GEMINI_FORGE_ELEVATED 状态标记)。
+ * 3. 防死循环提权保护 (UIFORGE_ELEVATED 状态标记)。
  */
 object SystemElevationHelper {
 
-    private const val ELEVATION_ENV_KEY = "GEMINI_FORGE_ELEVATED"
+    private const val ELEVATION_ENV_KEY = "UIFORGE_ELEVATED"
     const val RUN_AS_ADMIN_KEY = "RUN_AS_ADMIN"
 
     /**
@@ -119,7 +119,7 @@ object SystemElevationHelper {
         if (!hostOs.isWindows) return false
 
         // 防无限循环守护：若已经处于提权尝试状态，坚决不再重复提权
-        if (System.getenv(ELEVATION_ENV_KEY) == "1" || System.getProperty("gemini.forge.elevated") == "1") {
+        if (System.getenv(ELEVATION_ENV_KEY) == "1" || System.getProperty("uiforge.elevated") == "1") {
             AppLogger.w("SystemElevation", "⚠️ 检测到提权防环标记已激活，跳过重复提权请求")
             return false
         }
@@ -157,7 +157,7 @@ object SystemElevationHelper {
                 val jvmArgs = mutableListOf<String>()
                 jvmArgs.add("-cp")
                 jvmArgs.add(appPath)
-                jvmArgs.add("-Dgemini.forge.elevated=1")
+                jvmArgs.add("-Duiforge.elevated=1")
                 jvmArgs.add("com.uiforge.MainKt")
                 jvmArgs.addAll(args)
 

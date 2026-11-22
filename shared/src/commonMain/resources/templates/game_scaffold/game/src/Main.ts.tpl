@@ -15,7 +15,7 @@ class Main extends tsCore.EProxy {
     }
 
     private initGame(): void {
-        console.log("[GeminiUIForge] Game initializing...");
+        console.log("[UIForge] Game initializing...");
         const width = {{CANVAS_WIDTH}};
         const height = {{CANVAS_HEIGHT}};
 
@@ -43,7 +43,7 @@ class Main extends tsCore.EProxy {
             try {
                 (tsCore as any).DefineConfig.init();
             } catch (e) {
-                console.warn("[GeminiUIForge] DefineConfig.init warning:", e);
+                console.warn("[UIForge] DefineConfig.init warning:", e);
             }
         }
 
@@ -70,7 +70,7 @@ class Main extends tsCore.EProxy {
             Laya.stage.addChild(fgui.GRoot.inst.displayObject);
         }
 
-        console.log(`[GeminiUIForge] Game ready. Resolution: ${width}x${height}`);
+        console.log(`[UIForge] Game ready. Resolution: ${width}x${height}`);
     }
 }
 

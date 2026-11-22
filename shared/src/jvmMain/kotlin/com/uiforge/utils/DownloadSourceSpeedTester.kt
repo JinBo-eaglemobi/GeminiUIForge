@@ -227,7 +227,7 @@ object DownloadSourceSpeedTester {
                     connectTimeout = timeoutMs
                     readTimeout = timeoutMs
                     instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) GeminiUIForge/1.0")
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) UIForge/1.0")
                     setRequestProperty("Accept", "*/*")
                 }
                 conn.connect()
@@ -244,7 +244,7 @@ object DownloadSourceSpeedTester {
                         connectTimeout = timeoutMs
                         readTimeout = timeoutMs
                         instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) GeminiUIForge/1.0")
+                        setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) UIForge/1.0")
                         setRequestProperty("Range", "bytes=0-0")
                     }
                     conn.connect()
@@ -296,7 +296,7 @@ object DownloadSourceSpeedTester {
                 connectTimeout = timeoutMs
                 readTimeout = timeoutMs
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) GeminiUIForge/1.0")
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) UIForge/1.0")
                 setRequestProperty("Accept", "*/*")
             }
             connection.connect()
@@ -310,7 +310,7 @@ object DownloadSourceSpeedTester {
                     connectTimeout = timeoutMs
                     readTimeout = timeoutMs
                     instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) GeminiUIForge/1.0")
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) UIForge/1.0")
                     setRequestProperty("Range", "bytes=0-1023")
                 }
                 connection.connect()

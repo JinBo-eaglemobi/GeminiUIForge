@@ -84,7 +84,7 @@ class JVMPlatform : Platform {
         try {
             // 1. 获取当前程序路径
             val currentFile = File(System.getProperty("compose.application.resources.dir") ?: ".").parentFile
-                ?.let { File(it, "GeminiUIForge.exe") } // 假设打包后的名称
+                ?.let { File(it, "UIForge.exe") } // 假设打包后的名称
                 ?: File(JVMPlatform::class.java.protectionDomain.codeSource.location.toURI().path)
             
             val destPath = currentFile.absolutePath
@@ -94,7 +94,7 @@ class JVMPlatform : Platform {
                 val batchFile = File.createTempFile("updater", ".bat")
                 batchFile.writeText("""
                     @echo off
-                    title GeminiUIForge Updater
+                    title UIForge Updater
                     :wait
                     tasklist /fi "pid eq $pid" | find ":" > nul
                     if errorlevel 1 (

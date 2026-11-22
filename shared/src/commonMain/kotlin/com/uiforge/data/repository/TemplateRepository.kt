@@ -368,7 +368,10 @@ class TemplateRepository(
                 try {
                     val content = fileStorage.readFromFile("$pagesDir/$fileName")
                     if (!content.isNullOrBlank()) {
-                        val page = looseJson.decodeFromString<UIStudioPage>(content)
+                        val normalized = if (content.contains("org.gemini.ui.forge")) {
+                            content.replace("org.gemini.ui.forge", "com.uiforge")
+                        } else content
+                        val page = looseJson.decodeFromString<UIStudioPage>(normalized)
                         loadedPagesMap[page.id] = page
                     }
                 } catch (e: Exception) {
@@ -412,10 +415,13 @@ class TemplateRepository(
      */
     private suspend fun parseTemplateJsonContent(dirName: String, content: String): ProjectState? {
         val sanitizedName = sanitizeName(dirName)
+        val normalizedContent = if (content.contains("org.gemini.ui.forge")) {
+            content.replace("org.gemini.ui.forge", "com.uiforge")
+        } else content
         // 1. 优先尝试解析为全新的纯净项目级公用配置 (UIStudioProjectConfig)
-        if (content.contains("\"pageIndex\"")) {
+        if (normalizedContent.contains("\"pageIndex\"")) {
             try {
-                val config = looseJson.decodeFromString<UIStudioProjectConfig>(content)
+                val config = looseJson.decodeFromString<UIStudioProjectConfig>(normalizedContent)
                 val assembledPages = assembleStudioPagesFromConfig(sanitizedName, config)
                 val runtimeState = ProjectState(
                     projectId = config.projectId,
@@ -433,7 +439,7 @@ class TemplateRepository(
 
         // 2. 存量老工程兼容：解码旧版 ProjectState 并自动组装/无感拆分
         return try {
-            val state = looseJson.decodeFromString<ProjectState>(content)
+            val state = looseJson.decodeFromString<ProjectState>(normalizedContent)
             val assembled = assembleStudioPages(sanitizedName, state)
             validateAndCleanMissingReferencesInMemory(assembled)
         } catch (e: Exception) {
@@ -459,7 +465,10 @@ class TemplateRepository(
             try {
                 val content = fileStorage.readFromFile("$pagesDir/$fileName")
                 if (!content.isNullOrBlank()) {
-                    val page = looseJson.decodeFromString<UIStudioPage>(content)
+                    val normalized = if (content.contains("org.gemini.ui.forge")) {
+                        content.replace("org.gemini.ui.forge", "com.uiforge")
+                    } else content
+                    val page = looseJson.decodeFromString<UIStudioPage>(normalized)
                     loadedPagesMap[page.id] = page
                 }
             } catch (e: Exception) {

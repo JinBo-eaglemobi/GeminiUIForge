@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		A80313F74F738F60C810128A /* GeminiUIForge.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GeminiUIForge.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A80313F74F738F60C810128A /* UIForge.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = UIForge.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -59,7 +59,7 @@
 		3B343F5A9F237E0EF5D27AB4 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A80313F74F738F60C810128A /* GeminiUIForge.app */,
+				A80313F74F738F60C810128A /* UIForge.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -87,7 +87,7 @@
 			packageProductDependencies = (
 			);
 			productName = iosApp;
-			productReference = A80313F74F738F60C810128A /* GeminiUIForge.app */;
+			productReference = A80313F74F738F60C810128A /* UIForge.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
