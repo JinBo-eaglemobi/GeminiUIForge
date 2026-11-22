@@ -1,4 +1,4 @@
-rootProject.name = "GeminiUIForge"
+rootProject.name = "UIForge"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {

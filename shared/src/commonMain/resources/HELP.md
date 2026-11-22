@@ -1,6 +1,6 @@
-# Gemini UI Forge 帮助手册
+# UI Forge 帮助手册
 
-欢迎使用 **Gemini UI Forge**！本工具利用 Google Gemini AI 与 Compose Multiplatform 打造，旨在通过 AI 能力大幅提升游戏 UI 资产与布局的设计效率。
+欢迎使用 **UI Forge**！本工具利用 Google Gemini AI 与 Compose Multiplatform 打造，旨在通过 AI 能力大幅提升游戏 UI 资产与布局的设计效率。
 
 ---
 
@@ -94,4 +94,4 @@
 | `Delete` | 删除选中图层 |
 
 ---
-*更多高级技巧与最新源码，请访问 Gemini UI Forge 的 GitHub 代码仓库。*
+*更多高级技巧与最新源码，请访问 UI Forge 的 GitHub 代码仓库。*

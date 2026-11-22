@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Gemini UI Forge</string>
+    <string name="app_name">UI Forge</string>
     <string name="select_block_to_edit">请选择要编辑的功能块</string>
     <string name="edit_block">编辑功能块:</string>
     <string name="style_prompt">风格提示词</string>
@@ -213,10 +213,10 @@
     <string name="env_status_uninstall_success">卸载成功</string>
     <string name="env_status_uninstall_failed">卸载失败</string>
     <string name="settings_category_about">关于软件</string>
-    <string name="about_title">关于 Gemini UI Forge</string>
+    <string name="about_title">关于 UI Forge</string>
     <string name="about_version">版本 v%1$s</string>
-    <string name="about_description">Gemini UI Forge 是一款基于 Google Gemini AI 与 Compose Multiplatform 打造的次世代游戏 UI 辅助开发工具。它旨在通过 AI 的视觉理解与内容生成能力，帮助开发者快速完成从视觉设计到可交互 UI 资源的转化。</string>
-    <string name="about_copyright">© 2026 Gemini UI Forge Team. 保留所有权利。</string>
+    <string name="about_description">UI Forge 是一款基于 Google Gemini AI 与 Compose Multiplatform 打造的次世代游戏 UI 辅助开发工具。它旨在通过 AI 的视觉理解与内容生成能力，帮助开发者快速完成从视觉设计到可交互 UI 资源的转化。</string>
+    <string name="about_copyright">© 2026 UIForge Team. 保留所有权利。</string>
     <string name="menu_help">帮助手册</string>
     <string name="help_title">使用帮助与指南</string>
     <string name="help_action_open_browser">在浏览器中打开</string>
@@ -557,7 +557,7 @@
     <!-- MCP 服务配置 -->
     <string name="settings_category_mcp">MCP 服务</string>
     <string name="mcp_title">Model Context Protocol (MCP) 服务</string>
-    <string name="mcp_desc">将 GeminiUIForge 的核心工具（模板管理、环境检测等）作为标准 MCP 服务开放，供外部 AI 智能体（如 Gemini CLI、opencode、Claude Desktop、Cursor 等）直接调用。</string>
+    <string name="mcp_desc">将 UIForge 的核心工具（模板管理、环境检测等）作为标准 MCP 服务开放，供外部 AI 智能体（如 Gemini CLI、opencode、Claude Desktop、Cursor 等）直接调用。</string>
     <string name="mcp_enable_switch">启用 MCP HTTP 服务</string>
     <string name="mcp_port_label">服务监听端口</string>
     <string name="mcp_host_label">绑定主机地址</string>
@@ -573,7 +573,7 @@
     <string name="sys_res_monitor_title">系统与进程资源监视器</string>
     <string name="sys_res_ram_label">内存: %1$s (系统 %2$s%%)</string>
     <string name="sys_res_cpu_label">CPU: %1$s%% (系统 %2$s%%)</string>
-    <string name="sys_res_process_section">当前程序 (Gemini UI Forge 进程)</string>
+    <string name="sys_res_process_section">当前程序 (UI Forge 进程)</string>
     <string name="sys_res_heap_used">堆内存已用: %1$s / %2$s (上限 %3$s)</string>
     <string name="sys_res_non_heap">非堆/元空间: %1$s</string>
     <string name="sys_res_threads">活跃线程: %1$d 个</string>

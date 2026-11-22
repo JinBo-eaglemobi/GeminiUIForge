@@ -23,7 +23,7 @@ param(
          taskkill /T 整树清除。
       3. 双通道启动失败诊断与记事本自动弹窗（保留 v5 能力）：
          - 若启动报错或异常秒退，自动将原因、退出码、stderr 堆栈写入
-           $env:TEMP\gemini-forge-hot-mcp-failure.log 并调起 notepad.exe 打开。
+           $env:TEMP\uiforge-hot-mcp-failure.log 并调起 notepad.exe 打开。
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -38,9 +38,9 @@ $script:MainPidFile   = [System.IO.Path]::Combine($script:RunMainDir, 'main.pid'
 $script:MainArgFile   = [System.IO.Path]::Combine($script:RunMainDir, 'main.argfile')
 $script:McpArgFile    = [System.IO.Path]::Combine($script:RunMainDir, 'mcp.argfile')
 $script:JavaPathCache = [System.IO.Path]::Combine($script:RunMainDir, 'mcp.java.txt')
-$script:LockFile      = [System.IO.Path]::Combine($env:TEMP, 'gemini-forge-hot-mcp.lock')
-$script:StderrLog     = [System.IO.Path]::Combine($env:TEMP, 'gemini-forge-hot-mcp-stderr.log')
-$script:FailureReport = [System.IO.Path]::Combine($env:TEMP, 'gemini-forge-hot-mcp-failure.log')
+$script:LockFile      = [System.IO.Path]::Combine($env:TEMP, 'uiforge-hot-mcp.lock')
+$script:StderrLog     = [System.IO.Path]::Combine($env:TEMP, 'uiforge-hot-mcp-stderr.log')
+$script:FailureReport = [System.IO.Path]::Combine($env:TEMP, 'uiforge-hot-mcp-failure.log')
 
 # ==============================================================================
 # ⚡ 极速直通快车道（Fast-Path：纯 .NET 0 Cmdlet 模块加载，跳过全部慢速模块初始化）
@@ -64,7 +64,7 @@ if ($ProbeWrapperPid -le 0 -and
                     if ($rawLock -match '"wrapperPid"\s*:\s*(\d+)' ) {
                         $oldPid = [int]$Matches[1]
                         if ($oldPid -gt 0 -and $oldPid -ne $PID) {
-                            $repFlag = [System.IO.Path]::Combine($env:TEMP, "gemini-forge-hot-mcp-replaced-$oldPid.flag")
+                            $repFlag = [System.IO.Path]::Combine($env:TEMP, "uiforge-hot-mcp-replaced-$oldPid.flag")
                             [System.IO.File]::WriteAllText($repFlag, 'replaced')
                             $null = taskkill /PID $oldPid /T /F 2>&1
                         }
@@ -87,14 +87,14 @@ if ($ProbeWrapperPid -le 0 -and
             }
             finally {
                 $swFast.Stop()
-                $myRepFlag = [System.IO.Path]::Combine($env:TEMP, "gemini-forge-hot-mcp-replaced-$PID.flag")
+                $myRepFlag = [System.IO.Path]::Combine($env:TEMP, "uiforge-hot-mcp-replaced-$PID.flag")
                 $wasReplaced = [System.IO.File]::Exists($myRepFlag)
                 try { [System.IO.File]::Delete($script:LockFile) } catch {}
                 try { [System.IO.File]::Delete($myRepFlag) } catch {}
 
                 if (-not $wasReplaced -and $fastExitCode -ne 0 -and $swFast.Elapsed.TotalSeconds -lt 45) {
                     $failMsg = "================================================================================`r`n" +
-                               "Gemini UI Forge - Hot Reload MCP 启动失败报告 (Fast-Path)`r`n" +
+                               "UI Forge - Hot Reload MCP 启动失败报告 (Fast-Path)`r`n" +
                                "时间: $([DateTime]::Now.ToString('yyyy-MM-dd HH:mm:ss.fff'))`r`n" +
                                "Java: $cachedJavaExe`r`n" +
                                "ArgFile: $script:McpArgFile`r`n" +
@@ -110,11 +110,11 @@ if ($ProbeWrapperPid -le 0 -and
 }
 
 function Get-ReplacedFlagPath([int] $TargetPid) {
-    return Join-Path $env:TEMP "gemini-forge-hot-mcp-replaced-$TargetPid.flag"
+    return Join-Path $env:TEMP "uiforge-hot-mcp-replaced-$TargetPid.flag"
 }
 
 function Get-ReportedFlagPath([int] $TargetPid) {
-    return Join-Path $env:TEMP "gemini-forge-hot-mcp-reported-$TargetPid.flag"
+    return Join-Path $env:TEMP "uiforge-hot-mcp-reported-$TargetPid.flag"
 }
 
 function Test-RegisteredProcessAlive {
@@ -181,7 +181,7 @@ function Write-And-OpenFailureReport {
 
         $reportLines = @(
             '================================================================================',
-            '                Gemini UI Forge - Hot Reload MCP 启动失败诊断报告               ',
+            '                   UI Forge - Hot Reload MCP 启动失败诊断报告                   ',
             '================================================================================',
             "诊断生成时间 : $timestamp",
             "启动通道模式 : $LaunchModeDesc",

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Gemini UI Forge</string>
+    <string name="app_name">UI Forge</string>
     <string name="select_block_to_edit">Select a block to edit</string>
     <string name="edit_block">Edit Block:</string>
     <string name="style_prompt">Style Prompt</string>
@@ -203,10 +203,10 @@
     <string name="env_status_uninstall_success">Uninstalled successfully</string>
     <string name="env_status_uninstall_failed">Uninstallation failed</string>
     <string name="settings_category_about">About</string>
-    <string name="about_title">About Gemini UI Forge</string>
+    <string name="about_title">About UI Forge</string>
     <string name="about_version">Version v%1$s</string>
-    <string name="about_description">Gemini UI Forge is a next-generation game UI assistant tool built with Google Gemini AI and Compose Multiplatform. It leverages AI visual understanding and content generation to help developers rapidly transform visual designs into interactive UI assets.</string>
-    <string name="about_copyright">© 2026 Gemini UI Forge Team. All rights reserved.</string>
+    <string name="about_description">UI Forge is a next-generation game UI assistant tool built with Google Gemini AI and Compose Multiplatform. It leverages AI visual understanding and content generation to help developers rapidly transform visual designs into interactive UI assets.</string>
+    <string name="about_copyright">© 2026 UIForge Team. All rights reserved.</string>
     <string name="menu_help">Help Center</string>
     <string name="help_title">Help &amp; Guide</string>
     <string name="help_action_open_browser">Open in Browser</string>
@@ -547,7 +547,7 @@
     <!-- MCP Service Configuration -->
     <string name="settings_category_mcp">MCP Service</string>
     <string name="mcp_title">Model Context Protocol (MCP) Service</string>
-    <string name="mcp_desc">Expose GeminiUIForge core capabilities (templates, environment check) as standard MCP tools for external AI agents (Gemini CLI, opencode, Claude Desktop, Cursor, etc.).</string>
+    <string name="mcp_desc">Expose UIForge core capabilities (templates, environment check) as standard MCP tools for external AI agents (Gemini CLI, opencode, Claude Desktop, Cursor, etc.).</string>
     <string name="mcp_enable_switch">Enable MCP HTTP Server</string>
     <string name="mcp_port_label">Server Port</string>
     <string name="mcp_host_label">Host Binding</string>
@@ -563,7 +563,7 @@
     <string name="sys_res_monitor_title">System &amp; Process Monitor</string>
     <string name="sys_res_ram_label">RAM: %1$s (%2$s%%)</string>
     <string name="sys_res_cpu_label">CPU: %1$s%% (%2$s%%)</string>
-    <string name="sys_res_process_section">Gemini UI Forge (Process)</string>
+    <string name="sys_res_process_section">UI Forge (Process)</string>
     <string name="sys_res_heap_used">Heap Used: %1$s / %2$s (Max %3$s)</string>
     <string name="sys_res_non_heap">Non-Heap: %1$s</string>
     <string name="sys_res_threads">Active Threads: %1$d</string>

@@ -1,4 +1,4 @@
-# Gemini UI Forge - 发布与部署指南
+# UI Forge - 发布与部署指南
 
 本文档详细说明了本项目如何进行本地构建、打包以及如何通过 GitHub Actions 实现自动化发布。
 
@@ -34,8 +34,8 @@
 | 标签格式 (示例) | 触发行为 | 生成产物 |
 | :--- | :--- | :--- |
 | `v1.0.0` | **全平台构建** | Win (.exe, .msi, .jar, .zip), Mac (.dmg, .zip), Android (.apk) |
-| `v1.0.0-win` | **仅构建 Windows** | .exe, .msi, .jar, GeminiUIForge-Windows-Portable.zip |
-| `v1.0.0-mac` | **仅构建 macOS** | .dmg, GeminiUIForge-macOS-Portable.zip |
+| `v1.0.0-win` | **仅构建 Windows** | .exe, .msi, .jar, UIForge-Windows-Portable.zip |
+| `v1.0.0-mac` | **仅构建 macOS** | .dmg, UIForge-macOS-Portable.zip |
 | `v1.0.0-android` | **仅构建 Android** | .apk |
 
 ### 2.3 操作步骤

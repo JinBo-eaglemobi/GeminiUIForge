@@ -62,10 +62,10 @@ compose.desktop {
         jvmArgs(*resolveUnifiedJvmArgs().toTypedArray())
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Pkg, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)
-            packageName = "GeminiUIForge"
+            packageName = "UIForge"
             packageVersion = appVersion
-            description = "Gemini UI Forge"
-            copyright = "Copyright 2026 Gemini"
+            description = "UI Forge"
+            copyright = "Copyright 2026 UIForge Team"
             modules("jdk.management", "jdk.management.agent", "jdk.attach", "jdk.jcmd", "jdk.internal.jvmstat")
             windows {
                 shortcut = true
@@ -107,7 +107,7 @@ val injectAdminManifest = tasks.register<Exec>("injectAdminManifest") {
         ${'$'}dir = Split-Path -Parent ${'$'}script;
         ${'$'}bytes = [System.IO.File]::ReadAllBytes(${'$'}script);
         ${'$'}code = [System.Text.Encoding]::UTF8.GetString(${'$'}bytes);
-        & ([ScriptBlock]::Create(${'$'}code)) -exePath "${'$'}dir/../desktopApp/build/compose/binaries/main/app/GeminiUIForge/GeminiUIForge.exe" -manifestPath "${'$'}dir/../desktopApp/src/main/resources/app.manifest"
+        & ([ScriptBlock]::Create(${'$'}code)) -exePath "${'$'}dir/../desktopApp/build/compose/binaries/main/app/UIForge/UIForge.exe" -manifestPath "${'$'}dir/../desktopApp/src/main/resources/app.manifest"
         """.trimIndent().replace("\r\n", " ").replace("\n", " ")
     )
 }

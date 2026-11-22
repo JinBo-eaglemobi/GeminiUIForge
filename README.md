@@ -1,4 +1,4 @@
-# Gemini UI Forge
+# UI Forge
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4.10-blue.svg)
 ![Compose Multiplatform](https://img.shields.io/badge/Compose-Multiplatform_1.11.1-orange.svg)
@@ -7,7 +7,7 @@
 ![Ktor](https://img.shields.io/badge/Ktor-3.5.2-blueviolet.svg)
 ![Coil](https://img.shields.io/badge/Coil-3.5.0-brightgreen.svg)
 
-**Gemini UI Forge** 是一款基于 **Google Gemini AI** 与 **Compose Multiplatform** 打造的跨平台游戏 UI 辅助开发工具。它旨在通过 AI 的多模态视觉理解与内容生成能力，帮助游戏开发者快速完成从视觉概念设计到工业级可交互 UI 资产的全流程转化。
+**UI Forge** 是一款基于 **Google Gemini AI** 与 **Compose Multiplatform** 打造的跨平台游戏 UI 辅助开发工具。它旨在通过 AI 的多模态视觉理解与内容生成能力，帮助游戏开发者快速完成从视觉概念设计到工业级可交互 UI 资产的全流程转化。
 
 ---
 
@@ -121,4 +121,4 @@
 
 ---
 
-© 2026 Gemini UI Forge Team. 驱动创意，重塑次世代游戏 UI 开发流程。
+© 2026 UIForge Team. 驱动创意，重塑次世代游戏 UI 开发流程。

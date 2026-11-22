@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-    将包含 requireAdministrator 的 Manifest 清单注入到生成的 GeminiUIForge.exe PE 资源中，
+    将包含 requireAdministrator 的 Manifest 清单注入到生成的 UIForge.exe PE 资源中，
     使 Windows 资源管理器直接显示管理员小蓝黄盾牌图标 (UAC Shield)，并在启动时触发 UAC 提权。
 #>
 param(
-    [string]$exePath = "$PSScriptRoot\..\desktopApp\build\compose\binaries\main\app\GeminiUIForge\GeminiUIForge.exe",
+    [string]$exePath = "$PSScriptRoot\..\desktopApp\build\compose\binaries\main\app\UIForge\UIForge.exe",
     [string]$manifestPath = "$PSScriptRoot\..\desktopApp\src\main\resources\app.manifest"
 )
 

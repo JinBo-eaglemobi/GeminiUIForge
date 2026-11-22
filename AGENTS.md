@@ -1,4 +1,4 @@
-﻿# Gemini UI Forge - 仓库智能体指令
+﻿# UI Forge - 仓库智能体指令
 
 基于 Google Gemini AI 与 Compose Multiplatform 的跨平台游戏 UI 辅助开发工具（AI 生图、视觉重塑、布局编辑、自动抠图）。核心框架：Kotlin Multiplatform (KMP) + Compose Multiplatform；网络层 Ktor；序列化 kotlinx-serialization。
 
