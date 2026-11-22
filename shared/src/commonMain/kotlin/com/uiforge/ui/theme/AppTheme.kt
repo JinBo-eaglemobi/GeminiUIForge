@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
@@ -82,6 +83,44 @@ fun Typography.withFontFamily(fontFamily: FontFamily): Typography {
 }
 
 /**
+ * 工业流暗色调色板（Dark Industrial Studio Color Scheme）
+ * 专为专业桌面生产力与排版工具定制，采用纯正、沉浸的中性冷炭灰层阶：
+ * - 0级画布与底板：0xFF0E1013
+ * - 1级面板与表面：0xFF16181D
+ * - 2级容器与输入：0xFF22252C
+ * - 精细边框与分割：0xFF2E333D / 0xFF22262F
+ * 彻底消除 Material 3 默认暗色泛紫灰浮色，呈现顶级工业设计美学。
+ */
+val IndustrialDarkColorScheme = darkColorScheme(
+    primary = Color(0xFF7C4DFF),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFF311B92),
+    onPrimaryContainer = Color(0xFFD1C4E9),
+    secondary = Color(0xFF90CAF9),
+    onSecondary = Color(0xFF0D47A1),
+    secondaryContainer = Color(0xFF1E3A5F),
+    onSecondaryContainer = Color(0xFFBBDEFB),
+    tertiary = Color(0xFF80CBC4),
+    onTertiary = Color(0xFF004D40),
+    background = Color(0xFF0E1013),
+    onBackground = Color(0xFFECEFF4),
+    surface = Color(0xFF16181D),
+    onSurface = Color(0xFFECEFF4),
+    surfaceVariant = Color(0xFF22252C),
+    onSurfaceVariant = Color(0xFF9AA2B1),
+    surfaceTint = Color(0xFF7C4DFF),
+    inverseSurface = Color(0xFFECEFF4),
+    inverseOnSurface = Color(0xFF16181D),
+    error = Color(0xFFEF5350),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFF5C1D1D),
+    onErrorContainer = Color(0xFFFFCDD2),
+    outline = Color(0xFF373C48),
+    outlineVariant = Color(0xFF242730),
+    scrim = Color(0xFF000000)
+)
+
+/**
  * 紧凑模式全局缩放系数：所有以 dp 定义尺寸的组件（菜单项、输入框、按钮及各类内边距）的视觉缩放比例。
  * 取值 0.7 由项目此前手动适配的经验值反推而来（菜单项 48dp→32dp、输入框 56dp→36dp）。
  * 如需调整整体紧凑程度，仅需修改此一处常量即可全局生效。
@@ -103,7 +142,7 @@ fun AppTheme(
     }
 
     val colors = if (useDarkTheme) {
-        darkColorScheme()
+        IndustrialDarkColorScheme
     } else {
         lightColorScheme()
     }
