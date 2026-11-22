@@ -33,6 +33,8 @@ import com.uiforge.model.gameproject.GameProjectKind
 import com.uiforge.ui.common.VerticalScrollbarAdapter
 import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
+import com.uiforge.ui.component.InspectorPropRow
+import com.uiforge.ui.component.SelectAllOutlinedTextField
 import com.uiforge.ui.component.dialog.AppDraggableAlertDialog
 import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.uistudio.UIStudioViewModel
@@ -226,52 +228,66 @@ fun GameProjectActivationDialog(
                         color = MaterialTheme.colorScheme.primary
                     )
 
-                    OutlinedTextField(
-                        value = inputProjectName,
-                        onValueChange = { inputProjectName = it },
-                        label = { Text(stringResource(Res.string.game_activation_field_project_name)) },
-                        singleLine = true,
-                        enabled = !isActivating,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(spacing.inspectorRowSpacing)
+                    ) {
+                        InspectorPropRow(
+                            label = stringResource(Res.string.game_activation_field_project_name),
+                            tooltip = "游戏工程唯一名称"
+                        ) {
+                            SelectAllOutlinedTextField(
+                                value = inputProjectName,
+                                onValueChange = { inputProjectName = it },
+                                singleLine = true,
+                                enabled = !isActivating,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+
+                        InspectorPropRow(
+                            label = stringResource(Res.string.game_activation_field_project_path),
+                            tooltip = "项目在本地磁盘的保存父目录"
+                        ) {
+                            SelectAllOutlinedTextField(
+                                value = inputParentPath,
+                                onValueChange = { inputParentPath = it },
+                                placeholder = { Text("例如 D:/WorkSpace/Idea/TypeScript", style = MaterialTheme.typography.bodySmall) },
+                                singleLine = true,
+                                isError = !isPathValid,
+                                enabled = !isActivating,
+                                trailingIcon = {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall),
+                                        modifier = Modifier.padding(end = spacing.extraSmall)
+                                    ) {
+                                        if (inputParentPath.isNotEmpty() && !isActivating) {
+                                            AppIconButton(
+                                                imageVector = Icons.Default.Clear,
+                                                onClick = { inputParentPath = "" },
+                                                tier = AppIconButtonTier.COMPACT,
+                                                tooltip = "清空路径"
+                                            )
+                                        }
+                                        AppIconButton(
+                                            imageVector = Icons.Default.FolderOpen,
+                                            onClick = dirPicker,
+                                            tier = AppIconButtonTier.COMPACT,
+                                            tooltip = stringResource(Res.string.gp_form_save_path_pick),
+                                            enabled = !isActivating
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(spacing.small)
                     ) {
-                        OutlinedTextField(
-                            value = inputParentPath,
-                            onValueChange = { inputParentPath = it },
-                            label = { Text(stringResource(Res.string.game_activation_field_project_path)) },
-                            placeholder = { Text("请选择或输入项目保存父目录，例如 D:/WorkSpace/Idea/TypeScript") },
-                            singleLine = true,
-                            isError = !isPathValid,
-                            enabled = !isActivating,
-                            trailingIcon = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall),
-                                    modifier = Modifier.padding(end = spacing.extraSmall)
-                                ) {
-                                    if (inputParentPath.isNotEmpty() && !isActivating) {
-                                        AppIconButton(
-                                            imageVector = Icons.Default.Clear,
-                                            onClick = { inputParentPath = "" },
-                                            tier = AppIconButtonTier.STANDARD,
-                                            tooltip = "清空路径"
-                                        )
-                                    }
-                                    AppIconButton(
-                                        imageVector = Icons.Default.FolderOpen,
-                                        onClick = dirPicker,
-                                        tier = AppIconButtonTier.STANDARD,
-                                        tooltip = stringResource(Res.string.gp_form_save_path_pick),
-                                        enabled = !isActivating
-                                    )
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
 
                         // 最终存放目录高亮展示卡片
                         Surface(
