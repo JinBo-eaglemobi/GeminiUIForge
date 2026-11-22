@@ -127,7 +127,7 @@ data class UIStudioState(
     val isCanvasDragHovered: Boolean = false,
     val canvasWindowBounds: com.uiforge.model.ui.SerialRect? = null,
     val lastDragHoverPos: androidx.compose.ui.geometry.Offset? = null,
-    val isBlockBordersVisible: Boolean = true,
+    val isBlockBordersVisible: Boolean = false,
     val isFitToViewport: Boolean = false,
     val fitToViewportTrigger: Long = 0L,
     val isViewportInitialized: Boolean = false,

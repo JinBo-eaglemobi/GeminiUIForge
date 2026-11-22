@@ -54,7 +54,7 @@ import com.uiforge.utils.toImageBitmap
 fun UIStudioBlockItem(
     block: UIStudioBlock,
     isSelected: Boolean,
-    isBordersVisible: Boolean = true,
+    isBordersVisible: Boolean = false,
     absBounds: SerialRect = block.toAbsoluteBounds(),
     inheritedOpacity: Float = 1.0f,
     scale: Float = 1.0f,
