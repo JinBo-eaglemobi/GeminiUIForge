@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BorderClear
+import androidx.compose.material.icons.filled.BorderOuter
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.RestartAlt
@@ -118,6 +120,27 @@ fun UIStudioCanvasToolbar(
                 tier = AppIconButtonTier.COMPACT,
                 tint = Color(0xFFA78BFA),
                 tooltip = "一键自适应视口居中"
+            )
+
+            // 分割线
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(spacing.iconCompactSize)
+                    .padding(horizontal = 2.dp)
+            ) {
+                VerticalDivider(color = Color.White.copy(alpha = 0.2f))
+            }
+
+            // 6. 一键切换图元边框显隐（纯净视觉预览模式）
+            val isBordersVisible = state.isBlockBordersVisible
+            AppIconButton(
+                imageVector = if (isBordersVisible) Icons.Default.BorderOuter else Icons.Default.BorderClear,
+                contentDescription = if (isBordersVisible) "隐藏图元边框" else "显示图元边框",
+                onClick = { viewModel.canvasEditor.toggleBlockBordersVisibility() },
+                tier = AppIconButtonTier.COMPACT,
+                tint = if (isBordersVisible) Color.White.copy(alpha = 0.85f) else Color(0xFF38BDF8),
+                tooltip = if (isBordersVisible) "一键隐藏图元边框 (纯净预览模式)" else "恢复显示图元边框"
             )
         }
     }

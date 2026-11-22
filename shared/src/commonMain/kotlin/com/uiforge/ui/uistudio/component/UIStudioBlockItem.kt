@@ -54,6 +54,7 @@ import com.uiforge.utils.toImageBitmap
 fun UIStudioBlockItem(
     block: UIStudioBlock,
     isSelected: Boolean,
+    isBordersVisible: Boolean = true,
     absBounds: SerialRect = block.toAbsoluteBounds(),
     inheritedOpacity: Float = 1.0f,
     scale: Float = 1.0f,
@@ -121,6 +122,9 @@ fun UIStudioBlockItem(
     }
 
     val currentDensity = LocalDensity.current.density.coerceAtLeast(0.1f)
+    // 边框显隐铁律：当全局一键隐藏边框开启时，仅隐藏常规边框；
+    // 选中态（isSelected）以及资源缺失占位（isAssetMissing）的警示红边框绝对不能过滤，确保异常与焦点的强能见度！
+    val shouldDrawBorder = isBordersVisible || isSelected || isAssetMissing
 
     Box(
         modifier = modifier
@@ -131,10 +135,14 @@ fun UIStudioBlockItem(
                 scaleY = block.effectiveScaleY
                 alpha = (block.effectiveOpacity * inheritedOpacity).coerceIn(0.0f, 1.0f)
             }
-            .border(
-                width = if (isSelected) 2.5.dp else 1.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(2.dp)
+            .then(
+                if (shouldDrawBorder) {
+                    Modifier.border(
+                        width = if (isSelected) 2.5.dp else 1.dp,
+                        color = borderColor,
+                        shape = RoundedCornerShape(2.dp)
+                    )
+                } else Modifier
             )
             // 仅对未锁定图元挂载点击与拖拽手势；锁定图元（如覆盖在顶层的辅助面板）直接放行指针事件穿透到底层图元
             .then(

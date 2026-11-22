@@ -1156,4 +1156,14 @@ class CanvasEditorDelegate(
     fun cancelRenameBlock() {
         state = state.copy(renamingBlockId = null)
     }
+
+    /**
+     * 一键切换所有组件边框的显隐状态（纯净视觉预览模式）。
+     */
+    fun toggleBlockBordersVisibility() {
+        val nextVisible = !state.isBlockBordersVisible
+        state = state.copy(isBlockBordersVisible = nextVisible)
+        val tip = if (nextVisible) "已恢复图元边框显示" else "已隐藏图元边框 (纯净预览模式)"
+        Toast.show(tip, ToastType.INFO)
+    }
 }

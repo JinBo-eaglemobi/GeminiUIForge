@@ -381,6 +381,7 @@ fun UIStudioCanvasArea(
                                     absBounds = info.absBounds,
                                     inheritedOpacity = info.inheritedOpacity,
                                     isSelected = info.block.id == state.selectedBlockId,
+                                    isBordersVisible = state.isBlockBordersVisible,
                                     scale = state.scale,
                                     assetPathResolver = assetPathResolver,
                                     assetUpdatedAtResolver = assetUpdatedAtResolver,
