@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "org.gemini.ui.forge"
+    namespace = "com.uiforge"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "org.gemini.ui.forge"
+        applicationId = "com.uiforge"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1

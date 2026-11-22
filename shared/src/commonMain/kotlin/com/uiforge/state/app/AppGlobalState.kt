@@ -1,0 +1,43 @@
+package com.uiforge.state.app
+
+import com.uiforge.model.app.ApiFlavor
+import com.uiforge.model.app.AppScreen
+import com.uiforge.model.app.PromptLanguage
+import com.uiforge.model.app.ShortcutAction
+import com.uiforge.model.app.ThemeMode
+import com.uiforge.model.app.LayoutMode
+import com.uiforge.model.app.CompileConfig
+
+/**
+ * 应用全局状态模型
+ * @property currentScreen 当前正在显示的页面
+ * @property themeMode 当前应用的主题模式设置
+ * @property languageCode 应用界面的语言设置 (zh, en)
+ * @property promptLangPref 提示词显示的语言偏好选项 (AUTO, ZH, EN)
+ * @property apiKey 从设置中加载的 Gemini API 密钥
+ * @property effectiveApiKey 实际生效的密钥 (apiKey 或环境变量)
+ * @property templateStorageDir 模板数据的存储目录
+ * @property maxRetries API 请求的最大重试次数
+ * @property imageGenCount 单次生成候选图片的数量
+ * @property shortcuts 快捷键映射表 (Action -> 组合键描述)
+ * @property layoutMode 视口与人机工程学排版模式 (AUTO, TOUCH, COMPACT)
+ * @property compileConfig 编译环境配置
+ * @property apiFlavor Gemini API 通信风格 (INTERACTIONS, GENERATE_CONTENT)
+ */
+data class AppGlobalState(
+    val currentScreen: AppScreen = AppScreen.HOME,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val languageCode: String = "zh",
+    val promptLangPref: PromptLanguage = PromptLanguage.AUTO,
+    val apiKey: String = "",
+    val effectiveApiKey: String = "",
+    val templateStorageDir: String = "",
+    val maxRetries: Int = 0,
+    val imageGenCount: Int = 4,
+    val shortcuts: Map<ShortcutAction, String> = ShortcutAction.entries.associateWith { it.defaultKey },
+    val layoutMode: LayoutMode = LayoutMode.AUTO,
+    val compileConfig: CompileConfig = CompileConfig(),
+    val apiFlavor: ApiFlavor = ApiFlavor.INTERACTIONS,
+    val defaultImageGenModel: String? = null,
+    val isAutoSwitchImageGenModelEnabled: Boolean = true
+)

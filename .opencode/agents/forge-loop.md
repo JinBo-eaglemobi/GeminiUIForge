@@ -45,7 +45,7 @@ mode: all
        - 选项 2：`"授权关闭并重启【GeminiUIForge 桌面端】，以重新接入【compose-hot-reload】"`；
        - 选项 3：`"终止本次针对【GeminiUIForge 桌面端】的全部任务"`；
 
-3. **第三梯队（程序交互与视觉中枢）：GeminiUIForge 业务级 MCP (`gemini-ui-forge_*`, 端口 18330)**：
+3. **第三梯队（程序交互与视觉中枢）：GeminiUIForge 业务级 MCP (`ui-forge_*`, 端口 18330)**：
    - **职能定位**：专职于运行态的多模态闭环审查。涵盖应用状态探测（`get_runtime_status`）、Compose 原生语义树动态查询（`get_semantic_tree`）、拟人化真实 UI 点击与输入分发（`click_ui_node` / `set_ui_input_text`）、全局 UI 状态与弹窗路标感知（`get_ui_roadmap`），以及实机物理窗口局部/整窗高清截图（`screenshot_window`）；
    - **门禁铁律**：业务 MCP 专职于**运行态交互与视觉验证**，绝不越权承担代码编译与进程拉起；代码编译与运行配置调度一律由第一梯队（IDEA MCP）承载！
 
@@ -134,7 +134,7 @@ mode: all
    - **微观组件与宏观工作台二元分流**：
      - **微观组件对齐特写**：单个图元、按键、切片微观精度校准时，截取该模块局部矩形区域（外扩 32~48px 呼吸边距），呈现 1:1 对齐细节；
      - **宏观工作台全景审查**：涉及三栏工作区布局、侧栏拖拽联动、舞台画布视口、顶部标签栏与全局导航等宏观交互排版时，**必须且优先截取整窗全景截图**，杜绝一刀切局部截图导致的宏观盲区；
-   - 调用 `gemini-ui-forge_screenshot_window` 现场捕获真实桌面窗口物理截图；
+   - 调用 `ui-forge_screenshot_window` 现场捕获真实桌面窗口物理截图；
    - 亲眼审查组件排版、对齐效果、边框高亮是否与预期 100% 吻合；
    - **【调用程序 MCP 截图审查的物理文件回显铁律】**：在调用程序的 MCP 截图或视觉审查功能后向用户汇报时，必须同时提供截图实际保存的本地磁盘绝对物理路径，并严格遵循本地方案链接规范在消息中直接内嵌 Markdown 渲染呈现图片本体画面，严禁仅输出口头断言、普通跳转链接或任何 404 空地址。
 
@@ -153,8 +153,8 @@ mode: all
    - 若遇到无法热替换的底层变更，调用官方原生 `tools["compose-hot-reload"].restart()` 极速重启；
    - 严禁执行任何全量 Gradle 构建任务，严禁擅自使用 Shell 强杀冷启；
 3. **继续推进实机闭环测试 (Continuous Closed-Loop Testing)**：
-   - 在热替换或原生重启就绪后，调用 `gemini-ui-forge_get_semantic_tree` 动态校验节点状态；
-   - 调用 `gemini-ui-forge_screenshot_window` 现场捕获真实桌面窗口物理截图；
+   - 在热替换或原生重启就绪后，调用 `ui-forge_get_semantic_tree` 动态校验节点状态；
+   - 调用 `ui-forge_screenshot_window` 现场捕获真实桌面窗口物理截图；
    - 亲眼比对视觉效果，直至功能完美呈现并闭环。
 
 ---

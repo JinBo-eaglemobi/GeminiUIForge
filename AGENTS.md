@@ -5,7 +5,7 @@
 ## 模块与平台边界
 
 - `shared` — 核心共享模块，几乎所有业务代码都在此（commonMain 按职责分包：`data / event / manager / model / service / state / ui / utils / viewmodel`）。
-- `desktopApp` — 桌面端独立应用壳模块（application），专职 JVM 启动、JVM 内存调优参数与原生安装包分发打包，入口位于 `desktopApp/src/main/kotlin/org/gemini/ui/forge/main.kt`。
+- `desktopApp` — 桌面端独立应用壳模块（application），专职 JVM 启动、JVM 内存调优参数与原生安装包分发打包，入口位于 `desktopApp/src/main/kotlin/com/uiforge/main.kt`。
 - `androidApp` — Android 壳模块（application），仅依赖 `:shared`。
 - `webApp` — 独立 Web 浏览器宿主壳模块（application），仅依赖 `:shared`，包含 `index.html`、`styles.css` 及浏览器入口。
 - `iosApp/` — Xcode 工程，独立于 Gradle 构建。
@@ -102,7 +102,7 @@
   3. **【操作后：即时结果告知 + 3 秒自动关闭】**：在鼠标测试或操作结束后，**必须立即在置顶弹窗中切换为完成态告知（如“✅ 鼠标自动化操作已完成！”及执行耗时与结果摘要）**，并**在展示 3 秒后自动平滑关闭弹窗**，彻底恢复用户的日常交互环境，严禁弹窗残留阻断用户后续操作。
 - **破坏性文件与数据清理强制二次确认 (Mandatory Confirmation for Destructive Actions)**: **【红线规则】** 严禁编写“未经确认直接物理删除本地磁盘文件或核心数据”的代码。任何涉及物理删除文件、清空资产历史库、删除项目模板或破坏性重置的操作，**必须强制弹出带有清晰后果警示说明的二次确认弹窗（如 `AppConfirmDialog`）**，且确认操作必须使用警示样式（`isDestructive = true`）。
 - **二次确认即时物理落盘通用调度规范 (Confirmed Action & Instant Persistence Redline)**: **【红线规则】**
-  全项目凡是需要用户显式二次确认的破坏性、配置覆写或重构操作（包括删除素材/文件夹、清空历史、重置配置等），**必须 100% 统一复用通用调度器 `executeConfirmedAction`**（位于 `org.gemini.ui.forge.utils.ConfirmedActionHelper.kt`）。用户在弹窗确认后，系统必须立即完成【内存状态切换】并由后台异步完成【物理磁盘文件与目录清理】，并**立即执行账本与配置中心的原子持久化刷盘**！绝对严禁仅在内存中剔除而让用户在全局 TopBar 寻找保存按钮，彻底根除冷启动自愈扫描重新复活或状态回退的体验缺陷。
+  全项目凡是需要用户显式二次确认的破坏性、配置覆写或重构操作（包括删除素材/文件夹、清空历史、重置配置等），**必须 100% 统一复用通用调度器 `executeConfirmedAction`**（位于 `com.uiforge.utils.ConfirmedActionHelper.kt`）。用户在弹窗确认后，系统必须立即完成【内存状态切换】并由后台异步完成【物理磁盘文件与目录清理】，并**立即执行账本与配置中心的原子持久化刷盘**！绝对严禁仅在内存中剔除而让用户在全局 TopBar 寻找保存按钮，彻底根除冷启动自愈扫描重新复活或状态回退的体验缺陷。
 - **功能参数可配置性审计规范 (Feature Configurability Audit Specification)**: **【红线规则】**
   1. **严禁硬编码策略魔法数字 (No Magic Numbers for Policies)**：全项目凡涉及系统超时限制（Timeout）、异步轮询时长（Wait Duration）、重试次数（Retry Count）、批量数量上限（Batch Size）、图像缩放容差、算法阈值等关键业务与时延策略，**绝对严禁在底层函数或工具体内写死硬编码常数**。
   2. **三级分流可配置架构 (Three-Tier Configuration Model)**：所有关键功能参数必须严格遵循三级解析与覆盖链：
@@ -212,12 +212,12 @@
     所有复杂画布手势修饰器一律使用长效保活的 `.pointerInput(Unit)`，动态视口状态（Scale、Pan、Bounds）一律通过 `rememberUpdatedState` 传入，严禁将动态变化的数据作为 key 传入，杜绝手势中途被打断重启。
 - **统一目标变换架构规范 (Unified Target Transform Architecture Specification)**: **【红线规则】**
   - **纯数学几何算法统一收口 (Single Source of Truth for Geometry)**：
-    画布图元调整、全屏/局部选区拉伸、8 方向手柄判定与光标绝对坐标锚定计算，**必须 100% 统一复用纯数学几何工具类 `RectTransformHelper`**（位于 `org.gemini.ui.forge.utils.geometry.RectTransformHelper.kt`），其手柄枚举统一使用 `TransformHandle`。严禁在业务 Composable 或 ViewModel 中散落手写 8 方向坐标分支计算，杜绝算法分裂；
+    画布图元调整、全屏/局部选区拉伸、8 方向手柄判定与光标绝对坐标锚定计算，**必须 100% 统一复用纯数学几何工具类 `RectTransformHelper`**（位于 `com.uiforge.utils.geometry.RectTransformHelper.kt`），其手柄枚举统一使用 `TransformHandle`。严禁在业务 Composable 或 ViewModel 中散落手写 8 方向坐标分支计算，杜绝算法分裂；
   - **高阶业务语义管道化 (resizeBlock Pipeline)**：
     修改图元边界时，UI 层**强制调用 `viewModel.resizeBlock(blockId, newAbsoluteBounds)`（或 `layoutEditor.resizeBlock(...)`）**。该方法内部自动通过 `targetBlock.toLocalBounds(newAbsoluteBounds)` 执行代数守恒的逆向局部映射并自动执行 `bindParents()`，**绝对禁止在 UI 层散落手写 `parentOffset.x/y` 的减法**！
 - **统一工具域架构规范 (Unified Tool Architecture Specification)**: **【架构红线规则】**
   - **中立契约与单例中枢 (Neutral Contract & ToolHub)**：
-    全项目所有工具必须统一实现中立契约接口 `ToolDefinition` 并返回 `ToolResult`（统一位于 `org.gemini.ui.forge.service.tool.*` 根包）；所有工具的注册与生命周期由 `ToolHub` 单例统一收拢管理，外部通道与调度器的执行查找**强制且仅能通过 `ToolHub.findTool(name)`**，杜绝散落注册与重复实现；
+    全项目所有工具必须统一实现中立契约接口 `ToolDefinition` 并返回 `ToolResult`（统一位于 `com.uiforge.service.tool.*` 根包）；所有工具的注册与生命周期由 `ToolHub` 单例统一收拢管理，外部通道与调度器的执行查找**强制且仅能通过 `ToolHub.findTool(name)`**，杜绝散落注册与重复实现；
   - **三层物理分流与单实体单文件铁律 (Three-Tier Physical Structure & Single Entity File)**：
     工具必须严格按职责分流至三层物理包结构，严禁混杂：
     1. `service/tool/shared/`：业务共享工具（模板管理、资产生图、离屏渲染、审查导出、运维状态等双通道共用能力）以及全量被动发现元工具 `DiscoverToolsTool`；
@@ -230,7 +230,7 @@
     1. **严禁全量静态下发**：绝对禁止在会话启动时将全量 50+ 个工具一股脑注入大模型上下文，避免大模型工具幻觉、参数混淆与严重的上下文 Token 浪费；
     2. **两阶段被动发现机制**：对 AI 模型默认**仅暴露 `ToolExposurePolicy.CORE_TOOL_NAMES` 定义的 14 个核心高频交互工具**（涵盖图元操作、画布截图与基础读写），并强制挂载 `discover_tools` 元工具；当模型需要特定业务工具时，必须通过 `discover_tools(category, query)` 自主按需检索工具字典与 Schema，按需执行调用。
 - **提示词编辑界面规范与组件复用 (Prompt UI & BilingualPromptEditor)**: **【红线规则】**
-  - **严禁重复手搓 Prompt UI**：全项目凡是涉及或创建"AI 生图提示词 / 提交文案 (Prompt)"的输入与编辑界面（涵盖传统 Slots 模板工作区、生图弹窗与微调浮层），**一律强制复用标准公共组件 `BilingualPromptEditor`**（位于 `org.gemini.ui.forge.ui.dialog.ai.component.BilingualPromptEditor` 或公共组件库），严禁在业务代码中再次手搓双语切换 Tab、输入框及优化按钮；
+  - **严禁重复手搓 Prompt UI**：全项目凡是涉及或创建"AI 生图提示词 / 提交文案 (Prompt)"的输入与编辑界面（涵盖传统 Slots 模板工作区、生图弹窗与微调浮层），**一律强制复用标准公共组件 `BilingualPromptEditor`**（位于 `com.uiforge.ui.dialog.ai.component.BilingualPromptEditor` 或公共组件库），严禁在业务代码中再次手搓双语切换 Tab、输入框及优化按钮；
   - **【UI Studio 属性面板豁免】**：UI Studio 独立工作台专职于游戏界面与切片排版，其属性面板纯粹聚焦于组件几何变换、尺寸与不透明度，完全豁免生图提示词组件；
   - **组件核心规范与标准使用范式**：
     1. **中英文双语无缝切换**: 内置 `SingleChoiceSegmentedButtonRow` 单行防折行机制，支持分别查看/编辑 `userPromptZh` 与 `userPromptEn`，并提供跨语言智能参考占位（正在编辑中文时智能提示英文参考，反之亦然）；
@@ -273,7 +273,7 @@
 ## 常用公共组件与核心工具封装规范 (Core Framework & Utility Conventions)
 
 - **面板与视图分割线拖拽规范 (Splitter & Draggable Specification)**: **【红线规则】**
-  - **严禁重复手写底层原始手势监听**：全项目凡是涉及面板调宽、视图高宽拖拽比例划分的场景，**一律强制复用公共标准组件 VerticalSplitter 与 HorizontalSplitter**（位于 org.gemini.ui.forge.ui.component），严禁在业务界面中就地手写 pointerInput 与裸 detectDragGestures；
+  - **严禁重复手写底层原始手势监听**：全项目凡是涉及面板调宽、视图高宽拖拽比例划分的场景，**一律强制复用公共标准组件 VerticalSplitter 与 HorizontalSplitter**（位于 com.uiforge.ui.component），严禁在业务界面中就地手写 pointerInput 与裸 detectDragGestures；
   - **基于 Compose 官方生产级 Modifier.draggable 封装**：分割线组件底层必须统一基于官方一维拖拽手势 Modifier.draggable + 
 rememberDraggableState 构建，并显式配置 startDragImmediately = true 确保零启动死区与硬件级指针连续捕获；
   - **手势协程保活与防锁死铁律**：严禁将易变闭包作为手势监听的动态 key。拖拽回调必须通过 
@@ -281,20 +281,20 @@ rememberUpdatedState 进行安全收拢，拖拽结束/中断时必须通过 onD
 
 - **滚动条统一接入规范 (Unified Scrollbar Specification)**: **【红线规则】**
   - **全量强制铁律**：凡使用 `verticalScroll` / `horizontalScroll` / `LazyColumn` / `LazyRow` / `LazyVerticalGrid` / `LazyHorizontalGrid` 的可滚动容器，**必须**同步接入滚动条组件，严禁出现无滚动条的“裸奔”滚动区；
-  - **唯一入口禁令**：纵向滚动条一律使用 `org.gemini.ui.forge.ui.common.VerticalScrollbarAdapter`，横向滚动条一律使用 `HorizontalScrollbarAdapter`；**严禁**业务代码直接裸调 Compose 官方 `VerticalScrollbar` / `HorizontalScrollbar`，严禁自绘滑块（统一样式与平滑算法收口于适配器内部）；
+  - **唯一入口禁令**：纵向滚动条一律使用 `com.uiforge.ui.common.VerticalScrollbarAdapter`，横向滚动条一律使用 `HorizontalScrollbarAdapter`；**严禁**业务代码直接裸调 Compose 官方 `VerticalScrollbar` / `HorizontalScrollbar`，严禁自绘滑块（统一样式与平滑算法收口于适配器内部）；
   - **标准布局范式**：外层 `Box` 包裹，内容侧 `padding(end = 8~16.dp)` 预留呼吸位（横向预留底部），滚动条 `Modifier.align(Alignment.CenterEnd).fillMaxHeight()`（横向 `Alignment.BottomCenter` + `fillMaxWidth()`）；滚动条与内容是兄弟节点；
   - **豁免条款**：仅允许两类豁免——① Android/JS 平台（actual 内已优雅降级为空实现，接入方无需条件判断）；② 高度/宽度必然不溢出的固定内容区（如选项恒定的分段器）；
   - **样式收口**：滑块颜色（White 30%/60%）与厚度（8.dp）统一定义于 jvm actual 内部，严禁调用方私自覆写 style；
   - **一键直达首尾附带能力 (Scroll to Edge Navigation)**：`VerticalScrollbarAdapter` 支持通过可选参数 `edgeNav: ScrollEdgeNavConfig? = null` 一键开启“回到顶部 / 直达底部”双向微型操作胶囊，彻底杜绝在业务界面中散落编写 `rememberCoroutineScope`、`launch` 与 `animateScrollTo` 样板代码；胶囊在界面上的定位支持 100% 声明式自定义（通过 `edgeNav.alignment` 与 `edgeNav.modifier` 自定义锚点与边距，默认 `Alignment.BottomEnd` 右下角悬浮），内置智能边缘感知（处于顶端/底端时自适应单向隐藏）与平滑滚动动画。
 
 - **剪贴板工具与点击复制 (Clipboard Specification)**: **【红线规则】**
-  - **严禁直接散落手写底层剪贴板与协程**：全项目凡是需要将文本、命令、URL 或日志写入系统剪贴板的场景，**一律强制复用项目内建的高阶扩展**（位于 `org.gemini.ui.forge.extend.ClipboardExtend.kt`），严禁在业务 UI 内重复声明 `LocalClipboard.current`、`rememberCoroutineScope()` 与 `scope.launch`。
+  - **严禁直接散落手写底层剪贴板与协程**：全项目凡是需要将文本、命令、URL 或日志写入系统剪贴板的场景，**一律强制复用项目内建的高阶扩展**（位于 `com.uiforge.extend.ClipboardExtend.kt`），严禁在业务 UI 内重复声明 `LocalClipboard.current`、`rememberCoroutineScope()` 与 `scope.launch`。
   - **标准调用范式**：
     1. **组件内动作式**：使用 `val copy = rememberClipboardAction()`，在任意点击回调中调用 `copy(text, toastMessage)`，支持传入 `onResult = { isSuccess -> ... }` 获取执行成功与否的布尔值以执行自定义联动；
     2. **修饰符声明式**：针对整行、卡片等点击即复制的场景，直接链式调用 `Modifier.copyOnClick(text, toastMessage, onResult)`；
     3. **内置异常与体验保障**：该扩展自动处理 Windows 剪贴板独占瞬锁异常重试、自动打包跨端 `toClipEntry()` 并弹出成功 Toast 提示。
 - **全局通知与气泡 (Toast Specification)**:
-  - 界面全局轻量级提示统一使用单例 `Toast.show(message, type = ToastType.SUCCESS/INFO/ERROR, durationMillis = 3000L)`（来自 `org.gemini.ui.forge.utils.Toast`），严禁手搓独立浮层。
+  - 界面全局轻量级提示统一使用单例 `Toast.show(message, type = ToastType.SUCCESS/INFO/ERROR, durationMillis = 3000L)`（来自 `com.uiforge.utils.Toast`），严禁手搓独立浮层。
 - **设计系统间距与弹窗规范 (Modal Dialog Width System)**: **【红线规则】**
   - **严禁随意手写硬编码弹窗宽度**：全项目凡是弹窗（`Dialog` / `AlertDialog` / `Surface` 浮层），一律严禁随意手写非标数值（如 `680.dp`, `760.dp`, `800.dp`, `880.dp` 等）。必须统一严格遵循 `LocalAppSpacing.current` 声明的标准五阶 Tokens 体系：
     1. `dialogAlertWidth` (440.dp) — 轻量警告、操作二次确认弹窗；
@@ -304,7 +304,7 @@ rememberUpdatedState 进行安全收拢，拖拽结束/中断时必须通过 onD
     5. `dialogHugeWidth` (1280.dp) — 全景宽屏通信档案、全景对比编辑器。
   - **全局统一菜单组件与强制封装规范 (AppMenu & Mandatory Widget Specification)**：**【红线规则】**
     全项目凡是需要弹出下拉菜单、枚举选择、右键上下文菜单或多 Tab/多组选择器的场景，**严禁在业务端直接裸调 Compose 原生 `DropdownMenu`，严禁在业务界面中散落手写 `widthIn`、`heightIn`、`BoxWithConstraints`、`offset` 或标题栏分割线**！
-    **必须 100% 统一复用公共封装组件 `AppMenu`、`AppMenuItemRow` 与 `AppMenuSectionHeader`**（位于 `org.gemini.ui.forge.ui.component`）：
+    **必须 100% 统一复用公共封装组件 `AppMenu`、`AppMenuItemRow` 与 `AppMenuSectionHeader`**（位于 `com.uiforge.ui.component`）：
     1. **二元分级尺寸契约 (AppMenuTier)**：
        - `AppMenuTier.COMPACT`：适用于单列枚举、紧凑调节、协议/模式切换、右键上下文菜单等紧凑场景（默认保底 280dp 宽度）；
        - `AppMenuTier.WIDE`：适用于模型选择器、预设多分类面板、技能多列卡片等复合宽屏选择器（默认保底 320dp 宽度，按视口 85% 弹性舒展）；
@@ -312,7 +312,7 @@ rememberUpdatedState 进行安全收拢，拖拽结束/中断时必须通过 onD
     3. **标准条目七态合一**：菜单项一律使用 `AppMenuItemRow`，内置 36dp 黄金触控热区、图标 18dp、文字权重挤压截断、选中对勾（Check）、行尾徽章与悬停态。
   - **强制封装组件注册表 (Mandatory Encapsulated Widget Registry)**：**【红线规则】**
     全项目建立统一的强制封装组件注册表。凡注册在案的基础交互组件，**业务层绝对禁止私自手搓裸实现，必须 100% 强制复用**：
-    1. **菜单与浮层**：`AppMenu` + `AppMenuItemRow` + `AppMenuSectionHeader`（位于 `org.gemini.ui.forge.ui.component`）；
+    1. **菜单与浮层**：`AppMenu` + `AppMenuItemRow` + `AppMenuSectionHeader`（位于 `com.uiforge.ui.component`）；
     2. **面板分割与调宽**：`VerticalSplitter` + `HorizontalSplitter`（严禁手写裸 `detectDragGestures`）；
     3. **数值输入框**：`NumberOutlinedTextField`（已内置 PC 端指针悬停滚轮无缝调值、范围自动 Clamp、非法文本过滤与自适应步长）；
     4. **搜索与过滤栏**：`AppSearchField`（统一 34dp 紧凑高度、清除按钮与搜索图标）；
@@ -320,7 +320,7 @@ rememberUpdatedState 进行安全收拢，拖拽结束/中断时必须通过 onD
     6. **轻量气泡通知**：`Toast.show(message, type)`（严禁自建浮层）；
     7. **交互按钮悬停提示**：`Modifier.tip(...)`（已内置视口边界碰撞自动向上翻转防遮挡）；
     8. **滚动条**：`VerticalScrollbarAdapter` + `HorizontalScrollbarAdapter`（严禁裸调 Compose 官方滚动条，严禁自绘滑块）；
-    9. **图标按钮**：`AppIconButton` + `AppIconButtonTier` + `AppIconButtonVariant`（位于 `org.gemini.ui.forge.ui.component`，四阶尺寸严格成对守恒，内置 Tooltip 与防重加载态，业务层严禁裸写 `IconButton` 随意指定非标尺寸）。
+    9. **图标按钮**：`AppIconButton` + `AppIconButtonTier` + `AppIconButtonVariant`（位于 `com.uiforge.ui.component`，四阶尺寸严格成对守恒，内置 Tooltip 与防重加载态，业务层严禁裸写 `IconButton` 随意指定非标尺寸）。
   - **图标按钮与图标尺寸四阶守恒规范 (Icon & IconButton Unified Specification)**：**【红线规则】**
     全项目所有图标按钮必须统一使用 `AppIconButton`，严禁在业务端直接裸写 Compose 原生 `IconButton` 或散落手写随意尺寸：
     1. **四阶成对守恒铁律 (Four-Tier Paired Invariant)**：
@@ -343,7 +343,7 @@ rememberUpdatedState 进行安全收拢，拖拽结束/中断时必须通过 onD
     素材库由 `UIAssetLibrary` 统一管理（`UIAssetFolder` 树与 `UIAssetItem` 清单），持久化存储于 `templates/{projectName}/asset_library.json`；任何切片入库、文件夹创建或重命名必须与本地磁盘物理目录（`templates/{projectName}/assets/...`）实时双向同步，且素材库加载时必须执行双通道自愈扫描（`healAssetLibrary`），自动收录磁盘已存在但未登记的孤儿切片文件。
 - **全场景通用 AI 对话组件库插槽定制规范 (Universal Modular AI Chat Specification)**: **【架构铁律】**
   - **纯净通用与业务完全解耦**：
-    全项目所有 AI 对话场景（无论是项目级 AI 架构师还是微观图元生图）必须统一沉淀并复用 `org.gemini.ui.forge.ui.component.chat` 目录下的纯净通用组件体系，**绝对严禁将业务专有逻辑（如 Slots 图元槽位、特定游戏状态）硬编码渗入通用组件库**；
+    全项目所有 AI 对话场景（无论是项目级 AI 架构师还是微观图元生图）必须统一沉淀并复用 `com.uiforge.ui.component.chat` 目录下的纯净通用组件体系，**绝对严禁将业务专有逻辑（如 Slots 图元槽位、特定游戏状态）硬编码渗入通用组件库**；
   - **插槽扩展模型 (Slot Extension Model)**：
     通用对话组件库必须通过参数插槽全面暴露定制能力：顶部操作栏动作（`topBarActions`）、单条消息气泡后置操作（`messageActions`）、输入栏前置工具插槽（`inputLeadingActions`）与后置发送扩展（`inputTrailingActions`），使各业务端既能保持统一的视觉交互美学，又能自由注入业务专有特性；
   - **项目级会话隔离与物理落盘规范**：

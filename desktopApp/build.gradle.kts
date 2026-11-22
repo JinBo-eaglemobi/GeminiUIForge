@@ -58,7 +58,7 @@ fun resolveUnifiedJvmArgs(): List<String> {
 
 compose.desktop {
     application {
-        mainClass = "org.gemini.ui.forge.MainKt"
+        mainClass = "com.uiforge.MainKt"
         jvmArgs(*resolveUnifiedJvmArgs().toTypedArray())
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Pkg, TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb)

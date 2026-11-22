@@ -28,14 +28,14 @@ val appVersion = (project.findProperty("versionName")?.toString()?.trim()
 val generateProjectConfig = tasks.register("generateProjectConfig") {
     description = "动态生成版本号文件任务"
     val version = appVersion
-    val outputDir = layout.buildDirectory.dir("generated/projectConfig/kotlin/commonMain/org/gemini/ui/forge")
+    val outputDir = layout.buildDirectory.dir("generated/projectConfig/kotlin/commonMain/com/uiforge")
     outputs.dir(outputDir)
     doLast {
         val configFile = outputDir.get().file("ProjectConfig.kt").asFile
         configFile.parentFile.mkdirs()
         configFile.writeText(
             """
-            package org.gemini.ui.forge
+            package com.uiforge
 
             object ProjectConfig {
                 const val VERSION = "$version"
@@ -63,7 +63,7 @@ kotlin {
 //    }
 
     android {
-        namespace = "org.gemini.ui.forge.shared"
+        namespace = "com.uiforge.shared"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
 

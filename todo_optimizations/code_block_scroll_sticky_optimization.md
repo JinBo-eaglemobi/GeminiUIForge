@@ -25,9 +25,9 @@
 ---
 
 ## 三、 相关代码与核心资产清单
-- **代码框组件**：`shared/src/commonMain/kotlin/org/gemini/ui/forge/ui/component/markdown/AppMarkdownCodeBlock.kt`
-- **代码框顶栏组件**：`shared/src/commonMain/kotlin/org/gemini/ui/forge/ui/component/markdown/AppMarkdownCodeHeader.kt`
-- **滚动协调感知器**：`shared/src/commonMain/kotlin/org/gemini/ui/forge/ui/component/markdown/CodeBlockScrollCoordinator.kt`
-- **外层聊天滚动容器**：`shared/src/commonMain/kotlin/org/gemini/ui/forge/ui/component/chat/CommonChatMessageList.kt`
-- **排版结果投影服务**：`shared/src/commonMain/kotlin/org/gemini/ui/forge/service/ai/ChatPayloadViewProjector.kt`
-- **模型气泡承载**：`shared/src/commonMain/kotlin/org/gemini/ui/forge/ui/component/chat/bubble/CommonModelBubble.kt`
+- **代码框组件**：`shared/src/commonMain/kotlin/com/uiforge/ui/component/markdown/AppMarkdownCodeBlock.kt`
+- **代码框顶栏组件**：`shared/src/commonMain/kotlin/com/uiforge/ui/component/markdown/AppMarkdownCodeHeader.kt`
+- **滚动协调感知器**：`shared/src/commonMain/kotlin/com/uiforge/ui/component/markdown/CodeBlockScrollCoordinator.kt`
+- **外层聊天滚动容器**：`shared/src/commonMain/kotlin/com/uiforge/ui/component/chat/CommonChatMessageList.kt`
+- **排版结果投影服务**：`shared/src/commonMain/kotlin/com/uiforge/service/ai/ChatPayloadViewProjector.kt`
+- **模型气泡承载**：`shared/src/commonMain/kotlin/com/uiforge/ui/component/chat/bubble/CommonModelBubble.kt`
