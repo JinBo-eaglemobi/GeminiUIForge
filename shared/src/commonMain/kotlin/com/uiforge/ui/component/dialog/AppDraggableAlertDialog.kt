@@ -59,7 +59,7 @@ fun AppDraggableAlertDialog(
     text: @Composable (() -> Unit)? = null,
     shape: Shape = RoundedCornerShape(16.dp),
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    tonalElevation: Dp = 6.dp,
+    tonalElevation: Dp = 0.dp,
     properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false)
 ) {
     val draggableState = rememberDraggableDialogState()

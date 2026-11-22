@@ -292,38 +292,36 @@ fun GameProjectActivationDialog(
                             labelWidth = 84.dp,
                             tooltip = "工程最终在本地磁盘的完整物理绝对路径"
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(spacing.inspectorFieldCornerRadius),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                                border = androidx.compose.foundation.BorderStroke(
-                                    1.dp,
-                                    if (!isPathValid) MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
-                                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
-                                ),
-                                modifier = Modifier.fillMaxWidth().height(spacing.inspectorFieldHeight)
+                            val borderShape = RoundedCornerShape(spacing.inspectorFieldCornerRadius)
+                            val borderColor = if (!isPathValid) MaterialTheme.colorScheme.error
+                                              else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(spacing.inspectorFieldHeight)
+                                    .clip(borderShape)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f))
+                                    .border(0.8.dp, borderColor, borderShape)
+                                    .padding(horizontal = spacing.small),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxSize().padding(horizontal = spacing.small),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Folder,
-                                        contentDescription = null,
-                                        tint = if (!isPathValid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = if (finalProjectDirectory.isNotBlank()) finalProjectDirectory else "—",
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontFamily = FontFamily.Monospace,
-                                            fontSize = 12.sp
-                                        ),
-                                        color = if (!isPathValid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.Default.Folder,
+                                    contentDescription = null,
+                                    tint = if (!isPathValid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = if (finalProjectDirectory.isNotBlank()) finalProjectDirectory else "—",
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 12.sp
+                                    ),
+                                    color = if (!isPathValid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
@@ -806,8 +804,9 @@ private fun ExportFormatCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-    val bgColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+    val bgColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
+                  else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f)
 
     Box(
         modifier = modifier
