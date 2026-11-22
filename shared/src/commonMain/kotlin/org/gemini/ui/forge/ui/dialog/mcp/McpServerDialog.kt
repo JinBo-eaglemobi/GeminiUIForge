@@ -94,7 +94,6 @@ fun McpServerDialog(
     val currentUrl = activeUrl ?: "http://$hostInput:$portInput/mcp"
 
     fun refreshClients() {
-        McpClientConfigManager.migrateLegacyServerKey(currentUrl)
         clientsStatus = McpClientConfigManager.getSupportedClientsStatus(currentUrl)
     }
 
