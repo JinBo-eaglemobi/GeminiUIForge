@@ -86,7 +86,7 @@ object McpToolRegistry {
             SavePromptTool(),
             ResetPromptTool(),
             ListMattingPresetsTool(),
-            InvokeGeminiTextTool(),
+            InvokeAiTextTool(),
 
             // MCP 专属：人机交互与决策确认工具 (4 个)
             AskUserConfirmationTool(),

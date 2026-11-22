@@ -43,7 +43,7 @@ object ToolExposurePolicy {
      * MCP 客户端不受此限制。
      */
     val EXCLUDED_AI_TOOL_NAMES: Set<String> = setOf(
-        "invoke_gemini_text",
+        "invoke_ai_text",
         "trigger_initial_verification",
         "get_semantic_tree",
         "click_ui_node",

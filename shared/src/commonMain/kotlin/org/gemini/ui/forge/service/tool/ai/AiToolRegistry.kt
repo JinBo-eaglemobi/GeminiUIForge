@@ -87,7 +87,7 @@ object AiToolRegistry {
             SavePromptTool(),
             ResetPromptTool(),
             ListMattingPresetsTool(),
-            InvokeGeminiTextTool(),
+            InvokeAiTextTool(),
 
             // 交互问询与桌面通知共享工具
             AskUserQuestionTool(),

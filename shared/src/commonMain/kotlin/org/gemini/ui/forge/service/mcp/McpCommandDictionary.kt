@@ -66,7 +66,7 @@ object McpCommandDictionary {
         "ask_user_confirmation" to "【安全门禁】向桌面操作者弹出拟真二元确认弹窗，等待用户显式授权或拒绝",
         "ask_user_choice" to "【决策单选】向桌面操作者弹出带有圆角微卡片选项的决策弹窗，等待用户做出一项选择",
         "notify_user" to "【轻量通知】向桌面端全局分发浮动 Toast 气泡或系统通知，向用户汇报当前进展",
-        "invoke_gemini_text" to "【大模型文本直调】直接调用 Gemini 大语言模型生成结构化文本、分析代码或翻译",
+        "invoke_ai_text" to "【大模型文本直调】直接调用 Gemini 大语言模型生成结构化文本、分析代码或翻译",
         "list_prompts" to "【提示词资产】列出应用内置的所有高质量提示词模板元数据及其类别",
         "get_prompt" to "【提示词读取】读取指定系统内置或用户自定义的高阶提示词模板内容",
         "save_prompt" to "【提示词保存】持久化保存用户微调或全新编写的高级提示词模板",
@@ -114,7 +114,7 @@ object McpCommandDictionary {
             name in setOf("create_template", "get_template", "list_templates", "update_block", "move_block", "delete_block", "set_block_reference_image") -> McpCommandCategory.TEMPLATE
             name in setOf("generate_block_asset", "generate_all_assets", "chat_refine_image", "remove_background", "bake_nine_patch", "compose_page_screenshot", "compare_with_reference", "capture_ui_snapshot", "list_matting_presets") -> McpCommandCategory.ASSET
             name in setOf("ask_user_confirmation", "ask_user_choice", "notify_user") -> McpCommandCategory.INTERACTION
-            name in setOf("invoke_gemini_text", "list_prompts", "get_prompt", "save_prompt", "reset_prompt") -> McpCommandCategory.AI_PROMPT
+            name in setOf("invoke_ai_text", "list_prompts", "get_prompt", "save_prompt", "reset_prompt") -> McpCommandCategory.AI_PROMPT
             name in setOf("check_env", "list_chat_sessions", "get_traffic_record", "get_runtime_status", "discover_tools") -> McpCommandCategory.RUNTIME
             name in setOf("execute_ui_action_sequence", "inspect_block_with_reference") -> McpCommandCategory.UI_ACTION
             else -> McpCommandCategory.ALL

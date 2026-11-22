@@ -16,12 +16,12 @@ import org.gemini.ui.forge.service.ai.GeminiGenerationConfig
  * AI 直调工具：使用应用程序已配置的 Gemini 密钥直接进行纯文本推理调用
  * 零接触任何工程与模板文件，不改变应用程序状态
  */
-class InvokeGeminiTextTool(
+class InvokeAiTextTool(
     private val configManager: ConfigManager = ConfigManager(),
     private val chatEngine: GeminiChatEngine = GeminiChatEngine()
 ) : ToolDefinition {
 
-    override val name: String = "invoke_gemini_text"
+    override val name: String = "invoke_ai_text"
 
     override val description: String =
         "使用本程序已配置的 Gemini 密钥直接执行一次纯文本推理调用（翻译、解析、文本润色、方案评估等）。不读写任何工程模板数据，对程序状态零影响。"
