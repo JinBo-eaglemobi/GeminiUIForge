@@ -170,7 +170,7 @@ data class UIBlock(
     override fun getPrompt(stateIndex: Int, effectiveLang: PromptLanguage): String {
         return when {
             properties is BlockProperties.SpinButtonProperties -> {
-                val props = properties as? BlockProperties.SpinButtonProperties
+                val props = properties
                 if (stateIndex == 0) {
                     if (effectiveLang == PromptLanguage.ZH) userPromptZh else userPromptEn
                 } else {

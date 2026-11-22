@@ -77,7 +77,7 @@ fun NewViewDialog(
     }
 
     val doConfirm: () -> Unit = {
-        if (canConfirm && parsedWidth != null && parsedHeight != null) {
+        if (canConfirm) {
             onConfirm(viewName.trim(), parsedWidth.toFloat(), parsedHeight.toFloat())
         }
     }

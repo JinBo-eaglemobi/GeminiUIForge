@@ -3,8 +3,6 @@ package org.gemini.ui.forge.ui.uistudio.delegate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.gemini.ui.forge.data.TemplateFile
 import org.gemini.ui.forge.data.repository.TemplateRepository
@@ -373,7 +371,7 @@ class AssetLibraryDelegate(
                     val fileBytes = try {
                         val t = TemplateFile(item.relativePath)
                         if (t.exists()) t.readBytes() else readLocalFileBytes(item.relativePath)
-                    } catch (e: Exception) {
+                    } catch (_: Exception) {
                         null
                     }
                     val isInvalid = fileBytes == null || fileBytes.isEmpty()
@@ -734,7 +732,7 @@ class AssetLibraryDelegate(
         if (hash.isNullOrBlank()) return null
         val target = hash.trim().lowercase()
         return state.assetLibrary.items.firstOrNull { item ->
-            val itemHash = item.hash?.trim()?.lowercase() ?: return@firstOrNull false
+            val itemHash = item.hash.trim().lowercase() ?: return@firstOrNull false
             itemHash == target || itemHash.startsWith(target) || target.startsWith(itemHash)
         }
     }
@@ -780,7 +778,7 @@ class AssetLibraryDelegate(
             }
 
             // 2. 逐文件处理：内容去重（保留）→ 文件名改用源文件名 → 冲突分流
-            val existingHashes = state.assetLibrary.items.mapNotNull { it.hash?.trim()?.lowercase() }.toMutableSet()
+            val existingHashes = state.assetLibrary.items.mapNotNull { it.hash.trim().lowercase() }.toMutableSet()
             val importDirRel = "templates/$sanitized/assets/import"
             val readyList = mutableListOf<Triple<String, String, String>>() // sourcePath, desiredFileName, fileHash
             val conflictList = mutableListOf<ImportConflictFile>()

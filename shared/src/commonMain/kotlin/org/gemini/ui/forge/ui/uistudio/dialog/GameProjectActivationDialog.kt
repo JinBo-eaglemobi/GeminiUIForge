@@ -663,7 +663,7 @@ fun GameProjectActivationDialog(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = state.gameActivationError ?: "",
+                                text = state.gameActivationError,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
@@ -676,7 +676,9 @@ fun GameProjectActivationDialog(
             val isCompleteProject = inspection?.kind == GameProjectKind.COMPLETE_PROJECT
             val isSourceProject = inspection?.kind == GameProjectKind.PARTIAL_SOURCE_PROJECT
             val isAlreadyActivated = inspection?.kind == GameProjectKind.ALREADY_ACTIVATED ||
-                (!currentProject?.gameProjectPath.isNullOrBlank() && viewModel.scaffoldBridge.isGameProjectActivated(currentProject!!.gameProjectPath!!))
+                (!currentProject?.gameProjectPath.isNullOrBlank() && viewModel.scaffoldBridge.isGameProjectActivated(
+                    currentProject.gameProjectPath
+                ))
 
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
                 // 操作 1：仅保存配置

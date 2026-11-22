@@ -88,7 +88,7 @@ class AssetManagerDelegate(
                     stateIndices.forEach { idx ->
                         updatedBlock = when {
                             updatedBlock.properties is BlockProperties.SpinButtonProperties -> {
-                                val props = updatedBlock.properties as? BlockProperties.SpinButtonProperties ?: BlockProperties.SpinButtonProperties()
+                                val props = updatedBlock.properties
                                 when (idx) {
                                     0 -> updatedBlock.copy(currentImageUri = imageUri)
                                     1 -> updatedBlock.copy(properties = props.copy(stopUri = imageUri))
