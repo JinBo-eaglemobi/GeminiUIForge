@@ -13,8 +13,12 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import com.uiforge.data.readBytesInternal
 import com.uiforge.model.ui.ResourceItem
+import com.uiforge.ui.component.AppIconButton
+import com.uiforge.ui.component.AppIconButtonTier
+import com.uiforge.ui.component.SelectAllOutlinedTextField
 import com.uiforge.ui.component.ToastType
 import com.uiforge.ui.theme.AppShapes
+import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.utils.rememberFilePicker
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FolderOpen
@@ -84,9 +88,10 @@ fun ProjectSettingsDialog(
                 }
             }
 
+            val spacing = LocalAppSpacing.current
             Column(
-                modifier = Modifier.widthIn(min = 480.dp).padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.width(spacing.dialogConfigWidth).padding(vertical = spacing.small),
+                verticalArrangement = Arrangement.spacedBy(spacing.medium)
             ) {
                 Text(
                     text = pathLabel,
@@ -94,7 +99,7 @@ fun ProjectSettingsDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                OutlinedTextField(
+                SelectAllOutlinedTextField(
                     value = pathInput,
                     onValueChange = {
                         pathInput = it
@@ -102,19 +107,21 @@ fun ProjectSettingsDialog(
                     },
                     placeholder = { Text(pathPlaceholder) },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = AppShapes.medium,
                     singleLine = true,
                     isError = errorMessage != null,
                     trailingIcon = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(end = 4.dp)
+                            modifier = Modifier.padding(end = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            IconButton(
+                            AppIconButton(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "验证并刷新配置",
                                 onClick = {
                                     if (pathInput.isBlank()) {
                                         errorMessage = errEmpty
-                                        return@IconButton
+                                        return@AppIconButton
                                     }
                                     isValidating = true
                                     errorMessage = null
@@ -142,32 +149,20 @@ fun ProjectSettingsDialog(
                                     }
                                 },
                                 enabled = !isValidating,
-                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
-                            ) {
-                                if (isValidating) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(16.dp),
-                                        strokeWidth = 2.dp
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Default.Refresh,
-                                        contentDescription = "验证并刷新配置",
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            }
+                                isLoading = isValidating,
+                                tier = AppIconButtonTier.COMPACT,
+                                tint = MaterialTheme.colorScheme.primary,
+                                tooltip = "验证配置表语法并刷新"
+                            )
 
-                            IconButton(
+                            AppIconButton(
+                                imageVector = Icons.Default.FolderOpen,
+                                contentDescription = "选择配置文件",
                                 onClick = filePicker,
-                                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.FolderOpen,
-                                    contentDescription = "选择配置文件",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
+                                tier = AppIconButtonTier.COMPACT,
+                                tint = MaterialTheme.colorScheme.primary,
+                                tooltip = "浏览本地磁盘选择 JSON 文件"
+                            )
                         }
                     }
                 )

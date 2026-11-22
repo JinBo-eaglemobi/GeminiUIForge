@@ -21,6 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.uiforge.model.ui.SerialRect
 import com.uiforge.model.ui.UIBlockType
+import com.uiforge.ui.component.InspectorPropRow
+import com.uiforge.ui.component.InspectorSectionHeader
+import com.uiforge.ui.component.NumberOutlinedTextField
+import com.uiforge.ui.component.SelectAllOutlinedTextField
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
 import kotlin.math.roundToInt
@@ -83,70 +87,111 @@ fun AssetSliceSidebar(
                 }
             }
 
-            Spacer(modifier = Modifier.height(spacing.medium))
-
-            // 名称编辑
-            OutlinedTextField(
-                value = selectedItem.name,
-                onValueChange = { onUpdateItem(selectedItem.copy(name = it)) },
-                label = { Text("图元名称") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                textStyle = MaterialTheme.typography.bodyMedium
-            )
-
             Spacer(modifier = Modifier.height(spacing.small))
 
-            // 分类编辑
-            OutlinedTextField(
-                value = selectedItem.category,
-                onValueChange = { onUpdateItem(selectedItem.copy(category = it)) },
-                label = { Text("业务分类") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                textStyle = MaterialTheme.typography.bodyMedium
+            // 1. 基础信息
+            InspectorSectionHeader(
+                title = "基础信息",
+                isExpanded = true,
+                onToggle = {}
             )
 
-            Spacer(modifier = Modifier.height(spacing.medium))
-
-            // 几何坐标调整 (X, Y, W, H)
-            Text(
-                text = "几何坐标与尺寸 (px)",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(spacing.small))
-
-            val bounds = selectedItem.bounds
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.small)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(spacing.inspectorRowSpacing),
+                modifier = Modifier.fillMaxWidth().padding(bottom = spacing.inspectorRowSpacing)
             ) {
-                CoordinateBox(label = "X", value = bounds.left.roundToInt()) { newVal ->
-                    val w = bounds.width
-                    onUpdateItem(selectedItem.copy(bounds = SerialRect(newVal.toFloat(), bounds.top, newVal + w, bounds.bottom)))
+                InspectorPropRow(label = "图元名称") {
+                    SelectAllOutlinedTextField(
+                        value = selectedItem.name,
+                        onValueChange = { onUpdateItem(selectedItem.copy(name = it)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
-                CoordinateBox(label = "Y", value = bounds.top.roundToInt()) { newVal ->
-                    val h = bounds.height
-                    onUpdateItem(selectedItem.copy(bounds = SerialRect(bounds.left, newVal.toFloat(), bounds.right, newVal + h)))
+
+                InspectorPropRow(label = "业务分类") {
+                    SelectAllOutlinedTextField(
+                        value = selectedItem.category,
+                        onValueChange = { onUpdateItem(selectedItem.copy(category = it)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(spacing.small))
+            // 2. 几何坐标与尺寸 (X, Y, W, H)
+            InspectorSectionHeader(
+                title = "几何坐标与尺寸",
+                isExpanded = true,
+                onToggle = {}
+            )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(spacing.small)
+            val bounds = selectedItem.bounds
+            var xText by remember(bounds.left) { mutableStateOf(bounds.left.roundToInt().toString()) }
+            var yText by remember(bounds.top) { mutableStateOf(bounds.top.roundToInt().toString()) }
+            var wText by remember(bounds.width) { mutableStateOf(bounds.width.roundToInt().toString()) }
+            var hText by remember(bounds.height) { mutableStateOf(bounds.height.roundToInt().toString()) }
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(spacing.inspectorRowSpacing),
+                modifier = Modifier.fillMaxWidth().padding(bottom = spacing.inspectorRowSpacing)
             ) {
-                CoordinateBox(label = "宽", value = bounds.width.roundToInt()) { newVal ->
-                    val safeW = newVal.coerceAtLeast(8)
-                    onUpdateItem(selectedItem.copy(bounds = SerialRect(bounds.left, bounds.top, bounds.left + safeW, bounds.bottom)))
+                InspectorPropRow(label = "位置") {
+                    NumberOutlinedTextField(
+                        value = xText,
+                        onValueChange = { input ->
+                            xText = input
+                            input.toIntOrNull()?.let { newVal ->
+                                val w = bounds.width
+                                onUpdateItem(selectedItem.copy(bounds = SerialRect(newVal.toFloat(), bounds.top, newVal + w, bounds.bottom)))
+                            }
+                        },
+                        prefixTag = "X",
+                        isFloat = false,
+                        modifier = Modifier.weight(1f).tip("水平坐标 X (px)")
+                    )
+                    NumberOutlinedTextField(
+                        value = yText,
+                        onValueChange = { input ->
+                            yText = input
+                            input.toIntOrNull()?.let { newVal ->
+                                val h = bounds.height
+                                onUpdateItem(selectedItem.copy(bounds = SerialRect(bounds.left, newVal.toFloat(), bounds.right, newVal + h)))
+                            }
+                        },
+                        prefixTag = "Y",
+                        isFloat = false,
+                        modifier = Modifier.weight(1f).tip("垂直坐标 Y (px)")
+                    )
                 }
-                CoordinateBox(label = "高", value = bounds.height.roundToInt()) { newVal ->
-                    val safeH = newVal.coerceAtLeast(8)
-                    onUpdateItem(selectedItem.copy(bounds = SerialRect(bounds.left, bounds.top, bounds.right, bounds.top + safeH)))
+
+                InspectorPropRow(label = "尺寸") {
+                    NumberOutlinedTextField(
+                        value = wText,
+                        onValueChange = { input ->
+                            wText = input
+                            input.toIntOrNull()?.let { newVal ->
+                                val safeW = newVal.coerceAtLeast(8)
+                                onUpdateItem(selectedItem.copy(bounds = SerialRect(bounds.left, bounds.top, bounds.left + safeW, bounds.bottom)))
+                            }
+                        },
+                        prefixTag = "W",
+                        isFloat = false,
+                        modifier = Modifier.weight(1f).tip("宽度 W (px)")
+                    )
+                    NumberOutlinedTextField(
+                        value = hText,
+                        onValueChange = { input ->
+                            hText = input
+                            input.toIntOrNull()?.let { newVal ->
+                                val safeH = newVal.coerceAtLeast(8)
+                                onUpdateItem(selectedItem.copy(bounds = SerialRect(bounds.left, bounds.top, bounds.right, bounds.top + safeH)))
+                            }
+                        },
+                        prefixTag = "H",
+                        isFloat = false,
+                        modifier = Modifier.weight(1f).tip("高度 H (px)")
+                    )
                 }
             }
 
@@ -252,25 +297,4 @@ fun AssetSliceSidebar(
             }
         }
     }
-}
-
-@Composable
-private fun CoordinateBox(
-    label: String,
-    value: Int,
-    onValueChange: (Int) -> Unit
-) {
-    var text by remember(value) { mutableStateOf(value.toString()) }
-
-    OutlinedTextField(
-        value = text,
-        onValueChange = { input ->
-            text = input
-            input.toIntOrNull()?.let { onValueChange(it) }
-        },
-        label = { Text(label, fontSize = 11.sp) },
-        singleLine = true,
-        modifier = Modifier.width(110.dp),
-        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-    )
 }

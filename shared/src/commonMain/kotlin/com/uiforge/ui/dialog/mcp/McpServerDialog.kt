@@ -44,7 +44,9 @@ import com.uiforge.service.mcp.McpClientConfigManager
 import com.uiforge.service.mcp.McpClientType
 import com.uiforge.service.mcp.McpController
 import com.uiforge.service.mcp.UiRoadmapRegistry
+import com.uiforge.ui.component.InspectorPropRow
 import com.uiforge.ui.component.NumberOutlinedTextField
+import com.uiforge.ui.component.SelectAllOutlinedTextField
 import com.uiforge.ui.component.ToastType
 import com.uiforge.ui.component.markdown.AppMarkdownCodeBlock
 import com.uiforge.ui.component.tip
@@ -378,13 +380,12 @@ fun McpServerDialog(
                                 }
                             }
 
-                            // 基础参数设置行
-                            Row(
+                            // 基础参数设置行（复用右侧属性面板标准两列组件规范）
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(spacing.inspectorRowSpacing)
                             ) {
-                                Box(modifier = Modifier.weight(1f)) {
+                                InspectorPropRow(label = "服务端口", tooltip = "MCP 本地 Streamable HTTP 服务监听端口") {
                                     NumberOutlinedTextField(
                                         value = portInput.toString(),
                                         onValueChange = { newStr ->
@@ -392,19 +393,19 @@ fun McpServerDialog(
                                             portInput = newPort
                                             scope.launch { configManager.saveKey("MCP_PORT", newPort.toString()) }
                                         },
-                                        label = { Text("服务端口") },
+                                        prefixTag = "PORT",
+                                        isFloat = false,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                 }
 
-                                Box(modifier = Modifier.weight(1.5f)) {
-                                    OutlinedTextField(
+                                InspectorPropRow(label = "绑定地址", tooltip = "默认 127.0.0.1 仅允许本机安全通信；0.0.0.0 允许局域网远程接入") {
+                                    SelectAllOutlinedTextField(
                                         value = hostInput,
                                         onValueChange = { newHost ->
                                             hostInput = newHost
                                             scope.launch { configManager.saveKey("MCP_HOST", newHost) }
                                         },
-                                        label = { Text("绑定地址") },
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth()
                                     )

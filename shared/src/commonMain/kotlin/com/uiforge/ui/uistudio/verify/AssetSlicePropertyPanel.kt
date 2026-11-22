@@ -20,6 +20,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.uiforge.model.ui.SerialRect
+import com.uiforge.ui.component.InspectorPropRow
+import com.uiforge.ui.component.InspectorSectionHeader
+import com.uiforge.ui.component.NumberOutlinedTextField
+import com.uiforge.ui.component.SelectAllOutlinedTextField
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
 import kotlin.math.roundToInt
@@ -139,124 +143,123 @@ fun AssetSlicePropertyPanel(
                         .verticalScroll(formScrollState)
                         .padding(end = spacing.small)
                 ) {
-                // 图元 ID 徽章
-                AssistChip(
-                    onClick = {},
-                    label = { Text("ID: ${selectedItem.id}", style = MaterialTheme.typography.labelSmall) },
-                    modifier = Modifier.fillMaxWidth()
+                // 1. 基础信息段
+                var isBasicExpanded by remember { mutableStateOf(true) }
+                InspectorSectionHeader(
+                    title = "基础信息",
+                    isExpanded = isBasicExpanded,
+                    onToggle = { isBasicExpanded = !isBasicExpanded }
                 )
 
-                Spacer(modifier = Modifier.height(spacing.small))
+                if (isBasicExpanded) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(spacing.inspectorRowSpacing),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = spacing.inspectorRowSpacing)
+                    ) {
+                        InspectorPropRow(label = "图元 ID") {
+                            Text(
+                                text = selectedItem.id,
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
 
-                // 名称编辑
-                OutlinedTextField(
-                    value = selectedItem.name,
-                    onValueChange = { onUpdateItem(selectedItem.copy(name = it)) },
-                    label = { Text("图元名称") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    textStyle = MaterialTheme.typography.bodyMedium
-                )
+                        InspectorPropRow(label = "图元名称") {
+                            SelectAllOutlinedTextField(
+                                value = selectedItem.name,
+                                onValueChange = { onUpdateItem(selectedItem.copy(name = it)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
 
-                Spacer(modifier = Modifier.height(spacing.small))
-
-                // 分类编辑
-                OutlinedTextField(
-                    value = selectedItem.category,
-                    onValueChange = { onUpdateItem(selectedItem.copy(category = it)) },
-                    label = { Text("业务分类") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    textStyle = MaterialTheme.typography.bodyMedium
-                )
-
-                Spacer(modifier = Modifier.height(spacing.medium))
-
-                // 几何坐标调整 (X, Y, W, H)
-                Text(
-                    text = "几何坐标与尺寸 (px)",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(spacing.small))
-
-                val bounds = selectedItem.bounds
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.small)
-                ) {
-                    var xText by remember(bounds.left) { mutableStateOf(bounds.left.roundToInt().toString()) }
-                    OutlinedTextField(
-                        value = xText,
-                        onValueChange = { input ->
-                            xText = input
-                            input.toIntOrNull()?.let { newVal ->
-                                val w = bounds.width
-                                onUpdateItem(selectedItem.copy(bounds = SerialRect(newVal.toFloat(), bounds.top, newVal + w, bounds.bottom)))
-                            }
-                        },
-                        label = { Text("X", fontSize = 11.sp) },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-                    )
-
-                    var yText by remember(bounds.top) { mutableStateOf(bounds.top.roundToInt().toString()) }
-                    OutlinedTextField(
-                        value = yText,
-                        onValueChange = { input ->
-                            yText = input
-                            input.toIntOrNull()?.let { newVal ->
-                                val h = bounds.height
-                                onUpdateItem(selectedItem.copy(bounds = SerialRect(bounds.left, newVal.toFloat(), bounds.right, newVal + h)))
-                            }
-                        },
-                        label = { Text("Y", fontSize = 11.sp) },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-                    )
+                        InspectorPropRow(label = "业务分类") {
+                            SelectAllOutlinedTextField(
+                                value = selectedItem.category,
+                                onValueChange = { onUpdateItem(selectedItem.copy(category = it)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
                 }
 
-                Spacer(modifier = Modifier.height(spacing.small))
+                // 2. 几何坐标与尺寸 (X, Y, W, H)
+                var isTransformExpanded by remember { mutableStateOf(true) }
+                InspectorSectionHeader(
+                    title = "几何坐标与尺寸",
+                    isExpanded = isTransformExpanded,
+                    onToggle = { isTransformExpanded = !isTransformExpanded }
+                )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.small)
-                ) {
-                    var wText by remember(bounds.width) { mutableStateOf(bounds.width.roundToInt().toString()) }
-                    OutlinedTextField(
-                        value = wText,
-                        onValueChange = { input ->
-                            wText = input
-                            input.toIntOrNull()?.let { newVal ->
-                                val safeW = newVal.coerceAtLeast(8)
-                                onUpdateItem(selectedItem.copy(bounds = SerialRect(bounds.left, bounds.top, bounds.left + safeW, bounds.bottom)))
-                            }
-                        },
-                        label = { Text("宽", fontSize = 11.sp) },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-                    )
+                if (isTransformExpanded) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(spacing.inspectorRowSpacing),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = spacing.inspectorRowSpacing)
+                    ) {
+                        val bounds = selectedItem.bounds
+                        var xText by remember(bounds.left) { mutableStateOf(bounds.left.roundToInt().toString()) }
+                        var yText by remember(bounds.top) { mutableStateOf(bounds.top.roundToInt().toString()) }
+                        InspectorPropRow(label = "位置") {
+                            NumberOutlinedTextField(
+                                value = xText,
+                                onValueChange = { input ->
+                                    xText = input
+                                    input.toIntOrNull()?.let { newVal ->
+                                        val w = bounds.width
+                                        onUpdateItem(selectedItem.copy(bounds = SerialRect(newVal.toFloat(), bounds.top, newVal + w, bounds.bottom)))
+                                    }
+                                },
+                                prefixTag = "X",
+                                isFloat = false,
+                                modifier = Modifier.weight(1f).tip("水平坐标 X (px)")
+                            )
+                            NumberOutlinedTextField(
+                                value = yText,
+                                onValueChange = { input ->
+                                    yText = input
+                                    input.toIntOrNull()?.let { newVal ->
+                                        val h = bounds.height
+                                        onUpdateItem(selectedItem.copy(bounds = SerialRect(bounds.left, newVal.toFloat(), bounds.right, newVal + h)))
+                                    }
+                                },
+                                prefixTag = "Y",
+                                isFloat = false,
+                                modifier = Modifier.weight(1f).tip("垂直坐标 Y (px)")
+                            )
+                        }
 
-                    var hText by remember(bounds.height) { mutableStateOf(bounds.height.roundToInt().toString()) }
-                    OutlinedTextField(
-                        value = hText,
-                        onValueChange = { input ->
-                            hText = input
-                            input.toIntOrNull()?.let { newVal ->
-                                val safeH = newVal.coerceAtLeast(8)
-                                onUpdateItem(selectedItem.copy(bounds = SerialRect(bounds.left, bounds.top, bounds.right, bounds.top + safeH)))
-                            }
-                        },
-                        label = { Text("高", fontSize = 11.sp) },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
-                    )
+                        var wText by remember(bounds.width) { mutableStateOf(bounds.width.roundToInt().toString()) }
+                        var hText by remember(bounds.height) { mutableStateOf(bounds.height.roundToInt().toString()) }
+                        InspectorPropRow(label = "尺寸") {
+                            NumberOutlinedTextField(
+                                value = wText,
+                                onValueChange = { input ->
+                                    wText = input
+                                    input.toIntOrNull()?.let { newVal ->
+                                        val safeW = newVal.coerceAtLeast(8)
+                                        onUpdateItem(selectedItem.copy(bounds = SerialRect(bounds.left, bounds.top, bounds.left + safeW, bounds.bottom)))
+                                    }
+                                },
+                                prefixTag = "W",
+                                isFloat = false,
+                                modifier = Modifier.weight(1f).tip("宽度 W (px)")
+                            )
+                            NumberOutlinedTextField(
+                                value = hText,
+                                onValueChange = { input ->
+                                    hText = input
+                                    input.toIntOrNull()?.let { newVal ->
+                                        val safeH = newVal.coerceAtLeast(8)
+                                        onUpdateItem(selectedItem.copy(bounds = SerialRect(bounds.left, bounds.top, bounds.right, bounds.top + safeH)))
+                                    }
+                                },
+                                prefixTag = "H",
+                                isFloat = false,
+                                modifier = Modifier.weight(1f).tip("高度 H (px)")
+                            )
+                        }
+                    }
                 }
             }
             VerticalScrollbarAdapter(
