@@ -19,7 +19,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import geminiuiforge.composeapp.generated.resources.*
+import uiforge.composeapp.generated.resources.*
 import org.gemini.ui.forge.model.SystemMetricsSnapshot
 import org.gemini.ui.forge.model.formatBytes
 import org.gemini.ui.forge.service.SystemPerformanceMonitor

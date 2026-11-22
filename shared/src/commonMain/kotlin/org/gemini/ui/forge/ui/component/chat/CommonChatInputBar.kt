@@ -76,8 +76,8 @@ import org.gemini.ui.forge.service.ai.ImageGenIntentDetector
 import org.gemini.ui.forge.manager.ConfigManager
 import org.gemini.ui.forge.utils.rememberFilePicker
 import org.jetbrains.compose.resources.stringResource
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.chat_imagegen_route_hint
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.chat_imagegen_route_hint
 
 /**
  * 全场景通用多模态 AI 对话输入控制栏

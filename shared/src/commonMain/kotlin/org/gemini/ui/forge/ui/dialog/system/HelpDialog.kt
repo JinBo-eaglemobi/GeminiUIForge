@@ -18,7 +18,7 @@ import androidx.compose.ui.window.Dialog
 import org.gemini.ui.forge.ui.component.dialog.AppDraggableDialog
 import org.gemini.ui.forge.ui.component.dialog.draggableDialogHandle
 import org.gemini.ui.forge.ui.component.dialog.rememberDraggableDialogState
-import geminiuiforge.composeapp.generated.resources.*
+import uiforge.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.InternalResourceApi
 import org.jetbrains.compose.resources.readResourceBytes
 import org.jetbrains.compose.resources.stringResource

@@ -19,7 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.*
+import uiforge.composeapp.generated.resources.*
 import org.gemini.ui.forge.model.chat.VisualChatSession
 import org.gemini.ui.forge.ui.component.tip
 import org.gemini.ui.forge.ui.dialog.system.AppConfirmDialog

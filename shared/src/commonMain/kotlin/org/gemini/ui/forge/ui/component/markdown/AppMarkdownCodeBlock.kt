@@ -48,10 +48,10 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.code_block_copied_toast
-import geminiuiforge.composeapp.generated.resources.code_block_fold_line_tip
-import geminiuiforge.composeapp.generated.resources.code_block_unfold_line_tip
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.code_block_copied_toast
+import uiforge.composeapp.generated.resources.code_block_fold_line_tip
+import uiforge.composeapp.generated.resources.code_block_unfold_line_tip
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.gemini.ui.forge.extend.rememberClipboardAction

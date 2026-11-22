@@ -19,9 +19,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.chat_thinking_level_menu_title
-import geminiuiforge.composeapp.generated.resources.chat_thinking_level_tip
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.chat_thinking_level_menu_title
+import uiforge.composeapp.generated.resources.chat_thinking_level_tip
 import org.gemini.ui.forge.model.GeminiModel
 import org.gemini.ui.forge.model.chat.ThinkingLevel
 import org.gemini.ui.forge.ui.component.AppMenu

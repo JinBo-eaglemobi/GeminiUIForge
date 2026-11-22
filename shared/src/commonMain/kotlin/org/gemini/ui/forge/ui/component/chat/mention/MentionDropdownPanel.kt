@@ -23,9 +23,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.mention_empty_no_context
-import geminiuiforge.composeapp.generated.resources.mention_empty_not_found
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.mention_empty_no_context
+import uiforge.composeapp.generated.resources.mention_empty_not_found
 import org.jetbrains.compose.resources.stringResource
 import org.gemini.ui.forge.model.chat.MentionCategory
 import org.gemini.ui.forge.model.chat.MentionItem

@@ -5,9 +5,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.gp_env_installed
-import geminiuiforge.composeapp.generated.resources.gp_env_missing
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.gp_env_installed
+import uiforge.composeapp.generated.resources.gp_env_missing
 import org.gemini.ui.forge.ui.theme.LocalAppSpacing
 import org.jetbrains.compose.resources.stringResource
 

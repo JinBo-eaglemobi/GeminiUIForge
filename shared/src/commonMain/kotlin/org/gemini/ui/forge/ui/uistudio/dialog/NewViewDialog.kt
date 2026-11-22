@@ -15,8 +15,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import geminiuiforge.composeapp.generated.resources.*
-import geminiuiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.*
+import uiforge.composeapp.generated.resources.Res
 import org.gemini.ui.forge.ui.component.NumberOutlinedTextField
 import org.gemini.ui.forge.ui.component.SelectAllOutlinedTextField
 import org.gemini.ui.forge.ui.component.dialog.AppDraggableDialog

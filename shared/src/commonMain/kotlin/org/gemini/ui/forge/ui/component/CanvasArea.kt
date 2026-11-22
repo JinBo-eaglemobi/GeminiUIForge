@@ -40,9 +40,9 @@ import org.gemini.ui.forge.utils.UiGeometryHelper
 import org.gemini.ui.forge.ui.dialog.ai.component.FormattedCodeViewer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.action_exit
-import geminiuiforge.composeapp.generated.resources.group_editing_indicator_prefix
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.action_exit
+import uiforge.composeapp.generated.resources.group_editing_indicator_prefix
 import org.gemini.ui.forge.ResizeHorizontalIcon
 import org.gemini.ui.forge.ResizeVerticalIcon
 import org.gemini.ui.forge.model.app.ReferenceDisplayMode

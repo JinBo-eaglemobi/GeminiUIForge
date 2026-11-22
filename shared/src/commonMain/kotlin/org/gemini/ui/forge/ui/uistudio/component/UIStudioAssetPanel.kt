@@ -59,11 +59,11 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.uistudio_drop_hint
-import geminiuiforge.composeapp.generated.resources.uistudio_import_files_mixed
-import geminiuiforge.composeapp.generated.resources.uistudio_import_folder
-import geminiuiforge.composeapp.generated.resources.uistudio_import_sheet_slices
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.uistudio_drop_hint
+import uiforge.composeapp.generated.resources.uistudio_import_files_mixed
+import uiforge.composeapp.generated.resources.uistudio_import_folder
+import uiforge.composeapp.generated.resources.uistudio_import_sheet_slices
 import org.jetbrains.compose.resources.stringResource
 import org.gemini.ui.forge.data.repository.TemplateRepository
 import org.gemini.ui.forge.extend.contextMenuClickable

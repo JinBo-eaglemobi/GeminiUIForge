@@ -34,10 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.gp_tree_empty
-import geminiuiforge.composeapp.generated.resources.gp_ws_left
-import geminiuiforge.composeapp.generated.resources.gp_ws_refresh
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.gp_tree_empty
+import uiforge.composeapp.generated.resources.gp_ws_left
+import uiforge.composeapp.generated.resources.gp_ws_refresh
 import org.gemini.ui.forge.model.gameproject.ResourceTreeNode
 import org.gemini.ui.forge.viewmodel.GameProjectViewModel
 import org.jetbrains.compose.resources.stringResource

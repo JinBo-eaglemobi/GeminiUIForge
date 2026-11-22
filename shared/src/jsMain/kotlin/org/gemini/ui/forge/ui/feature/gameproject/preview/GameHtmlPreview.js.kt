@@ -7,8 +7,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.gp_platform_unsupported
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.gp_platform_unsupported
 import org.jetbrains.compose.resources.stringResource
 
 /**

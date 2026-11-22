@@ -37,10 +37,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.gp_ws_console
-import geminiuiforge.composeapp.generated.resources.gp_ws_console_clear
-import geminiuiforge.composeapp.generated.resources.gp_ws_console_toggle
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.gp_ws_console
+import uiforge.composeapp.generated.resources.gp_ws_console_clear
+import uiforge.composeapp.generated.resources.gp_ws_console_toggle
 import org.gemini.ui.forge.viewmodel.GameProjectViewModel
 import org.jetbrains.compose.resources.stringResource
 

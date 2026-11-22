@@ -1,7 +1,7 @@
 package org.gemini.ui.forge.ui.component
 
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.*
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.Icons

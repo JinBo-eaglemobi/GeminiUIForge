@@ -27,7 +27,7 @@ import org.gemini.ui.forge.ui.component.dialog.AppDraggableAlertDialog
 import org.gemini.ui.forge.ui.theme.AppShapes
 import org.gemini.ui.forge.utils.looseJson
 import org.jetbrains.compose.resources.stringResource
-import geminiuiforge.composeapp.generated.resources.*
+import uiforge.composeapp.generated.resources.*
 
 
 

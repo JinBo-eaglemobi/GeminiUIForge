@@ -35,7 +35,7 @@ import org.gemini.ui.forge.ui.component.dialog.draggableDialogHandle
 import org.gemini.ui.forge.ui.component.dialog.rememberDraggableDialogState
 import org.gemini.ui.forge.ui.common.VerticalScrollbarAdapter
 import androidx.compose.ui.window.DialogProperties
-import geminiuiforge.composeapp.generated.resources.*
+import uiforge.composeapp.generated.resources.*
 import kotlinx.coroutines.launch
 import org.gemini.ui.forge.extend.rememberClipboardAction
 import org.gemini.ui.forge.manager.ConfigManager

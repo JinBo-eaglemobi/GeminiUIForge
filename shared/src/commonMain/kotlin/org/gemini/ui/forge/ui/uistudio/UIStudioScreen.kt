@@ -32,7 +32,7 @@ import org.gemini.ui.forge.viewmodel.AppViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.skiko.OS
 import org.jetbrains.skiko.hostOs
-import geminiuiforge.composeapp.generated.resources.*
+import uiforge.composeapp.generated.resources.*
 
 /**
  * 全新独立的 UI Studio 主工作台容器界面。

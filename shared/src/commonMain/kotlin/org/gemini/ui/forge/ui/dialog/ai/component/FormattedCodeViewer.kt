@@ -33,9 +33,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.code_block_copied_toast
-import geminiuiforge.composeapp.generated.resources.code_block_copy_tip
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.code_block_copied_toast
+import uiforge.composeapp.generated.resources.code_block_copy_tip
 import org.gemini.ui.forge.extend.rememberClipboardAction
 import org.gemini.ui.forge.ui.common.VerticalScrollbarAdapter
 import org.gemini.ui.forge.ui.component.AppIconButton

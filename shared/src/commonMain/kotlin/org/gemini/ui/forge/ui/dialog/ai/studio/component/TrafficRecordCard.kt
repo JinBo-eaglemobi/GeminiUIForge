@@ -17,7 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import geminiuiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.Res
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import org.gemini.ui.forge.extend.rememberClipboardAction

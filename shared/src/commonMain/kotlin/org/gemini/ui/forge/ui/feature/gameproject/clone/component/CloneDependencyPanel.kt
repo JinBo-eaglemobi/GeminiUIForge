@@ -12,7 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.*
+import uiforge.composeapp.generated.resources.*
 import org.gemini.ui.forge.model.gameproject.InstallChoice
 import org.gemini.ui.forge.ui.theme.AppShapes
 import org.gemini.ui.forge.viewmodel.GameProjectViewModel

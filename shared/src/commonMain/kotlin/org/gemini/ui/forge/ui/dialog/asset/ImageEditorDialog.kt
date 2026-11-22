@@ -43,7 +43,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
-import geminiuiforge.composeapp.generated.resources.*
+import uiforge.composeapp.generated.resources.*
 
 private enum class DragTarget {
     NONE, PAN, LEFT, TOP, RIGHT, BOTTOM

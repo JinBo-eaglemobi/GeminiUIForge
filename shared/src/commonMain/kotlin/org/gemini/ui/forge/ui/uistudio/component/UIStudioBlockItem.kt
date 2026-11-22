@@ -27,8 +27,8 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.uistudio_asset_missing
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.uistudio_asset_missing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.gemini.ui.forge.model.ui.SerialRect

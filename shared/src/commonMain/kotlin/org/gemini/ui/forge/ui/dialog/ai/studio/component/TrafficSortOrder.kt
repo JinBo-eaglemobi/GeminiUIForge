@@ -1,10 +1,10 @@
 package org.gemini.ui.forge.ui.dialog.ai.studio.component
 
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.traffic_sort_req_first
-import geminiuiforge.composeapp.generated.resources.traffic_sort_size_desc
-import geminiuiforge.composeapp.generated.resources.traffic_sort_time_asc
-import geminiuiforge.composeapp.generated.resources.traffic_sort_time_desc
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.traffic_sort_req_first
+import uiforge.composeapp.generated.resources.traffic_sort_size_desc
+import uiforge.composeapp.generated.resources.traffic_sort_time_asc
+import uiforge.composeapp.generated.resources.traffic_sort_time_desc
 import org.jetbrains.compose.resources.StringResource
 
 /**

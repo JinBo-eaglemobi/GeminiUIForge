@@ -26,9 +26,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.mention_clear_history_tip
-import geminiuiforge.composeapp.generated.resources.mention_press_enter_tip
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.mention_clear_history_tip
+import uiforge.composeapp.generated.resources.mention_press_enter_tip
 import org.jetbrains.compose.resources.stringResource
 import org.gemini.ui.forge.model.chat.MentionCategory
 import org.gemini.ui.forge.model.chat.MentionItem

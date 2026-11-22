@@ -6,7 +6,7 @@ plugins {
 
 compose.resources {
     publicResClass = true
-    packageOfResClass = "geminiuiforge.composeapp.generated.resources"
+    packageOfResClass = "uiforge.composeapp.generated.resources"
 }
 
 kotlin {

@@ -24,9 +24,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.gp_new_card_hint
-import geminiuiforge.composeapp.generated.resources.gp_new_card_title
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.gp_new_card_hint
+import uiforge.composeapp.generated.resources.gp_new_card_title
 import org.jetbrains.compose.resources.stringResource
 import org.gemini.ui.forge.ui.theme.AppShapes
 

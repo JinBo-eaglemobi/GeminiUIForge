@@ -16,8 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.ui_studio_dialog_dock_to_sidebar_tip
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.ui_studio_dialog_dock_to_sidebar_tip
 import org.jetbrains.compose.resources.stringResource
 import org.gemini.ui.forge.model.GeminiModel
 import org.gemini.ui.forge.ui.component.dialog.AppDraggableDialog

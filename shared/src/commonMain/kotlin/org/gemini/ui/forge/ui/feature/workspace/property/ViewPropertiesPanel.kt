@@ -16,9 +16,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.prop_view_clip_overflow
-import geminiuiforge.composeapp.generated.resources.prop_view_clip_overflow_desc
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.prop_view_clip_overflow
+import uiforge.composeapp.generated.resources.prop_view_clip_overflow_desc
 import org.gemini.ui.forge.model.ui.BlockProperties
 import org.gemini.ui.forge.model.ui.UIBlock
 import org.gemini.ui.forge.ui.component.ColorPickerField

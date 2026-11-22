@@ -16,8 +16,8 @@ import org.gemini.ui.forge.ui.common.ScrollEdgeNavConfig
 import org.gemini.ui.forge.ui.common.VerticalScrollbarAdapter
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.gp_clone_log_title
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.gp_clone_log_title
 import org.gemini.ui.forge.ui.theme.AppShapes
 import org.gemini.ui.forge.viewmodel.GameProjectViewModel
 import org.jetbrains.compose.resources.stringResource

@@ -37,9 +37,9 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.window.PopupProperties
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.app_menu_empty_default
-import geminiuiforge.composeapp.generated.resources.app_menu_item_count
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.app_menu_empty_default
+import uiforge.composeapp.generated.resources.app_menu_item_count
 import org.gemini.ui.forge.ui.theme.AppShapes
 import org.gemini.ui.forge.ui.theme.LocalAppSpacing
 import org.jetbrains.compose.resources.stringResource

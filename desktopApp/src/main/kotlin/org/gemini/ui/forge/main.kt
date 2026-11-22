@@ -5,8 +5,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.*
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.app_icon
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.app_icon
 import org.jetbrains.compose.resources.painterResource
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.runBlocking

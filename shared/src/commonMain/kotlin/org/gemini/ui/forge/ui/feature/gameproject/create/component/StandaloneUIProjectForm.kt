@@ -22,10 +22,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.gp_btn_create
-import geminiuiforge.composeapp.generated.resources.gp_form_name
-import geminiuiforge.composeapp.generated.resources.gp_form_name_placeholder
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.gp_btn_create
+import uiforge.composeapp.generated.resources.gp_form_name
+import uiforge.composeapp.generated.resources.gp_form_name_placeholder
 import kotlinx.coroutines.launch
 import org.gemini.ui.forge.data.TemplateFile
 import org.gemini.ui.forge.data.repository.TemplateRepository

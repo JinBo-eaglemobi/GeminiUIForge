@@ -12,8 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.question_badge_recommended
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.question_badge_recommended
 import org.jetbrains.compose.resources.stringResource
 import org.gemini.ui.forge.ui.theme.LocalAppSpacing
 

@@ -26,7 +26,7 @@ import androidx.compose.ui.window.Dialog
 import org.gemini.ui.forge.ui.component.dialog.AppDraggableDialog
 import org.gemini.ui.forge.ui.component.dialog.draggableDialogHandle
 import org.gemini.ui.forge.ui.component.dialog.rememberDraggableDialogState
-import geminiuiforge.composeapp.generated.resources.*
+import uiforge.composeapp.generated.resources.*
 import org.gemini.ui.forge.ProjectConfig
 import org.gemini.ui.forge.ResizeHorizontalIcon
 import org.jetbrains.compose.resources.stringResource

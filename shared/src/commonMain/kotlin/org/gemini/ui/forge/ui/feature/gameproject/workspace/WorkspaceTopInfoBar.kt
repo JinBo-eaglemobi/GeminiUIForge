@@ -18,11 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.gp_ws_language
-import geminiuiforge.composeapp.generated.resources.gp_ws_open_dir
-import geminiuiforge.composeapp.generated.resources.gp_ws_pm
-import geminiuiforge.composeapp.generated.resources.gp_ws_selected_game
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.gp_ws_language
+import uiforge.composeapp.generated.resources.gp_ws_open_dir
+import uiforge.composeapp.generated.resources.gp_ws_pm
+import uiforge.composeapp.generated.resources.gp_ws_selected_game
 import org.gemini.ui.forge.getPlatform
 import org.gemini.ui.forge.model.gameproject.GameProjectInfo
 import org.gemini.ui.forge.ui.theme.AppShapes

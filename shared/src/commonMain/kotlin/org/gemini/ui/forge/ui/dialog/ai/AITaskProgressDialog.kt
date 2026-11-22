@@ -21,10 +21,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.action_copy_log
-import geminiuiforge.composeapp.generated.resources.log_title
-import geminiuiforge.composeapp.generated.resources.toast_log_copied
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.action_copy_log
+import uiforge.composeapp.generated.resources.log_title
+import uiforge.composeapp.generated.resources.toast_log_copied
 import org.gemini.ui.forge.extend.rememberClipboardAction
 import org.gemini.ui.forge.ui.theme.AppShapes
 import org.gemini.ui.forge.ui.theme.LocalAppSpacing

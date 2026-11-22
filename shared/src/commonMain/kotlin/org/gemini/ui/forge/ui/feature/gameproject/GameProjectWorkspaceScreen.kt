@@ -22,8 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.gp_ws_no_project
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.gp_ws_no_project
 import org.gemini.ui.forge.model.gameproject.GameProjectSession
 import org.gemini.ui.forge.ui.component.VerticalSplitter
 import org.gemini.ui.forge.ui.feature.gameproject.workspace.CollapsedRail

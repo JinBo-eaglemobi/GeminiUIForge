@@ -34,7 +34,7 @@ import org.gemini.ui.forge.ui.theme.LocalAppSpacing
 import org.gemini.ui.forge.ui.uistudio.UIStudioViewModel
 import org.gemini.ui.forge.ui.uistudio.dialog.UIStudioRenameDialog
 import org.jetbrains.compose.resources.stringResource
-import geminiuiforge.composeapp.generated.resources.*
+import uiforge.composeapp.generated.resources.*
 
 /**
  * UI Studio 视图图层层级大纲面板组件 (Hierarchy Panel)。

@@ -12,9 +12,9 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.gp_clone_confirm
-import geminiuiforge.composeapp.generated.resources.gp_clone_select_hint
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.gp_clone_confirm
+import uiforge.composeapp.generated.resources.gp_clone_select_hint
 import org.gemini.ui.forge.ui.theme.AppShapes
 import org.jetbrains.compose.resources.stringResource
 import org.gemini.ui.forge.ui.common.VerticalScrollbarAdapter

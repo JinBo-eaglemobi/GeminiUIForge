@@ -4,10 +4,10 @@ import androidx.compose.runtime.Composable
 import org.gemini.ui.forge.ui.dialog.system.AppConfirmDialog
 import org.gemini.ui.forge.ui.uistudio.model.NestingRepairPlan
 import org.jetbrains.compose.resources.stringResource
-import geminiuiforge.composeapp.generated.resources.Res
-import geminiuiforge.composeapp.generated.resources.uistudio_repair_confirm_title
-import geminiuiforge.composeapp.generated.resources.uistudio_repair_confirm_body
-import geminiuiforge.composeapp.generated.resources.action_confirm
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.uistudio_repair_confirm_title
+import uiforge.composeapp.generated.resources.uistudio_repair_confirm_body
+import uiforge.composeapp.generated.resources.action_confirm
 
 /**
  * 内嵌子页面一键拆分修复确认弹窗。

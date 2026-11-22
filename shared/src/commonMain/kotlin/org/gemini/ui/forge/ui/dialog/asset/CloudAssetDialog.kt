@@ -26,7 +26,7 @@ import androidx.compose.material.icons.filled.Add
 import org.gemini.ui.forge.utils.rememberFilePicker
 
 import org.jetbrains.compose.resources.stringResource
-import geminiuiforge.composeapp.generated.resources.*
+import uiforge.composeapp.generated.resources.*
 import org.gemini.ui.forge.ui.theme.AppShapes
 import kotlin.time.Duration.Companion.milliseconds
 
