@@ -18,10 +18,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.isSecondaryPressed
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -68,6 +70,9 @@ fun UIStudioCanvasArea(
     val density = LocalDensity.current.density
 
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
+    var isSpacePressed by remember { mutableStateOf(false) }
+    var isRightButtonDragging by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(density) {
         viewModel.viewport.updateDensity(density)
@@ -102,11 +107,32 @@ fun UIStudioCanvasArea(
         }
     }
 
+    val currentIsSpacePressed by rememberUpdatedState(isSpacePressed)
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(Color(0xFF0F172A)) // 深色工业底色
             .clipToBounds()
+            .focusRequester(focusRequester)
+            .focusable()
+            .onFocusChanged { if (!it.isFocused) isSpacePressed = false }
+            .onPreviewKeyEvent { keyEvent ->
+                if (keyEvent.key == Key.Spacebar) {
+                    when (keyEvent.type) {
+                        KeyEventType.KeyDown -> {
+                            isSpacePressed = true
+                            true
+                        }
+                        KeyEventType.KeyUp -> {
+                            isSpacePressed = false
+                            true
+                        }
+                        else -> false
+                    }
+                } else false
+            }
+            .pointerHoverIcon(if (isSpacePressed || isRightButtonDragging) PointerIcon.Hand else PointerIcon.Default)
             .onSizeChanged { containerSize = it }
             .onGloballyPositioned { coords ->
                 val b = coords.boundsInWindow()
@@ -128,6 +154,7 @@ fun UIStudioCanvasArea(
                 .pointerInput(currentView?.id, state.activeContainerId, state.panOffset, state.scale, safeDensity) {
                     detectTapGestures(
                         onDoubleTap = { tapOffset ->
+                            if (currentIsSpacePressed || isRightButtonDragging) return@detectTapGestures
                             val currentV = currentView ?: return@detectTapGestures
                             val logicalX = ((tapOffset.x - state.panOffset.x) / state.scale) / safeDensity
                             val logicalY = ((tapOffset.y - state.panOffset.y) / state.scale) / safeDensity
@@ -152,6 +179,7 @@ fun UIStudioCanvasArea(
                             }
                         },
                         onTap = { tapOffset ->
+                            if (currentIsSpacePressed || isRightButtonDragging) return@detectTapGestures
                             val currentV = currentView
                             if (currentV == null) {
                                 viewModel.pageManager.clearSelection()
@@ -210,12 +238,16 @@ fun UIStudioCanvasArea(
                         }
                     }
                 }
-                // 2. 专用鼠标右键平移画布手势（严格禁止鼠标左键平移画布，释放左键供图元拖拽使用）
+                // 2. 鼠标平移画布手势：支持「鼠标右键拖拽」以及「按住空格键 + 鼠标左键拖拽」
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
-                            if (event.buttons.isSecondaryPressed) {
+                            val isLeftPan = currentIsSpacePressed && event.buttons.isPrimaryPressed
+                            val isRightPan = event.buttons.isSecondaryPressed
+
+                            if (isLeftPan || isRightPan) {
+                                isRightButtonDragging = isRightPan
                                 if (event.type == PointerEventType.Move) {
                                     val change = event.changes.firstOrNull()
                                     if (change != null) {
@@ -225,6 +257,10 @@ fun UIStudioCanvasArea(
                                             change.consume()
                                         }
                                     }
+                                }
+                            } else {
+                                if (isRightButtonDragging) {
+                                    isRightButtonDragging = false
                                 }
                             }
                         }
@@ -382,6 +418,7 @@ fun UIStudioCanvasArea(
                                     inheritedOpacity = info.inheritedOpacity,
                                     isSelected = info.block.id == state.selectedBlockId,
                                     isBordersVisible = state.isBlockBordersVisible,
+                                    isSpacePressed = currentIsSpacePressed,
                                     scale = state.scale,
                                     assetPathResolver = assetPathResolver,
                                     assetUpdatedAtResolver = assetUpdatedAtResolver,

@@ -55,6 +55,7 @@ fun UIStudioBlockItem(
     block: UIStudioBlock,
     isSelected: Boolean,
     isBordersVisible: Boolean = false,
+    isSpacePressed: Boolean = false,
     absBounds: SerialRect = block.toAbsoluteBounds(),
     inheritedOpacity: Float = 1.0f,
     scale: Float = 1.0f,
@@ -144,9 +145,9 @@ fun UIStudioBlockItem(
                     )
                 } else Modifier
             )
-            // 仅对未锁定图元挂载点击与拖拽手势；锁定图元（如覆盖在顶层的辅助面板）直接放行指针事件穿透到底层图元
+            // 仅对未锁定且非空格平移状态下的图元挂载点击与拖拽手势；锁定图元或按住空格时直接放行事件穿透到底层画布进行全局平移
             .then(
-                if (!block.isLocked) {
+                if (!block.isLocked && !isSpacePressed) {
                     Modifier
                         .pointerInput(block.id, block.isLocked) {
                             detectTapGestures(
