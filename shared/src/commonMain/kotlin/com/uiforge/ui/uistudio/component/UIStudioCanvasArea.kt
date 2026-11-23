@@ -74,6 +74,12 @@ fun UIStudioCanvasArea(
     var isRightButtonDragging by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
 
+    val currentIsSpacePressed by rememberUpdatedState(isSpacePressed)
+
+    LaunchedEffect(Unit) {
+        runCatching { focusRequester.requestFocus() }
+    }
+
     LaunchedEffect(density) {
         viewModel.viewport.updateDensity(density)
     }
@@ -107,8 +113,6 @@ fun UIStudioCanvasArea(
         }
     }
 
-    val currentIsSpacePressed by rememberUpdatedState(isSpacePressed)
-
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -137,6 +141,16 @@ fun UIStudioCanvasArea(
             .onGloballyPositioned { coords ->
                 val b = coords.boundsInWindow()
                 viewModel.viewport.updateCanvasWindowBounds(SerialRect(b.left, b.top, b.right, b.bottom))
+            }
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.type == PointerEventType.Press && event.buttons.isPrimaryPressed) {
+                            runCatching { focusRequester.requestFocus() }
+                        }
+                    }
+                }
             }
             .then(
                 if (state.isCanvasDragHovered) {
