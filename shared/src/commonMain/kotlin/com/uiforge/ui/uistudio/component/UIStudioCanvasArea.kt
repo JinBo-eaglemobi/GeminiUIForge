@@ -165,6 +165,49 @@ fun UIStudioCanvasArea(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                // 1. 鼠标滚轮缩放画布
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.type == PointerEventType.Scroll) {
+                                val change = event.changes.firstOrNull() ?: continue
+                                val delta = change.scrollDelta.y
+                                if (delta != 0f) {
+                                    val multiplier = if (delta > 0) 0.9f else 1.1f
+                                    viewModel.viewport.onZoom(multiplier, change.position)
+                                }
+                                event.changes.forEach { it.consume() }
+                            }
+                        }
+                    }
+                }
+                // 2. 鼠标平移画布手势：支持「鼠标右键拖拽」以及「按住空格键 + 鼠标左键拖拽」
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val isLeftPan = currentIsSpacePressed && event.buttons.isPrimaryPressed
+                            val isRightPan = event.buttons.isSecondaryPressed
+
+                            if (isLeftPan || isRightPan) {
+                                isRightButtonDragging = isRightPan
+                                val change = event.changes.firstOrNull()
+                                if (change != null) {
+                                    val delta = change.position - change.previousPosition
+                                    if (delta.x != 0f || delta.y != 0f) {
+                                        viewModel.viewport.onPan(delta)
+                                    }
+                                    change.consume()
+                                }
+                            } else {
+                                if (isRightButtonDragging) {
+                                    isRightButtonDragging = false
+                                }
+                            }
+                        }
+                    }
+                }
                 .pointerInput(currentView?.id, state.activeContainerId, state.panOffset, state.scale, safeDensity) {
                     detectTapGestures(
                         onDoubleTap = { tapOffset ->
@@ -234,51 +277,6 @@ fun UIStudioCanvasArea(
                             }
                         }
                     )
-                }
-                // 1. 鼠标滚轮缩放画布
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            if (event.type == PointerEventType.Scroll) {
-                                val change = event.changes.firstOrNull() ?: continue
-                                val delta = change.scrollDelta.y
-                                if (delta != 0f) {
-                                    val multiplier = if (delta > 0) 0.9f else 1.1f
-                                    viewModel.viewport.onZoom(multiplier, change.position)
-                                }
-                                event.changes.forEach { it.consume() }
-                            }
-                        }
-                    }
-                }
-                // 2. 鼠标平移画布手势：支持「鼠标右键拖拽」以及「按住空格键 + 鼠标左键拖拽」
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val isLeftPan = currentIsSpacePressed && event.buttons.isPrimaryPressed
-                            val isRightPan = event.buttons.isSecondaryPressed
-
-                            if (isLeftPan || isRightPan) {
-                                isRightButtonDragging = isRightPan
-                                if (event.type == PointerEventType.Move) {
-                                    val change = event.changes.firstOrNull()
-                                    if (change != null) {
-                                        val delta = change.position - change.previousPosition
-                                        if (delta.x != 0f || delta.y != 0f) {
-                                            viewModel.viewport.onPan(delta)
-                                            change.consume()
-                                        }
-                                    }
-                                }
-                            } else {
-                                if (isRightButtonDragging) {
-                                    isRightButtonDragging = false
-                                }
-                            }
-                        }
-                    }
                 }
         ) {
             if (currentView == null) {
