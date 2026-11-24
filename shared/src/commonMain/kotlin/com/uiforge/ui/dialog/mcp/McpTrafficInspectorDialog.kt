@@ -53,6 +53,8 @@ import com.uiforge.ui.dialog.mcp.component.CommandDictionaryDialog
 import com.uiforge.ui.dialog.mcp.component.TrafficRecordItem
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.utils.Toast
 import com.uiforge.utils.looseJson
 import kotlin.time.Instant
@@ -292,7 +294,7 @@ fun McpTrafficInspectorDialog(
                                 text = "客户端连接 (${connectedActiveCount} 在线 / ${nodes.size} 总计)",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
 
@@ -300,10 +302,10 @@ fun McpTrafficInspectorDialog(
                         val isAllSelected = selectedNodeId == null
                         Surface(
                             shape = AppShapes.small,
-                            color = if (isAllSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                            color = if (isAllSelected) MaterialTheme.colorScheme.selectedBackground else MaterialTheme.colorScheme.surface,
                             border = BorderStroke(
                                 width = if (isAllSelected) 1.5.dp else 1.dp,
-                                color = if (isAllSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                color = if (isAllSelected) MaterialTheme.colorScheme.selectedBorder else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -322,7 +324,7 @@ fun McpTrafficInspectorDialog(
                                         imageVector = Icons.Default.AllInclusive,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp),
-                                        tint = if (isAllSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        tint = if (isAllSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(

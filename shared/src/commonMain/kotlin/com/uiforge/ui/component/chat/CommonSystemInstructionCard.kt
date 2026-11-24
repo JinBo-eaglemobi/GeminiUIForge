@@ -27,6 +27,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.uiforge.extend.rememberClipboardAction
+import com.uiforge.ui.component.AppButton
+import com.uiforge.ui.component.AppButtonTier
+import com.uiforge.ui.component.AppButtonVariant
 import com.uiforge.ui.component.markdown.AppMarkdown
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
@@ -279,32 +282,37 @@ fun CommonSystemInstructionCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (defaultInstruction.isNotBlank()) {
-                    TextButton(
+                    AppButton(
+                        text = "恢复预设",
+                        icon = Icons.Default.Refresh,
                         onClick = { editingText = defaultInstruction },
-                        modifier = Modifier.tip("重置为系统出厂预设指令")
-                    ) {
-                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("恢复预设")
-                    }
+                        tier = AppButtonTier.COMPACT,
+                        variant = AppButtonVariant.GHOST,
+                        tooltip = "重置为系统出厂预设指令"
+                    )
                 } else {
                     Spacer(Modifier.width(1.dp))
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDismiss) {
-                        Text("取消")
-                    }
-                    Spacer(Modifier.width(spacing.small))
-                    Button(
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.small)
+                ) {
+                    AppButton(
+                        text = "取消",
+                        onClick = onDismiss,
+                        tier = AppButtonTier.STANDARD,
+                        variant = AppButtonVariant.GHOST
+                    )
+                    AppButton(
+                        text = "保存并应用",
                         onClick = {
                             onConfirm(editingText.trim())
                             onDismiss()
                         },
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text("保存并应用")
-                    }
+                        tier = AppButtonTier.STANDARD,
+                        variant = AppButtonVariant.TONAL
+                    )
                 }
             }
         }

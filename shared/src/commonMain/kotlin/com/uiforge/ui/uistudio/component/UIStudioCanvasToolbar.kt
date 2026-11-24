@@ -44,9 +44,9 @@ fun UIStudioCanvasToolbar(
     val dynamicTextStyle = if (spacing.isCompact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium
 
     Surface(
-        color = Color(0xDD1E293B),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
         shape = AppShapes.medium,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = modifier
             .shadow(elevation = 6.dp, shape = AppShapes.medium)
     ) {
@@ -60,7 +60,7 @@ fun UIStudioCanvasToolbar(
                 contentDescription = "缩小",
                 onClick = { viewModel.viewport.zoomOut() },
                 tier = AppIconButtonTier.COMPACT,
-                tint = Color.White.copy(alpha = 0.9f),
+                tint = MaterialTheme.colorScheme.onSurface,
                 tooltip = "缩小画布 (滚轮向下)"
             )
 
@@ -78,7 +78,7 @@ fun UIStudioCanvasToolbar(
                 Text(
                     text = "$zoomPercent%",
                     style = dynamicTextStyle.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color(0xFF38BDF8)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -88,7 +88,7 @@ fun UIStudioCanvasToolbar(
                 contentDescription = "放大",
                 onClick = { viewModel.viewport.zoomIn() },
                 tier = AppIconButtonTier.COMPACT,
-                tint = Color.White.copy(alpha = 0.9f),
+                tint = MaterialTheme.colorScheme.onSurface,
                 tooltip = "放大画布 (滚轮向上)"
             )
 
@@ -99,7 +99,7 @@ fun UIStudioCanvasToolbar(
                     .height(spacing.iconCompactSize)
                     .padding(horizontal = 2.dp)
             ) {
-                VerticalDivider(color = Color.White.copy(alpha = 0.2f))
+                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
 
             // 4. 一键还原 100% 缩放值
@@ -108,7 +108,7 @@ fun UIStudioCanvasToolbar(
                 contentDescription = "还原 100%",
                 onClick = { viewModel.viewport.resetZoomTo100() },
                 tier = AppIconButtonTier.COMPACT,
-                tint = Color(0xFF38BDF8),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 tooltip = "一键还原 100% 缩放值 (保持当前坐标)"
             )
 
@@ -118,7 +118,7 @@ fun UIStudioCanvasToolbar(
                 contentDescription = "居中",
                 onClick = { viewModel.viewport.triggerFitToViewport() },
                 tier = AppIconButtonTier.COMPACT,
-                tint = Color(0xFFA78BFA),
+                tint = MaterialTheme.colorScheme.onSurface,
                 tooltip = "一键自适应视口居中"
             )
 
@@ -129,7 +129,7 @@ fun UIStudioCanvasToolbar(
                     .height(spacing.iconCompactSize)
                     .padding(horizontal = 2.dp)
             ) {
-                VerticalDivider(color = Color.White.copy(alpha = 0.2f))
+                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
 
             // 6. 一键切换图元边框显隐（纯净视觉预览模式）
@@ -139,7 +139,7 @@ fun UIStudioCanvasToolbar(
                 contentDescription = if (isBordersVisible) "隐藏图元边框" else "显示图元边框",
                 onClick = { viewModel.canvasEditor.toggleBlockBordersVisibility() },
                 tier = AppIconButtonTier.COMPACT,
-                tint = if (isBordersVisible) Color.White.copy(alpha = 0.85f) else Color(0xFF38BDF8),
+                tint = if (isBordersVisible) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 tooltip = if (isBordersVisible) "一键隐藏图元边框 (纯净预览模式)" else "恢复显示图元边框"
             )
         }

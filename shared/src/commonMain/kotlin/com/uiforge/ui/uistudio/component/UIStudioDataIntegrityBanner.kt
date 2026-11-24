@@ -61,11 +61,12 @@ fun UIStudioDataIntegrityBanner(
     val spacing = LocalAppSpacing.current
     var isExpanded by remember { mutableStateOf(false) }
 
-    val warningBg = Color(0xFFFEF2F2).copy(alpha = 0.95f)
-    val warningBorder = Color(0xFFFCA5A5)
-    val warningIconColor = Color(0xFFEF4444)
-    val warningTextColor = Color(0xFF991B1B)
-    val warningSubTextColor = Color(0xFFB91C1C)
+    val theme = MaterialTheme.colorScheme
+    val warningBg = theme.errorContainer.copy(alpha = 0.65f)
+    val warningBorder = theme.error.copy(alpha = 0.5f)
+    val warningIconColor = theme.error
+    val warningTextColor = theme.onErrorContainer
+    val warningSubTextColor = theme.onErrorContainer.copy(alpha = 0.85f)
 
     Box(
         modifier = modifier

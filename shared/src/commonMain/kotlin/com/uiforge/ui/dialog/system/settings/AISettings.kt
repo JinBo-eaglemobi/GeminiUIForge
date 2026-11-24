@@ -1,382 +1,309 @@
 package com.uiforge.ui.dialog.system.settings
 
-
-import com.uiforge.ui.component.SelectAllOutlinedTextField
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import uiforge.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
-import com.uiforge.model.app.*
+import com.uiforge.extend.rememberClipboardAction
 import com.uiforge.model.StudioModelResolver
 import com.uiforge.model.ModelStudioGroup
-import com.uiforge.ui.theme.AppShapes
+import com.uiforge.model.app.*
+import com.uiforge.ui.component.AppIconButton
+import com.uiforge.ui.component.AppIconButtonTier
+import com.uiforge.ui.component.AppIconButtonVariant
+import com.uiforge.ui.component.DropdownInputField
+import com.uiforge.ui.component.SelectAllOutlinedTextField
+import com.uiforge.ui.dialog.system.settings.component.SettingGroupHeader
+import com.uiforge.ui.dialog.system.settings.component.SettingItemRow
 import com.uiforge.ui.theme.LocalAppSpacing
 
-
 /**
- * AI 相关设置区块
+ * AI 相关设置区块 (工业流线风格重塑版)。
  *
- * 提供 Gemini API Key、最大重试次数、单次图片生成数量以及提示词语言偏好的配置选项。
- *
- * @param globalState 全局状态管理对象，包含各项底层设置的当前状态
- * @param appViewModel 全局 App 视图模型，负责将更新后的 AI 状态传递到其他组件
- * @param settingsViewModel 设置相关的业务逻辑视图模型，控制 AI 密钥、重试次数和生图参数的保存
+ * 覆盖：Gemini API 密钥、通信协议架构、生图专属模型自动切换、默认生图模型、生图数量、提示词语言、
+ * 生图任务请求重试、Agent 探索轮数与长会话弱网自动续跑重试。
+ * 严格遵循 220dp 双列绝对垂直共线与 32dp 紧凑流线控件规范。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AISettings(
     globalState: com.uiforge.state.app.AppGlobalState,
     appViewModel: com.uiforge.viewmodel.AppViewModel,
     settingsViewModel: com.uiforge.viewmodel.AppSettingsViewModel
 ) {
-    SettingSectionTitle(stringResource(Res.string.settings_category_ai))
+    val copyAction = rememberClipboardAction()
+    val isZh = globalState.languageCode.startsWith("zh")
 
+    // ── 1. API 凭证与协议分组 ──
+    SettingGroupHeader("API 凭证与协议")
+
+    // Gemini API Key
     var keyInput by remember(globalState.apiKey) { mutableStateOf(globalState.apiKey) }
-    SelectAllOutlinedTextField(
-        value = keyInput,
-        onValueChange = {
-            keyInput = it
-            settingsViewModel.saveApiKey(it)
-            appViewModel.updateApiKey(it)
-        },
-        label = { Text(stringResource(Res.string.settings_gemini_key_title)) },
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        visualTransformation = PasswordVisualTransformation(),
-        placeholder = { Text(stringResource(Res.string.settings_gemini_key_placeholder)) },
-        shape = AppShapes.medium
-    )
+    var keyVisible by remember { mutableStateOf(false) }
 
-    var retriesExpanded by remember { mutableStateOf(false) }
-    val retryOptions = listOf(0, 1, 2, 3, 5, 10)
-
-    ExposedDropdownMenuBox(expanded = retriesExpanded, onExpandedChange = { retriesExpanded = !retriesExpanded }) {
-        SelectAllOutlinedTextField(
-            value = globalState.maxRetries.toString(),
-            onValueChange = {}, readOnly = true,
-            label = { Text(stringResource(Res.string.settings_max_retries_title)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(retriesExpanded) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-            shape = AppShapes.medium
-        )
-        ExposedDropdownMenu(expanded = retriesExpanded, onDismissRequest = { retriesExpanded = false }) {
-            retryOptions.forEach { count ->
-                DropdownMenuItem(
-                    text = { Text(count.toString()) },
-                    onClick = {
-                        settingsViewModel.saveMaxRetries(count)
-                        appViewModel.updateMaxRetriesState(count)
-                        retriesExpanded = false
-                    }
-                )
-            }
-        }
-    }
-
-    var genCountExpanded by remember { mutableStateOf(false) }
-    val genCountOptions = listOf(1, 2, 4, 8, 12, 16)
-
-    ExposedDropdownMenuBox(expanded = genCountExpanded, onExpandedChange = { genCountExpanded = !genCountExpanded }) {
-        SelectAllOutlinedTextField(
-            value = globalState.imageGenCount.toString(),
-            onValueChange = {}, readOnly = true,
-            label = { Text(stringResource(Res.string.settings_image_gen_count_title)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(genCountExpanded) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-            shape = AppShapes.medium
-        )
-        ExposedDropdownMenu(expanded = genCountExpanded, onDismissRequest = { genCountExpanded = false }) {
-            genCountOptions.forEach { count ->
-                DropdownMenuItem(
-                    text = { Text(count.toString()) },
-                    onClick = {
-                        settingsViewModel.saveImageGenCount(count)
-                        appViewModel.updateImageGenCountState(count)
-                        genCountExpanded = false
-                    }
-                )
-            }
-        }
-    }
-
-    var promptLangExpanded by remember { mutableStateOf(false) }
-
-    ExposedDropdownMenuBox(
-        expanded = promptLangExpanded,
-        onExpandedChange = { promptLangExpanded = !promptLangExpanded }) {
-        SelectAllOutlinedTextField(
-            value = globalState.promptLangPref.displayName,
-            onValueChange = {}, readOnly = true,
-            label = { Text(stringResource(Res.string.settings_prompt_language)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(promptLangExpanded) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-            shape = AppShapes.medium
-        )
-        ExposedDropdownMenu(expanded = promptLangExpanded, onDismissRequest = { promptLangExpanded = false }) {
-            PromptLanguage.entries.forEach { lang ->
-                DropdownMenuItem(
-                    text = { Text(lang.displayName) },
-                    onClick = {
-                        settingsViewModel.savePromptLanguagePref(lang)
-                        appViewModel.setPromptLanguagePref(lang)
-                        promptLangExpanded = false
-                    }
-                )
-            }
-        }
-    }
-
-    var apiFlavorExpanded by remember { mutableStateOf(false) }
-
-    ExposedDropdownMenuBox(
-        expanded = apiFlavorExpanded,
-        onExpandedChange = { apiFlavorExpanded = !apiFlavorExpanded }
+    SettingItemRow(
+        title = stringResource(Res.string.settings_gemini_key_title),
+        subtitle = "Google AI Studio 申请的 Gemini API 密钥凭证"
     ) {
-        val isZh = globalState.languageCode.startsWith("zh")
-        val currentFlavorLabel = if (isZh) globalState.apiFlavor.displayNameZh else globalState.apiFlavor.displayNameEn
-        SelectAllOutlinedTextField(
-            value = currentFlavorLabel,
-            onValueChange = {}, readOnly = true,
-            label = { Text(stringResource(Res.string.settings_api_flavor_title)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(apiFlavorExpanded) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-            shape = AppShapes.medium
-        )
-        ExposedDropdownMenu(expanded = apiFlavorExpanded, onDismissRequest = { apiFlavorExpanded = false }) {
-            ApiFlavor.entries.forEach { flavor ->
-                val label = if (isZh) flavor.displayNameZh else flavor.displayNameEn
-                DropdownMenuItem(
-                    text = { Text(label) },
-                    onClick = {
-                        settingsViewModel.saveApiFlavor(flavor)
-                        appViewModel.updateApiFlavorState(flavor)
-                        apiFlavorExpanded = false
-                    }
-                )
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(LocalAppSpacing.current.small)
+        ) {
+            SelectAllOutlinedTextField(
+                value = keyInput,
+                onValueChange = {
+                    keyInput = it
+                    settingsViewModel.saveApiKey(it)
+                    appViewModel.updateApiKey(it)
+                },
+                visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+            AppIconButton(
+                imageVector = if (keyVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                onClick = { keyVisible = !keyVisible },
+                tier = AppIconButtonTier.STANDARD,
+                variant = AppIconButtonVariant.GHOST,
+                tooltip = if (keyVisible) "隐藏密钥明文" else "查看密钥明文"
+            )
+            AppIconButton(
+                imageVector = Icons.Default.ContentCopy,
+                onClick = { copyAction(keyInput, "API Key 已复制到剪贴板") },
+                tier = AppIconButtonTier.STANDARD,
+                variant = AppIconButtonVariant.GHOST,
+                tooltip = "复制密钥"
+            )
         }
     }
 
-    var defaultImageModelExpanded by remember { mutableStateOf(false) }
+    // AI 通信协议驱动架构
+    val currentFlavorLabel = if (isZh) globalState.apiFlavor.displayNameZh else globalState.apiFlavor.displayNameEn
+    SettingItemRow(
+        title = stringResource(Res.string.settings_api_flavor_title),
+        subtitle = "选择下一代 Interactions 实时交互协议或传统 GenerateContent"
+    ) {
+        DropdownInputField(
+            value = currentFlavorLabel,
+            onValueChange = {},
+            readOnly = true,
+            items = ApiFlavor.entries,
+            itemLabel = { if (isZh) it.displayNameZh else it.displayNameEn },
+            isSelected = { it == globalState.apiFlavor },
+            onItemSelected = { flavor ->
+                settingsViewModel.saveApiFlavor(flavor)
+                appViewModel.updateApiFlavorState(flavor)
+            }
+        )
+    }
+
+    // ── 2. 模型与生图参数分组 ──
+    SettingGroupHeader("模型与生图参数")
+
+    // 生图意图前端自动切换开关
+    SettingItemRow(
+        title = stringResource(Res.string.settings_auto_switch_image_gen_model_title),
+        subtitle = stringResource(Res.string.settings_auto_switch_image_gen_model_desc)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Switch(
+                checked = globalState.isAutoSwitchImageGenModelEnabled,
+                onCheckedChange = { checked ->
+                    settingsViewModel.saveAutoSwitchImageGenModel(checked)
+                    appViewModel.updateAutoSwitchImageGenModel(checked)
+                }
+            )
+        }
+    }
+
+    // 默认生图模型预设
     val specializedImageModels = remember {
         StudioModelResolver.resolveStudioModels()
             .filter { it.group == ModelStudioGroup.IMAGE_SPECIALIZED }
     }
     val autoLabel = stringResource(Res.string.settings_default_image_gen_model_auto)
-    val spacing = LocalAppSpacing.current
-    val isAutoSwitchEnabled = globalState.isAutoSwitchImageGenModelEnabled
-
-    // 生图意图前端自动切换开关
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(vertical = spacing.extraSmall),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-        shape = AppShapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.medium, vertical = spacing.small),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f).padding(end = spacing.medium)) {
-                Text(
-                    text = stringResource(Res.string.settings_auto_switch_image_gen_model_title),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = stringResource(Res.string.settings_auto_switch_image_gen_model_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Switch(
-                checked = isAutoSwitchEnabled,
-                onCheckedChange = { checked ->
-                    settingsViewModel.saveAutoSwitchImageGenModel(checked)
-                    appViewModel.updateAutoSwitchImageGenModel(checked)
-                },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    checkedTrackColor = MaterialTheme.colorScheme.primary,
-                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            )
-        }
-    }
-
+    val modelOptions = listOf<String?>(null) + specializedImageModels.map { it.model.modelName }
     val currentImageModelLabel = if (globalState.defaultImageGenModel.isNullOrBlank()) {
         autoLabel
     } else {
         specializedImageModels.firstOrNull { it.model.modelName == globalState.defaultImageGenModel }?.let {
             "${it.model.displayName} (${it.model.modelName})"
-        } ?: globalState.defaultImageGenModel
+        } ?: globalState.defaultImageGenModel ?: autoLabel
     }
 
-    ExposedDropdownMenuBox(
-        expanded = defaultImageModelExpanded,
-        onExpandedChange = { defaultImageModelExpanded = !defaultImageModelExpanded }
+    SettingItemRow(
+        title = stringResource(Res.string.settings_default_image_gen_model_title),
+        subtitle = "预设绘图专属模型，锁定聊天对话与 AI 生图工具调用"
     ) {
-        SelectAllOutlinedTextField(
+        DropdownInputField(
             value = currentImageModelLabel,
-            onValueChange = {}, readOnly = true,
-            label = { Text(stringResource(Res.string.settings_default_image_gen_model_title)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(defaultImageModelExpanded) },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-            shape = AppShapes.medium
-        )
-        ExposedDropdownMenu(expanded = defaultImageModelExpanded, onDismissRequest = { defaultImageModelExpanded = false }) {
-            DropdownMenuItem(
-                text = { Text(autoLabel) },
-                onClick = {
-                    settingsViewModel.saveDefaultImageGenModel(null)
-                    appViewModel.updateDefaultImageGenModel(null)
-                    defaultImageModelExpanded = false
-                }
-            )
-            specializedImageModels.forEach { meta ->
-                DropdownMenuItem(
-                    text = { Text("${meta.model.displayName} (${meta.model.modelName})") },
-                    onClick = {
-                        settingsViewModel.saveDefaultImageGenModel(meta.model.modelName)
-                        appViewModel.updateDefaultImageGenModel(meta.model.modelName)
-                        defaultImageModelExpanded = false
-                    }
-                )
+            onValueChange = {},
+            readOnly = true,
+            items = modelOptions,
+            itemLabel = { name ->
+                if (name == null) autoLabel
+                else specializedImageModels.firstOrNull { it.model.modelName == name }?.let {
+                    "${it.model.displayName} (${it.model.modelName})"
+                } ?: name
+            },
+            isSelected = { it == globalState.defaultImageGenModel },
+            onItemSelected = { selectedModel ->
+                settingsViewModel.saveDefaultImageGenModel(selectedModel)
+                appViewModel.updateDefaultImageGenModel(selectedModel)
             }
-        }
+        )
     }
 
-    var maxToolRounds by remember { mutableStateOf(50) }
+    // 单次生图数量
+    val genCountOptions = listOf(1, 2, 4, 8, 12, 16)
+    SettingItemRow(
+        title = stringResource(Res.string.settings_image_gen_count_title),
+        subtitle = "每次生成任务并发产出的候选图像张数 (推荐 4 张)"
+    ) {
+        DropdownInputField(
+            value = "${globalState.imageGenCount} 张",
+            onValueChange = {},
+            readOnly = true,
+            items = genCountOptions,
+            itemLabel = { "$it 张" },
+            isSelected = { it == globalState.imageGenCount },
+            onItemSelected = { count ->
+                settingsViewModel.saveImageGenCount(count)
+                appViewModel.updateImageGenCountState(count)
+            }
+        )
+    }
+
+    // 提示词优化语言偏好
+    SettingItemRow(
+        title = stringResource(Res.string.settings_prompt_language),
+        subtitle = "生图前 AI 提示词一键精炼优化时的偏好输出语言"
+    ) {
+        DropdownInputField(
+            value = globalState.promptLangPref.displayName,
+            onValueChange = {},
+            readOnly = true,
+            items = PromptLanguage.entries,
+            itemLabel = { it.displayName },
+            isSelected = { it == globalState.promptLangPref },
+            onItemSelected = { lang ->
+                settingsViewModel.savePromptLanguagePref(lang)
+                appViewModel.setPromptLanguagePref(lang)
+            }
+        )
+    }
+
+    // 生图任务请求重试 (底层 HTTP 生图任务重试)
+    val retryOptions = listOf(0, 1, 2, 3, 5, 10)
+    SettingItemRow(
+        title = "生图任务请求重试",
+        subtitle = "独立文生图与切片重构任务失败时的自动重试次数 (出厂默认 3 次)"
+    ) {
+        DropdownInputField(
+            value = "${globalState.maxRetries} 次",
+            onValueChange = {},
+            readOnly = true,
+            items = retryOptions,
+            itemLabel = { "$it 次" },
+            isSelected = { it == globalState.maxRetries },
+            onItemSelected = { count ->
+                settingsViewModel.saveMaxRetries(count)
+                appViewModel.updateMaxRetriesState(count)
+            }
+        )
+    }
+
+    // ── 3. Agent 运行与容错分组 ──
+    SettingGroupHeader("Agent 运行与容错")
+
+    // AI Agent 最大工具轮询次数
     var maxToolRoundsInput by remember { mutableStateOf("50") }
     LaunchedEffect(Unit) {
-        val loaded = settingsViewModel.getAiAgentMaxToolRounds()
-        maxToolRounds = loaded
-        maxToolRoundsInput = loaded.toString()
+        maxToolRoundsInput = settingsViewModel.getAiAgentMaxToolRounds().toString()
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(vertical = spacing.extraSmall),
-        shape = AppShapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    SettingItemRow(
+        title = "AI Agent 最大探索轮数",
+        subtitle = "单次排版推理与多轮工具调用循环上限 (允许 5..500 轮，默认 50 轮)"
     ) {
-        Column(modifier = Modifier.padding(spacing.medium)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = spacing.medium)) {
-                    Text(
-                        text = "AI Agent 最大工具轮询次数",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "单次最大探索与排版推理循环次数（出厂默认 50 次），达到上限时将弹窗询问是否继续",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                SelectAllOutlinedTextField(
-                    value = maxToolRoundsInput,
-                    onValueChange = { input ->
-                        val clean = input.filter { it.isDigit() }
-                        maxToolRoundsInput = clean
-                        clean.toIntOrNull()?.let { num ->
-                            if (num in 5..500) {
-                                maxToolRounds = num
-                                settingsViewModel.saveAiAgentMaxToolRounds(num)
-                            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(LocalAppSpacing.current.small)
+        ) {
+            SelectAllOutlinedTextField(
+                value = maxToolRoundsInput,
+                onValueChange = { input ->
+                    val clean = input.filter { it.isDigit() }
+                    maxToolRoundsInput = clean
+                    clean.toIntOrNull()?.let { num ->
+                        if (num in 5..500) {
+                            settingsViewModel.saveAiAgentMaxToolRounds(num)
                         }
-                    },
-                    modifier = Modifier.width(120.dp),
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    trailingIcon = {
-                        Text(
-                            text = "轮",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(end = 8.dp)
-                        )
                     }
-                )
-            }
+                },
+                singleLine = true,
+                modifier = Modifier.width(120.dp),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+            )
+            Text(
+                text = "轮",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 
-    var maxRetryCount by remember { mutableStateOf(10) }
+    // AI 会话网络抖动重试 (对话助手长连接与弱网容错)
     var maxRetryCountInput by remember { mutableStateOf("10") }
     LaunchedEffect(Unit) {
-        val loaded = settingsViewModel.getAiMaxRetryCount()
-        maxRetryCount = loaded
-        maxRetryCountInput = loaded.toString()
+        maxRetryCountInput = settingsViewModel.getAiMaxRetryCount().toString()
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(vertical = spacing.extraSmall),
-        shape = AppShapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    SettingItemRow(
+        title = "AI 会话网络抖动重试",
+        subtitle = "AI 对话与 Agent 遇到网络抖动或超时时的自动续跑上限 (出厂默认 10 次，填 0 不重试)"
     ) {
-        Column(modifier = Modifier.padding(spacing.medium)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = spacing.medium)) {
-                    Text(
-                        text = "AI 会话异常自动重试次数",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "遇到 DNS 解析失败、网络超时或服务器波动时自动重试的次数（出厂默认 10 次，允许任意正整数，填 0 表示不重试）",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                SelectAllOutlinedTextField(
-                    value = maxRetryCountInput,
-                    onValueChange = { input ->
-                        val clean = input.filter { it.isDigit() }
-                        maxRetryCountInput = clean
-                        clean.toIntOrNull()?.let { num ->
-                            if (num >= 0) {
-                                maxRetryCount = num
-                                settingsViewModel.saveAiMaxRetryCount(num)
-                            }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(LocalAppSpacing.current.small)
+        ) {
+            SelectAllOutlinedTextField(
+                value = maxRetryCountInput,
+                onValueChange = { input ->
+                    val clean = input.filter { it.isDigit() }
+                    maxRetryCountInput = clean
+                    clean.toIntOrNull()?.let { num ->
+                        if (num >= 0) {
+                            settingsViewModel.saveAiMaxRetryCount(num)
                         }
-                    },
-                    modifier = Modifier.width(120.dp),
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    trailingIcon = {
-                        Text(
-                            text = "次",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(end = 8.dp)
-                        )
                     }
-                )
-            }
+                },
+                singleLine = true,
+                modifier = Modifier.width(120.dp),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+            )
+            Text(
+                text = "次",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

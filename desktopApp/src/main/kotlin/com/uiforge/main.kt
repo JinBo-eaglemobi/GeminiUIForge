@@ -1,6 +1,12 @@
 package com.uiforge
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -11,6 +17,14 @@ import org.jetbrains.compose.resources.painterResource
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.runBlocking
 import com.uiforge.manager.ConfigManager
+import com.uiforge.ui.DesktopExitConfirmDialog
+import com.uiforge.ui.DesktopWindowControls
+import com.uiforge.ui.DesktopWindowDragArea
+import com.uiforge.ui.component.topbar.LocalTopBarContainer
+import com.uiforge.ui.component.topbar.LocalTopBarTransformer
+import com.uiforge.ui.component.topbar.TopBarContainerWrapper
+import com.uiforge.ui.component.topbar.TopBarItem
+import com.uiforge.ui.component.topbar.TopBarPipelineHelper
 import org.jetbrains.skiko.hostOs
 import java.io.File
 import kotlin.math.abs
@@ -136,6 +150,8 @@ fun main(args: Array<String>) {
             position = WindowPosition.Aligned(androidx.compose.ui.Alignment.Center)
         )
 
+        var showExitConfirmDialog by remember { mutableStateOf(false) }
+
         // 监听窗口尺寸变化，只在非全屏时实时保存尺寸
         LaunchedEffect(windowState) {
             snapshotFlow { windowState.size }
@@ -148,22 +164,101 @@ fun main(args: Array<String>) {
 
         Window(
             onCloseRequest = {
-                // 关闭前先安全停止 MCP 服务
-                com.uiforge.service.mcp.McpServerManager.stop()
-                // 关闭前只保存当前是否全屏的状态
-                runBlocking {
-                    val currentIsMaximized = windowState.placement == WindowPlacement.Maximized
-                    configManager.saveKey("WINDOW_MAXIMIZED", currentIsMaximized.toString())
-                }
-                exitApplication()
+                // 拦截系统级关闭事件 (Alt+F4 / 任务栏关闭)，唤起应用内二次确认弹窗
+                showExitConfirmDialog = true
             },
             title = "UI Forge v${ProjectConfig.VERSION}",
             state = windowState,
-            icon = painterResource(Res.drawable.app_icon)
+            undecorated = true
         ) {
             // 持有主窗口引用：供 MCP 应用窗口离屏截图与坐标真实事件注入使用 (最小化/后台均可用)
             AppWindowHolder.holdWindow(window)
-            App()
+
+            // 安全加载任务栏图标 (避免 Compose painterResource 空列表致命崩溃)
+            try {
+                val iconStream = Thread.currentThread().contextClassLoader.getResourceAsStream("drawable/app_icon.png")
+                    ?: this::class.java.classLoader.getResourceAsStream("drawable/app_icon.png")
+                if (iconStream != null) {
+                    window.iconImage = javax.imageio.ImageIO.read(iconStream)
+                }
+            } catch (_: Throwable) {
+                // 忽略图标读取异常
+            }
+
+            val desktopTopBarTransformer: (List<TopBarItem>) -> List<TopBarItem> = remember(windowState.placement) {
+                { items ->
+                    TopBarPipelineHelper.addAfter(
+                        items = items,
+                        targetId = "settings",
+                        newItem = TopBarItem("desktop_window_controls") {
+                            DesktopWindowControls(
+                                isMaximized = windowState.placement == WindowPlacement.Maximized,
+                                onMinimize = { windowState.isMinimized = true },
+                                onToggleMaximize = {
+                                    windowState.placement = if (windowState.placement == WindowPlacement.Maximized) {
+                                        WindowPlacement.Floating
+                                    } else {
+                                        WindowPlacement.Maximized
+                                    }
+                                },
+                                onRequestClose = {
+                                    showExitConfirmDialog = true
+                                }
+                            )
+                        }
+                    )
+                }
+            }
+
+            val isMaximizedWindow = windowState.placement == WindowPlacement.Maximized
+            val toggleMaximizeAction = {
+                windowState.placement = if (windowState.placement == WindowPlacement.Maximized) {
+                    WindowPlacement.Floating
+                } else {
+                    WindowPlacement.Maximized
+                }
+            }
+
+            val topBarContainer = remember(isMaximizedWindow) {
+                TopBarContainerWrapper { content ->
+                    DesktopWindowDragArea(
+                        window = window,
+                        isMaximized = isMaximizedWindow,
+                        onToggleMaximize = toggleMaximizeAction
+                    ) {
+                        content()
+                    }
+                }
+            }
+
+            CompositionLocalProvider(
+                LocalTopBarContainer provides topBarContainer,
+                LocalTopBarTransformer provides desktopTopBarTransformer
+            ) {
+                App()
+
+                // 全局退出二次确认弹窗
+                if (showExitConfirmDialog) {
+                    com.uiforge.ui.theme.AppTheme(themeMode = com.uiforge.model.app.ThemeMode.DARK) {
+                        DesktopExitConfirmDialog(
+                            onConfirm = {
+                                showExitConfirmDialog = false
+                                // 关闭前先安全停止 MCP 服务
+                                com.uiforge.service.mcp.McpServerManager.stop()
+                                // 关闭前保存当前是否全屏的状态
+                                runBlocking {
+                                    val currentIsMaximized = windowState.placement == WindowPlacement.Maximized
+                                    configManager.saveKey("WINDOW_MAXIMIZED", currentIsMaximized.toString())
+                                }
+                                exitApplication()
+                            },
+                            onDismiss = {
+                                showExitConfirmDialog = false
+                            }
+                        )
+                    }
+                }
+            }
         }
     }
 }

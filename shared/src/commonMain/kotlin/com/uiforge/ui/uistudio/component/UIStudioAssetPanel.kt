@@ -73,6 +73,8 @@ import com.uiforge.ui.common.ScrollEdgeNavConfig
 import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.component.chat.drop.onFileDrop
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.ui.component.tip
 import com.uiforge.utils.SUPPORTED_IMAGE_EXTENSIONS
 import com.uiforge.ui.dialog.system.AppConfirmDialog
@@ -251,7 +253,7 @@ fun UIStudioAssetPanel(
                     Icon(
                         imageVector = Icons.Default.Collections,
                         contentDescription = "Assets",
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(spacing.iconStandardSize)
                     )
                     Text(
@@ -293,7 +295,7 @@ fun UIStudioAssetPanel(
                         isLoading = state.isRefreshingAssetLibrary,
                         tier = AppIconButtonTier.COMPACT,
                         tooltip = "刷新素材库 (扫描物理磁盘，校验清理失效项并同步新增)",
-                        tint = if (state.isRefreshingAssetLibrary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (state.isRefreshingAssetLibrary) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     AppIconButton(
@@ -423,12 +425,12 @@ fun UIStudioAssetPanel(
                                 Surface(
                                     shape = RoundedCornerShape(6.dp),
                                     color = if (isHovered) {
-                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                                        MaterialTheme.colorScheme.selectedBackground
                                     } else {
                                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                                     },
                                     border = if (isHovered) {
-                                        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                                        BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder)
                                     } else null,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -458,7 +460,7 @@ fun UIStudioAssetPanel(
                                             imageVector = if (isExpanded) Icons.Default.FolderOpen else Icons.Default.Folder,
                                             contentDescription = null,
                                             modifier = Modifier.size(20.dp),
-                                            tint = MaterialTheme.colorScheme.primary
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
@@ -669,8 +671,8 @@ fun UIStudioAssetPanel(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f))
-                        .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)),
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
+                        .border(1.5.dp, MaterialTheme.colorScheme.selectedBorder, RoundedCornerShape(8.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Surface(
@@ -686,7 +688,7 @@ fun UIStudioAssetPanel(
                             Icon(
                                 imageVector = Icons.Default.AddPhotoAlternate,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(

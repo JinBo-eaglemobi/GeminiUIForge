@@ -82,7 +82,7 @@ fun UIStudioViewsPanel(
                     Icon(
                         imageVector = Icons.Default.Layers,
                         contentDescription = "Views",
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(spacing.iconStandardSize)
                     )
                     Spacer(modifier = Modifier.width(spacing.extraSmall))

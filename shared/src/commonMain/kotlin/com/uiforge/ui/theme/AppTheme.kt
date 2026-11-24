@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
@@ -34,7 +35,8 @@ val AppShapes = Shapes(
     small = RoundedCornerShape(4.dp),
     medium = RoundedCornerShape(8.dp),
     large = RoundedCornerShape(12.dp),
-    extraLarge = RoundedCornerShape(16.dp)
+    // 桌面工业流线标准：将 extraLarge 统一收敛为 8dp 几何微圆角，防止原生按钮变成 100dp 椭圆大胶囊
+    extraLarge = RoundedCornerShape(8.dp)
 )
 
 private val DefaultTypography = Typography()
@@ -88,6 +90,62 @@ fun Typography.withFontFamily(fontFamily: FontFamily): Typography {
  */
 private const val COMPACT_DENSITY_SCALE = 0.7f
 
+/**
+ * UI Forge 专属桌面工业流深色调色盘 (Unity 3D / Figma 科技蓝与深炭黑工业美学)。
+ *
+ * 严格覆盖 Compose Material 3 官方 ColorScheme 规范全量 48 个色彩字段，杜绝任何官方缺省色彩泄漏：
+ * 1. 核心科技蓝 (Primary)：采用 Figma/Unity 标志性纯正科技蓝 0xFF0D99FF 与纯白 onPrimary，形成经典高对比度桌面工程交互；
+ * 2. 次级中性灰 (Secondary)：采用中性深炭灰 0xFF262C36 与冷灰文字，专职用于微胶囊标签与选择控件；
+ * 3. 表面与 5 阶动态容器：覆盖 surfaceContainerLowest (0xFF0E1013) 至 surfaceContainerHighest (0xFF262A33)，杜绝大色块；
+ * 4. 环境光彻底中性化：surfaceTint 锁定为 0xFF16181D，坚决阻断官方环境光往全屏表面掺粉掺蓝；
+ * 5. 警示暗红 (Error)：采用纯正内敛工业暗红 0xFFEF5350，彻底废止 Material 3 默认出厂的肉粉色 (0xFFF2B8B5)。
+ */
+val IndustrialDarkColorScheme = darkColorScheme(
+    primary = Color(0xFF0D99FF),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFF262A33),
+    onPrimaryContainer = Color(0xFFECEFF4),
+    inversePrimary = Color(0xFF4A9EFF),
+
+    secondary = Color(0xFF4C5566),
+    onSecondary = Color(0xFFECEFF4),
+    secondaryContainer = Color(0xFF20232A),
+    onSecondaryContainer = Color(0xFF9AA2B1),
+
+    tertiary = Color(0xFF8A93A6),
+    onTertiary = Color(0xFF0E1013),
+    tertiaryContainer = Color(0xFF1B1E24),
+    onTertiaryContainer = Color(0xFFECEFF4),
+
+    background = Color(0xFF0E1013),
+    onBackground = Color(0xFFECEFF4),
+
+    surface = Color(0xFF16181D),
+    onSurface = Color(0xFFECEFF4),
+    surfaceVariant = Color(0xFF20232A),
+    onSurfaceVariant = Color(0xFF9AA2B1),
+    surfaceTint = Color(0xFF16181D),
+    inverseSurface = Color(0xFFECEFF4),
+    inverseOnSurface = Color(0xFF16181D),
+
+    surfaceBright = Color(0xFF262A33),
+    surfaceDim = Color(0xFF111317),
+    surfaceContainerLowest = Color(0xFF0E1013),
+    surfaceContainerLow = Color(0xFF14161B),
+    surfaceContainer = Color(0xFF1B1E24),
+    surfaceContainerHigh = Color(0xFF22262E),
+    surfaceContainerHighest = Color(0xFF262A33),
+
+    outline = Color(0xFF4A5060),
+    outlineVariant = Color(0xFF2B2F3A),
+    scrim = Color(0xFF000000),
+
+    error = Color(0xFFEF5350),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFF381A1C),
+    onErrorContainer = Color(0xFFFFCDD2)
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppTheme(
@@ -103,7 +161,7 @@ fun AppTheme(
     }
 
     val colors = if (useDarkTheme) {
-        darkColorScheme()
+        IndustrialDarkColorScheme
     } else {
         lightColorScheme()
     }

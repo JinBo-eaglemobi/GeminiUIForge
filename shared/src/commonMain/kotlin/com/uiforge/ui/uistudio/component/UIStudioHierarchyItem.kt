@@ -49,6 +49,8 @@ import com.uiforge.model.ui.UIBlockType
 import com.uiforge.ui.component.getIcon
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.ui.uistudio.UIStudioViewModel
 import com.uiforge.utils.readLocalFileBytes
 import com.uiforge.utils.toImageBitmap
@@ -143,14 +145,15 @@ fun UIStudioHierarchyItem(
             val maxMenuWidth = maxOf(250.dp, hostWidth)
 
             val itemBorder = when {
-                isHovered && dropPosition == DropPosition.INSIDE -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                isHovered && dropPosition == DropPosition.INSIDE -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.selectedBorder)
+                isSelected -> BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder)
                 else -> null
             }
 
             Surface(
                 color = when {
-                    isHovered && dropPosition == DropPosition.INSIDE -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                    isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                    isHovered && dropPosition == DropPosition.INSIDE -> MaterialTheme.colorScheme.selectedBackground.copy(alpha = 0.5f)
+                    isSelected -> MaterialTheme.colorScheme.selectedBackground
                     else -> Color.Transparent
                 },
                 shape = RoundedCornerShape(6.dp),
@@ -229,7 +232,7 @@ fun UIStudioHierarchyItem(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(2.dp)
-                                .background(MaterialTheme.colorScheme.primary)
+                                .background(MaterialTheme.colorScheme.selectedBorder)
                         )
                     }
 
@@ -272,7 +275,7 @@ fun UIStudioHierarchyItem(
                             Icon(
                                 imageVector = block.type.getIcon(),
                                 contentDescription = null,
-                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = contentAlpha),
+                                tint = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = contentAlpha),
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -285,7 +288,7 @@ fun UIStudioHierarchyItem(
                             style = dynamicBodyStyle.copy(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                             ),
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
+                            color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
@@ -301,7 +304,7 @@ fun UIStudioHierarchyItem(
                             Icon(
                                 imageVector = if (block.isLocked) Icons.Default.Lock else Icons.Default.LockOpen,
                                 contentDescription = "锁定",
-                                tint = if (block.isLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                                tint = if (block.isLocked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
                                 modifier = Modifier.size(13.dp)
                             )
                         }
@@ -343,7 +346,7 @@ fun UIStudioHierarchyItem(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(2.dp)
-                                .background(MaterialTheme.colorScheme.primary)
+                                .background(MaterialTheme.colorScheme.selectedBorder)
                         )
                     }
                 }

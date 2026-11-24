@@ -32,6 +32,9 @@ import com.uiforge.extend.copyOnClick
 import com.uiforge.model.ui.UIBlockType
 import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.ui.common.VerticalScrollbarAdapter
+import com.uiforge.ui.component.AppButton
+import com.uiforge.ui.component.AppButtonTier
+import com.uiforge.ui.component.AppButtonVariant
 import com.uiforge.ui.component.DropdownInputField
 import com.uiforge.ui.component.InspectorPropRow
 import com.uiforge.ui.component.InspectorSectionHeader
@@ -97,7 +100,7 @@ fun UIStudioPropertyPanel(
                         else -> Icons.AutoMirrored.Filled.ViewQuilt
                     },
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(spacing.iconLargeSize)
                 )
                 Text(
@@ -172,32 +175,16 @@ fun UIStudioPropertyPanel(
                     }
 
                     // 核心功能：一键去除背景生成透明图片
-                    Button(
+                    AppButton(
+                        text = if (isMatting) "正在抠图去背..." else "🪄 一键去除背景 (生成透明图)",
                         onClick = { viewModel.assetLibrary.removeAssetBackground(selectedAsset.hash) },
                         enabled = !isMatting,
-                        shape = AppShapes.medium,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(spacing.inspectorFieldHeight)
-                            .tip("调用本地 Python rembg 高清抠图引擎，彻底去除背景并生成透明 PNG 图片")
-                    ) {
-                        if (isMatting) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(spacing.iconCompactSize),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                            Spacer(Modifier.width(spacing.small))
-                            Text("正在抠图去背...", style = MaterialTheme.typography.bodyMedium)
-                        } else {
-                            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(spacing.iconCompactSize))
-                            Spacer(Modifier.width(spacing.small))
-                            Text("🪄 一键去除背景 (生成透明图)", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
-                        }
-                    }
+                        isLoading = isMatting,
+                        tier = AppButtonTier.STANDARD,
+                        variant = AppButtonVariant.TONAL,
+                        tooltip = "调用本地 Python rembg 高清抠图引擎，彻底去除背景并生成透明 PNG 图片",
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             } else if (selectedId == null) {
                 // 默认展示主视图（页面）信息卡片；当未打开任何页面时显示空状态
@@ -385,7 +372,7 @@ fun UIStudioPropertyPanel(
                                 }
 
                                 Surface(
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
                                     shape = RoundedCornerShape(spacing.inspectorFieldCornerRadius),
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(spacing.inspectorFieldCornerRadius))
@@ -409,12 +396,12 @@ fun UIStudioPropertyPanel(
                                             imageVector = Icons.Default.RestartAlt,
                                             contentDescription = null,
                                             modifier = Modifier.size(spacing.iconMicroSize),
-                                            tint = MaterialTheme.colorScheme.primary
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         Text(
                                             text = "还原 1.0",
                                             style = dynamicChipStyle.copy(fontWeight = FontWeight.SemiBold),
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                     }
                                 }

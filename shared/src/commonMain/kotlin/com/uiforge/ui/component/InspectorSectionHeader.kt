@@ -57,7 +57,7 @@ fun InspectorSectionHeader(
                 Icon(
                     imageVector = Icons.Default.ArrowRight,
                     contentDescription = if (isExpanded) "收起" else "展开",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .size(spacing.iconCompactSize)
                         .rotate(arrowRotation)

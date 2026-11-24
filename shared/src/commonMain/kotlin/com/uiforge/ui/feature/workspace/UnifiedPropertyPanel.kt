@@ -101,7 +101,7 @@ fun UnifiedPropertyPanel(
                             text = stringResource(Res.string.multiselect_tips_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
 
                         Column(
@@ -206,7 +206,7 @@ fun CollapsibleSection(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.width(16.dp))
             HorizontalDivider(

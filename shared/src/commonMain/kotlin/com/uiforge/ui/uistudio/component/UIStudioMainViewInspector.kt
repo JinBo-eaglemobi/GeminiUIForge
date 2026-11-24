@@ -21,6 +21,8 @@ import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.model.ui.UIStudioPage
 import com.uiforge.ui.component.*
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.ui.uistudio.UIStudioViewModel
 
 /**
@@ -59,7 +61,7 @@ fun UIStudioMainViewInspector(
                         imageVector = Icons.Default.Edit,
                         onClick = { viewModel.canvasEditor.startRenameView(view) },
                         tier = AppIconButtonTier.COMPACT,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         tooltip = "重命名视图"
                     )
                 }
@@ -74,7 +76,7 @@ fun UIStudioMainViewInspector(
                     maxLines = 1,
                     style = dynamicTitleStyle.copy(
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 )
             }
@@ -148,12 +150,12 @@ fun UIStudioMainViewInspector(
                                 .height(spacing.inspectorChipHeight)
                                 .clip(chipShape)
                                 .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
+                                    if (isSelected) MaterialTheme.colorScheme.selectedBackground
                                     else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f)
                                 )
                                 .border(
                                     width = 0.8.dp,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                    color = if (isSelected) MaterialTheme.colorScheme.selectedBorder else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                                     shape = chipShape
                                 )
                                 .clickable {
@@ -163,7 +165,7 @@ fun UIStudioMainViewInspector(
                             Text(
                                 text = label,
                                 style = dynamicChipStyle,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1
                             )
                         }
@@ -218,14 +220,14 @@ fun UIStudioMainViewInspector(
                             .weight(1f)
                             .height(spacing.inspectorFieldHeight)
                             .clip(btnShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                             .clickable { viewModel.viewport.resetZoomTo100() }
                             .tip("一键还原舞台为 100% 原始缩放值")
                     ) {
                         Text(
                             text = "100%",
                             style = dynamicChipStyle.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }

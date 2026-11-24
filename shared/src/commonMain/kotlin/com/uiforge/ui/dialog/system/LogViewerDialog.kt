@@ -138,7 +138,7 @@ fun LogViewerDialog(
                         Text("系统日志", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         if (isLoading) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                            Text("正在流式加载...", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                            Text("正在流式加载...", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -167,9 +167,9 @@ fun LogViewerDialog(
                 Spacer(Modifier.height(16.dp))
 
                 // 日志核心显示区域 (深色背景，代码风格)
-                Box(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF1E1E1E), RoundedCornerShape(8.dp))) {
+                Box(Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLowest, RoundedCornerShape(8.dp))) {
                     if (errorMessage != null) {
-                        Text(errorMessage!!, color = Color.Gray, modifier = Modifier.padding(16.dp).align(Alignment.Center))
+                        Text(errorMessage!!, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp).align(Alignment.Center))
                     } else {
                         Box(modifier = Modifier.fillMaxSize()) {
                             // 主列表：包含 SelectionContainer 以允许用户选中文本复制
@@ -180,18 +180,16 @@ fun LogViewerDialog(
                                 ) {
                                     items(logLines.size) { index ->
                                         val line = logLines[index]
-                                        // 根据日志标签着色增强可读性
+                                        // 根据日志标签着色增强可读性 (100% 走 M3 颜色系统)
                                         val color = when {
-                                            line.contains("[ERROR]") -> Color(0xFFFF6B6B)
-                                            line.contains("[INFO]") -> Color(0xFF4EC9B0)
-                                            line.contains("[DEBUG]") -> Color(0xFFCCCCCC)
-                                            else -> Color(0xFFCCCCCC)
+                                            line.contains("[ERROR]") -> MaterialTheme.colorScheme.error
+                                            line.contains("[INFO]") -> MaterialTheme.colorScheme.primary
+                                            else -> MaterialTheme.colorScheme.onSurfaceVariant
                                         }
                                         Text(
                                             text = line,
                                             color = color,
-                                            fontSize = 12.sp,
-                                            fontFamily = FontFamily.Monospace, // 等宽字体
+                                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                                             modifier = Modifier.padding(vertical = 1.dp)
                                         )
                                     }

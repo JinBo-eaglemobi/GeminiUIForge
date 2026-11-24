@@ -225,7 +225,7 @@ fun OpaqueAlignCard(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("Offset X:", style = MaterialTheme.typography.labelSmall)
-                            Text("${scaleConfig.offsetX.toInt()}px", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Text("${scaleConfig.offsetX.toInt()}px", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
                         }
                         Slider(
                             value = scaleConfig.offsetX.coerceIn(-200f, 200f),
@@ -242,7 +242,7 @@ fun OpaqueAlignCard(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("Offset Y:", style = MaterialTheme.typography.labelSmall)
-                            Text("${scaleConfig.offsetY.toInt()}px", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Text("${scaleConfig.offsetY.toInt()}px", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
                         }
                         Slider(
                             value = scaleConfig.offsetY.coerceIn(-200f, 200f),

@@ -216,7 +216,6 @@ fun CommandDictionaryDialog(
                                             text = "$count",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
-                                            fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                                         )
@@ -304,7 +303,6 @@ fun CommandDictionaryDialog(
                                                     Text(
                                                         text = if (entry.isTool) entry.category.displayName else "系统协议",
                                                         style = MaterialTheme.typography.labelSmall,
-                                                        fontSize = 10.sp,
                                                         color = if (entry.isTool) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onTertiaryContainer,
                                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                     )
@@ -313,9 +311,8 @@ fun CommandDictionaryDialog(
 
                                             Text(
                                                 text = if (entry.isTool) "MCP 工具" else "原生 JSON-RPC",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                                fontSize = 11.sp
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                             )
                                         }
 
@@ -324,9 +321,7 @@ fun CommandDictionaryDialog(
                                         Text(
                                             text = entry.description,
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            fontSize = 13.sp,
-                                            lineHeight = 18.sp
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }

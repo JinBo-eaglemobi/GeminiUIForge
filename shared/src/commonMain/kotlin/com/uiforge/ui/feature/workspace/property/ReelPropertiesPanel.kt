@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.uiforge.model.ui.BlockProperties
 import com.uiforge.model.ui.UIBlock
@@ -45,7 +46,7 @@ fun ReelPropertiesPanel(
     val props = selectedBlock.properties as? BlockProperties.ReelProperties ?: BlockProperties.ReelProperties()
     var showSymbolManager by remember { mutableStateOf(false) }
 
-    Text("转轴核心配置", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+    Text("转轴核心配置", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
 
     Row(horizontalArrangement = Arrangement.spacedBy(LocalAppSpacing.current.small)) {
         NumberOutlinedTextField(

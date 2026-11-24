@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -92,7 +93,7 @@ fun ButtonStateGenDialog(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 if (state.buttonPressedCandidate != null || state.buttonDisabledCandidate != null || (state.selectedBlock?.properties as? BlockProperties.ButtonProperties)?.isMultiState == true) {
-                    Text("生成结果对比 (左:当前 / 右:新图)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text("生成结果对比 (左:当前 / 右:新图)", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(8.dp))
                     
                     val currentProps = state.selectedBlock?.properties as? BlockProperties.ButtonProperties

@@ -11,9 +11,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import com.uiforge.manager.PromptManager
 import com.uiforge.model.GeminiModel
 import com.uiforge.model.ui.UIStudioBlock
+import com.uiforge.ui.component.AppIconButton
+import com.uiforge.ui.component.AppIconButtonTier
+import com.uiforge.ui.component.AppIconButtonVariant
 import com.uiforge.ui.component.ToastType
 import com.uiforge.ui.component.chat.CommonChatStudioConfig
 import com.uiforge.ui.component.chat.CommonChatStudioContent
@@ -226,18 +231,31 @@ fun UIStudioEmbeddedChatPanel(
                 }
 
                 // 2. 清空当前会话
-                IconButton(
+                val canClear = (currentSession?.messages?.isNotEmpty() == true) && !state.isAiChatSending
+                var isClearHovered by remember { mutableStateOf(false) }
+                AppIconButton(
+                    imageVector = Icons.Default.DeleteSweep,
                     onClick = { viewModel.chatSession.requestClearCurrentSession() },
-                    enabled = (currentSession?.messages?.isNotEmpty() == true) && !state.isAiChatSending,
-                    modifier = Modifier.size(32.dp).tip("清空当前会话历史")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.DeleteSweep,
-                        contentDescription = "清空会话",
-                        modifier = Modifier.size(19.dp),
-                        tint = if (currentSession?.messages?.isNotEmpty() == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                    )
-                }
+                    enabled = canClear,
+                    tier = AppIconButtonTier.STANDARD,
+                    tooltip = "清空当前会话历史",
+                    tint = when {
+                        !canClear -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                        isClearHovered -> MaterialTheme.colorScheme.error.copy(alpha = 0.9f)
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                when (event.type) {
+                                    PointerEventType.Enter -> isClearHovered = true
+                                    PointerEventType.Exit -> isClearHovered = false
+                                }
+                            }
+                        }
+                    }
+                )
 
                 // 3. 通信抓包与报文日志
                 IconButton(

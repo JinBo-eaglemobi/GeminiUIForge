@@ -31,13 +31,20 @@ import com.uiforge.model.export.UIExportFormat
 import com.uiforge.model.gameproject.GameProjectInspection
 import com.uiforge.model.gameproject.GameProjectKind
 import com.uiforge.ui.common.VerticalScrollbarAdapter
+import com.uiforge.ui.component.AppButton
+import com.uiforge.ui.component.AppButtonTier
+import com.uiforge.ui.component.AppButtonVariant
 import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.component.InspectorPropRow
 import com.uiforge.ui.component.SelectAllOutlinedTextField
 import com.uiforge.ui.component.dialog.AppDraggableAlertDialog
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.pathBannerBackground
+import com.uiforge.ui.theme.success
+import com.uiforge.ui.theme.successContainer
 import com.uiforge.ui.uistudio.UIStudioViewModel
+import com.uiforge.ui.uistudio.dialog.component.ExportFormatCard
 import com.uiforge.utils.rememberFilePicker
 import org.jetbrains.compose.resources.stringResource
 
@@ -163,7 +170,7 @@ fun GameProjectActivationDialog(
                     Icon(
                         imageVector = Icons.Default.Tune,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(24.dp)
                     )
                     Text(
@@ -190,13 +197,13 @@ fun GameProjectActivationDialog(
                 verticalArrangement = Arrangement.spacedBy(spacing.medium)
             ) {
                 if (!isConsoleFullscreen) {
-                    // 顶部说明提示条
+                    // 顶部说明提示条（Unity / Figma 工业中性深炭灰风格）
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
                         )
                     ) {
                         Row(
@@ -209,13 +216,13 @@ fun GameProjectActivationDialog(
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = stringResource(Res.string.game_activation_dialog_desc),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -224,8 +231,7 @@ fun GameProjectActivationDialog(
                     Text(
                         text = "项目路径与名称",
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
+                            fontWeight = FontWeight.SemiBold
                         ),
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -287,41 +293,93 @@ fun GameProjectActivationDialog(
                             )
                         }
 
-                        InspectorPropRow(
-                            label = "完整路径",
-                            labelWidth = 84.dp,
-                            tooltip = "工程最终在本地磁盘的完整物理绝对路径"
+                        // 完整物理路径概览指示条（纯正 Unity / Figma 工业中性风格，消灭表单假外观与硬编码字号）
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.pathBannerBackground,
+                            border = androidx.compose.foundation.BorderStroke(
+                                0.8.dp,
+                                if (!isPathValid) MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                            ),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            val borderShape = RoundedCornerShape(spacing.inspectorFieldCornerRadius)
-                            val borderColor = if (!isPathValid) MaterialTheme.colorScheme.error
-                                              else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(spacing.inspectorFieldHeight)
-                                    .clip(borderShape)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f))
-                                    .border(0.8.dp, borderColor, borderShape)
-                                    .padding(horizontal = spacing.small),
+                                    .padding(horizontal = spacing.small, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Folder,
-                                    contentDescription = null,
-                                    tint = if (!isPathValid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = if (finalProjectDirectory.isNotBlank()) finalProjectDirectory else "—",
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 12.sp
-                                    ),
-                                    color = if (!isPathValid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Route,
+                                        contentDescription = null,
+                                        tint = if (!isPathValid) MaterialTheme.colorScheme.error
+                                               else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Text(
+                                        text = "完整路径:",
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontWeight = FontWeight.SemiBold
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    SelectionContainer(modifier = Modifier.weight(1f, fill = false)) {
+                                        if (finalProjectDirectory.isNotBlank()) {
+                                            val cleanParent = inputParentPath.trim().replace('\\', '/').trimEnd('/')
+                                            val cleanName = inputProjectName.trim()
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                if (cleanParent.isNotBlank()) {
+                                                    Text(
+                                                        text = "$cleanParent/",
+                                                        style = MaterialTheme.typography.bodySmall.copy(
+                                                            fontFamily = FontFamily.Monospace
+                                                        ),
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                                Text(
+                                                    text = cleanName.ifBlank { "—" },
+                                                    style = MaterialTheme.typography.bodySmall.copy(
+                                                        fontFamily = FontFamily.Monospace,
+                                                        fontWeight = FontWeight.Bold
+                                                    ),
+                                                    color = if (!isPathValid) MaterialTheme.colorScheme.error
+                                                           else MaterialTheme.colorScheme.onSurface,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        } else {
+                                            Text(
+                                                text = "—",
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontFamily = FontFamily.Monospace
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+
+                                if (finalProjectDirectory.isNotBlank()) {
+                                    AppIconButton(
+                                        imageVector = Icons.Default.ContentCopy,
+                                        onClick = {
+                                            copyToClipboard(finalProjectDirectory, "已复制工程完整物理路径")
+                                        },
+                                        tier = AppIconButtonTier.MICRO,
+                                        tooltip = "复制完整路径"
+                                    )
+                                }
                             }
                         }
                     }
@@ -336,8 +394,8 @@ fun GameProjectActivationDialog(
                                 GameProjectKind.COMPLETE_PROJECT -> {
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
-                                        color = Color(0xFF1B3B2B),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF4CAF50).copy(alpha = 0.6f)),
+                                        color = MaterialTheme.colorScheme.successContainer,
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.success.copy(alpha = 0.5f)),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Row(
@@ -348,19 +406,19 @@ fun GameProjectActivationDialog(
                                             Icon(
                                                 imageVector = Icons.Default.VerifiedUser,
                                                 contentDescription = null,
-                                                tint = Color(0xFF81C784),
+                                                tint = MaterialTheme.colorScheme.success,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = stringResource(Res.string.game_activation_kind_complete),
                                                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = Color(0xFFE8F5E9)
+                                                    color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Text(
                                                     text = inspection.summaryText,
-                                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp),
-                                                    color = Color(0xFFA5D6A7)
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
                                         }
@@ -369,8 +427,8 @@ fun GameProjectActivationDialog(
                                 GameProjectKind.PARTIAL_SOURCE_PROJECT -> {
                                     Surface(
                                         shape = RoundedCornerShape(8.dp),
-                                        color = Color(0xFF1B2E4A),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2196F3).copy(alpha = 0.6f)),
+                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Row(
@@ -381,19 +439,19 @@ fun GameProjectActivationDialog(
                                             Icon(
                                                 imageVector = Icons.Default.Inventory2,
                                                 contentDescription = null,
-                                                tint = Color(0xFF64B5F6),
+                                                tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = stringResource(Res.string.game_activation_kind_source),
                                                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                                    color = Color(0xFFE3F2FD)
+                                                    color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Text(
                                                     text = inspection.summaryText,
-                                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp),
-                                                    color = Color(0xFF90CAF9)
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
                                         }
@@ -425,7 +483,7 @@ fun GameProjectActivationDialog(
                                                 )
                                                 Text(
                                                     text = inspection.summaryText,
-                                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp),
+                                                    style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
@@ -450,7 +508,7 @@ fun GameProjectActivationDialog(
                                 )
                                 Text(
                                     text = pathErrorMsg,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
                             }
@@ -461,8 +519,7 @@ fun GameProjectActivationDialog(
                     Text(
                         text = stringResource(Res.string.export_settings_format_section),
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
+                            fontWeight = FontWeight.SemiBold
                         ),
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -697,19 +754,36 @@ fun GameProjectActivationDialog(
 
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
                 // 操作 1：仅保存配置
-                OutlinedButton(
+                AppButton(
                     onClick = {
                         val newConfig = UIExportConfig(format = selectedFormat)
                         viewModel.updateGameProjectAndExportConfig(finalProjectDirectory, newConfig, templateRepo)
                         viewModel.dismissGameActivationDialog()
                     },
-                    enabled = canConfirm
-                ) {
-                    Text(stringResource(Res.string.export_settings_btn_save))
-                }
+                    text = stringResource(Res.string.export_settings_btn_save),
+                    tier = AppButtonTier.STANDARD,
+                    variant = AppButtonVariant.OUTLINED,
+                    enabled = canConfirm,
+                    tooltip = "仅保存工程关联与导出格式配置"
+                )
 
                 // 操作 2：初始化并激活 / 保存并立即导出
-                Button(
+                val confirmText = when {
+                    isActivating -> stringResource(Res.string.game_activation_step_installing_deps)
+                    isAlreadyActivated -> stringResource(Res.string.export_settings_btn_save_and_export)
+                    isCompleteProject -> stringResource(Res.string.game_activation_btn_bind_existing)
+                    isSourceProject -> stringResource(Res.string.game_activation_btn_build_existing)
+                    else -> stringResource(Res.string.game_activation_btn_confirm)
+                }
+                val confirmIcon = when {
+                    isActivating -> null
+                    isAlreadyActivated -> Icons.Default.PlayArrow
+                    isCompleteProject -> Icons.Default.Link
+                    isSourceProject -> Icons.Default.Build
+                    else -> Icons.Default.PlayArrow
+                }
+
+                AppButton(
                     onClick = {
                         val newConfig = UIExportConfig(format = selectedFormat)
                         viewModel.updateGameProjectAndExportConfig(finalProjectDirectory, newConfig, templateRepo)
@@ -732,38 +806,14 @@ fun GameProjectActivationDialog(
                             )
                         }
                     },
+                    text = confirmText,
+                    icon = confirmIcon,
+                    tier = AppButtonTier.STANDARD,
+                    variant = AppButtonVariant.PRIMARY,
                     enabled = canConfirm,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    if (isActivating) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                        Spacer(Modifier.width(spacing.small))
-                        Text(stringResource(Res.string.game_activation_step_installing_deps))
-                    } else if (isAlreadyActivated) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(spacing.extraSmall))
-                        Text(stringResource(Res.string.export_settings_btn_save_and_export))
-                    } else if (isCompleteProject) {
-                        Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(spacing.extraSmall))
-                        Text(stringResource(Res.string.game_activation_btn_bind_existing))
-                    } else if (isSourceProject) {
-                        Icon(Icons.Default.Build, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(spacing.extraSmall))
-                        Text(stringResource(Res.string.game_activation_btn_build_existing))
-                    } else {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(spacing.extraSmall))
-                        Text(stringResource(Res.string.game_activation_btn_confirm))
-                    }
-                }
+                    isLoading = isActivating,
+                    tooltip = if (isAlreadyActivated) "保存配置并立即导出纯代码资源" else "关联工程并配置导出格式"
+                )
             }
         },
         dismissButton = {
@@ -773,92 +823,22 @@ fun GameProjectActivationDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (!currentProject?.gameProjectPath.isNullOrBlank()) {
-                        OutlinedButton(
+                        AppButton(
                             onClick = { viewModel.clearGameProjectPath(templateRepo) },
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error
-                            )
-                        ) {
-                            Text("清除配置")
-                        }
+                            text = "清除配置",
+                            tier = AppButtonTier.STANDARD,
+                            variant = AppButtonVariant.DESTRUCTIVE_OUTLINED,
+                            tooltip = "解除当前绑定的游戏工程路径"
+                        )
                     }
-                    OutlinedButton(onClick = { viewModel.dismissGameActivationDialog() }) {
-                        Text(stringResource(Res.string.game_activation_btn_cancel))
-                    }
+                    AppButton(
+                        onClick = { viewModel.dismissGameActivationDialog() },
+                        text = stringResource(Res.string.game_activation_btn_cancel),
+                        tier = AppButtonTier.STANDARD,
+                        variant = AppButtonVariant.GHOST
+                    )
                 }
             }
         }
     )
-}
-
-/**
- * 导出格式单选 Bento 卡片
- */
-@Composable
-private fun ExportFormatCard(
-    title: String,
-    description: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    tag: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-    val bgColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
-                  else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f)
-
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(bgColor)
-            .border(if (isSelected) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .padding(12.dp)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(4.dp),
-                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.padding(2.dp)
-                ) {
-                    Text(
-                        text = tag,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                    )
-                }
-            }
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
 }

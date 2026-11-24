@@ -25,6 +25,7 @@ import com.uiforge.model.formatBytes
 import com.uiforge.service.SystemPerformanceMonitor
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.warning
 import com.uiforge.utils.Toast
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -92,7 +93,7 @@ fun SystemResourceBentoPopup(
                     Icon(
                         imageVector = Icons.Default.Speed,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(6.dp))
@@ -107,13 +108,12 @@ fun SystemResourceBentoPopup(
                     // 实时采样胶囊
                     Surface(
                         shape = AppShapes.small,
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                        color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
                         Text(
                             text = stringResource(Res.string.sys_res_live_badge),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                         )
                     }
@@ -131,7 +131,7 @@ fun SystemResourceBentoPopup(
                     ) {
                         Icon(Icons.Default.CleaningServices, null, modifier = Modifier.size(12.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(stringResource(Res.string.sys_res_action_gc), style = MaterialTheme.typography.labelSmall, fontSize = 10.sp)
+                        Text(stringResource(Res.string.sys_res_action_gc), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -144,7 +144,7 @@ fun SystemResourceBentoPopup(
                     text = stringResource(Res.string.sys_res_process_section),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 // 堆内存进度条
@@ -158,14 +158,12 @@ fun SystemResourceBentoPopup(
                 ) {
                     Text(
                         text = "堆内存: $heapUsed / $heapCommitted",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontSize = 11.sp
+                        style = MaterialTheme.typography.bodySmall
                     )
                     Text(
                         text = "上限 $heapMax",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 11.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -175,9 +173,9 @@ fun SystemResourceBentoPopup(
                     progress = { usedRatio },
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
                     color = when {
-                        usedRatio > 0.85f -> Color(0xFFEF5350)
-                        usedRatio > 0.70f -> Color(0xFFFFA726)
-                        else -> MaterialTheme.colorScheme.primary
+                        usedRatio > 0.85f -> MaterialTheme.colorScheme.error
+                        usedRatio > 0.70f -> MaterialTheme.colorScheme.warning
+                        else -> MaterialTheme.colorScheme.onSurface
                     },
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -189,21 +187,18 @@ fun SystemResourceBentoPopup(
                 ) {
                     Text(
                         text = "进程 CPU: ${((snapshot.cpu.processCpuPercent * 10).roundToInt() / 10.0)}%",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 11.sp
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = "线程: ${snapshot.activeThreads} 个",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 11.sp
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         text = "GC: ${snapshot.gcCount}次 (${snapshot.gcTimeMs}ms)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 11.sp
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -236,8 +231,7 @@ fun SystemResourceBentoPopup(
                     Text(
                         text = "${snapshot.systemMemory.usagePercent.roundToInt()}%",
                         style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
@@ -245,9 +239,9 @@ fun SystemResourceBentoPopup(
                     progress = { sysMemRatio },
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
                     color = when {
-                        sysMemRatio > 0.85f -> Color(0xFFEF5350)
-                        sysMemRatio > 0.70f -> Color(0xFFFFA726)
-                        else -> Color(0xFF00ACC1)
+                        sysMemRatio > 0.85f -> MaterialTheme.colorScheme.error
+                        sysMemRatio > 0.70f -> MaterialTheme.colorScheme.warning
+                        else -> MaterialTheme.colorScheme.primary
                     },
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
@@ -262,14 +256,12 @@ fun SystemResourceBentoPopup(
                 ) {
                     Text(
                         text = "整机 CPU (${snapshot.cpu.availableProcessors} 核心)",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontSize = 11.sp
+                        style = MaterialTheme.typography.bodySmall
                     )
                     Text(
                         text = "${snapshot.cpu.systemCpuPercent.roundToInt()}%",
                         style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp
+                        fontWeight = FontWeight.Bold
                     )
                 }
 
@@ -277,9 +269,9 @@ fun SystemResourceBentoPopup(
                     progress = { sysCpuRatio },
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
                     color = when {
-                        sysCpuRatio > 0.85f -> Color(0xFFEF5350)
-                        sysCpuRatio > 0.70f -> Color(0xFFFFA726)
-                        else -> Color(0xFF7E57C2)
+                        sysCpuRatio > 0.85f -> MaterialTheme.colorScheme.error
+                        sysCpuRatio > 0.70f -> MaterialTheme.colorScheme.warning
+                        else -> MaterialTheme.colorScheme.tertiary
                     },
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )

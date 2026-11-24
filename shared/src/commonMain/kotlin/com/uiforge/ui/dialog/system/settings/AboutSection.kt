@@ -1,8 +1,6 @@
 package com.uiforge.ui.dialog.system.settings
 
-
 import androidx.compose.foundation.*
-import com.uiforge.ui.theme.LocalAppSpacing
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -19,15 +17,16 @@ import androidx.compose.ui.unit.sp
 import uiforge.composeapp.generated.resources.*
 import com.uiforge.ProjectConfig
 import com.uiforge.isDevMode
-import org.jetbrains.compose.resources.stringResource
 import com.uiforge.model.app.*
+import com.uiforge.ui.component.AppButton
+import com.uiforge.ui.component.AppButtonTier
+import com.uiforge.ui.component.AppButtonVariant
 import com.uiforge.ui.theme.AppShapes
+import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.utils.ChunkStatus
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.LinearProgressIndicator
+import org.jetbrains.compose.resources.stringResource
 
-
-/** 字节数人性化格式（B/KB/MB/GB，语言无关单位），供下载统计行展示 */
+/** 字节数人性化格式，供 IDM 下载监控行展示 */
 private fun formatBytes(bytes: Long): String = when {
     bytes >= 1L shl 30 -> "${((bytes * 10L) / 1073741824L) / 10.0} GB"
     bytes >= 1L shl 20 -> "${((bytes * 10L) / 1048576L) / 10.0} MB"
@@ -35,88 +34,101 @@ private fun formatBytes(bytes: Long): String = when {
     else -> "$bytes B"
 }
 
-
 /**
- * “关于”设置区块
+ * “关于”设置区块 (工业流线风格重塑版)。
  *
- * 展示应用图标、名称、当前版本号、版权信息以及更新检测界面。
- * 支持手动检测更新和下载更新。
- *
- * @param updateViewModel 应用程序检查更新的视图模型，负责升级检测和升级动作触发
+ * 覆盖：软件 Logo 徽章、版本信息、DevMode 本地调试特权说明、生产环境升级检测中心、
+ * IDM 式多连接分块并行下载监控网格、软件功能定位长卡片与版权信息。
  */
 @Composable
 fun AboutSection(
     updateViewModel: com.uiforge.viewmodel.AppUpdateViewModel
 ) {
     val statusState by updateViewModel.status.collectAsState()
-
-    SettingSectionTitle(stringResource(Res.string.settings_category_about))
+    val spacing = LocalAppSpacing.current
 
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.medium)
     ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
+        // ── 1. 软件核心标识 Bento 卡片 ──
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = AppShapes.medium,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f),
+            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
         ) {
-            Icon(
-                Icons.Default.AutoAwesome,
-                null,
-                modifier = Modifier.size(LocalAppSpacing.current.extraLarge),
-                tint = MaterialTheme.colorScheme.primary
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        // 获取应用名称和系统版本
-        val appName = stringResource(Res.string.app_name)
-        val currentProjectVersion = ProjectConfig.VERSION
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(spacing.large),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // 流线微发光图标徽章
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
 
-        Text(
-            appName,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Text(
-                stringResource(Res.string.about_version, currentProjectVersion),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-            if (isDevMode) {
-                Spacer(Modifier.width(LocalAppSpacing.current.small))
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f))
+                Spacer(Modifier.height(spacing.small))
+
+                Text(
+                    text = stringResource(Res.string.app_name),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(Modifier.height(4.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = stringResource(Res.string.update_dev_badge),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        text = stringResource(Res.string.about_version, ProjectConfig.VERSION),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium
                     )
+                    if (isDevMode) {
+                        Spacer(Modifier.width(spacing.small))
+                        Surface(
+                            shape = AppShapes.small,
+                            color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.15f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f))
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.update_dev_badge),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.tertiary,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
 
-        Spacer(Modifier.height(LocalAppSpacing.current.medium))
-
-        // 更新检测区域
+        // ── 2. 更新检测中心 ──
         Surface(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-            shape = AppShapes.medium
+            modifier = Modifier.fillMaxWidth(),
+            shape = AppShapes.medium,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.20f),
+            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
         ) {
             Column(
-                Modifier.padding(LocalAppSpacing.current.medium),
+                modifier = Modifier.fillMaxWidth().padding(spacing.medium),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 when (val status = statusState) {
@@ -126,36 +138,33 @@ fun AboutSection(
                             horizontalArrangement = Arrangement.Center
                         ) {
                             Icon(
-                                Icons.Default.Code,
-                                null,
+                                imageVector = Icons.Default.Code,
+                                contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                                 tint = MaterialTheme.colorScheme.tertiary
                             )
-                            Spacer(Modifier.width(LocalAppSpacing.current.extraSmall))
+                            Spacer(Modifier.width(spacing.extraSmall))
                             Text(
-                                stringResource(Res.string.update_dev_mode_title),
+                                text = stringResource(Res.string.update_dev_mode_title),
                                 color = MaterialTheme.colorScheme.tertiary,
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                         Text(
-                            stringResource(Res.string.update_dev_mode_desc),
+                            text = stringResource(Res.string.update_dev_mode_desc),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(vertical = LocalAppSpacing.current.extraSmall)
+                            modifier = Modifier.padding(vertical = spacing.extraSmall)
                         )
-                        TextButton(
-                            onClick = { updateViewModel.checkForUpdates(isManual = true, force = true) },
-                            modifier = Modifier.padding(top = LocalAppSpacing.current.extraSmall)
-                        ) {
-                            Icon(Icons.Default.Refresh, null, Modifier.size(14.dp))
-                            Spacer(Modifier.width(LocalAppSpacing.current.extraSmall))
-                            Text(
-                                stringResource(Res.string.update_force_check_action),
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
+                        Spacer(Modifier.height(spacing.extraSmall))
+                        AppButton(
+                            text = stringResource(Res.string.update_force_check_action),
+                            icon = Icons.Default.Refresh,
+                            tier = AppButtonTier.COMPACT,
+                            variant = AppButtonVariant.TONAL,
+                            onClick = { updateViewModel.checkForUpdates(isManual = true, force = true) }
+                        )
                     }
 
                     is UpdateStatus.Idle -> {
@@ -165,83 +174,83 @@ fun AboutSection(
                                 horizontalArrangement = Arrangement.Center
                             ) {
                                 Icon(
-                                    Icons.Default.Code,
-                                    null,
+                                    imageVector = Icons.Default.Code,
+                                    contentDescription = null,
                                     modifier = Modifier.size(16.dp),
                                     tint = MaterialTheme.colorScheme.tertiary
                                 )
-                                Spacer(Modifier.width(LocalAppSpacing.current.extraSmall))
+                                Spacer(Modifier.width(spacing.extraSmall))
                                 Text(
-                                    stringResource(Res.string.update_dev_mode_title),
+                                    text = stringResource(Res.string.update_dev_mode_title),
                                     color = MaterialTheme.colorScheme.tertiary,
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
                             Text(
-                                stringResource(Res.string.update_dev_mode_desc),
+                                text = stringResource(Res.string.update_dev_mode_desc),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(vertical = LocalAppSpacing.current.extraSmall)
+                                modifier = Modifier.padding(vertical = spacing.extraSmall)
                             )
-                            TextButton(
-                                onClick = { updateViewModel.checkForUpdates(isManual = true, force = true) },
-                                modifier = Modifier.padding(top = LocalAppSpacing.current.extraSmall)
-                            ) {
-                                Icon(Icons.Default.Refresh, null, Modifier.size(14.dp))
-                                Spacer(Modifier.width(LocalAppSpacing.current.extraSmall))
-                                Text(
-                                    stringResource(Res.string.update_force_check_action),
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                            }
+                            Spacer(Modifier.height(spacing.extraSmall))
+                            AppButton(
+                                text = stringResource(Res.string.update_force_check_action),
+                                icon = Icons.Default.Refresh,
+                                tier = AppButtonTier.COMPACT,
+                                variant = AppButtonVariant.TONAL,
+                                onClick = { updateViewModel.checkForUpdates(isManual = true, force = true) }
+                            )
                         } else {
-                            Button(onClick = updateViewModel::checkForUpdates, shape = AppShapes.medium) {
-                                Icon(Icons.Default.SystemUpdateAlt, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(LocalAppSpacing.current.small))
-                                Text(stringResource(Res.string.update_check_action))
-                            }
+                            AppButton(
+                                text = stringResource(Res.string.update_check_action),
+                                icon = Icons.Default.SystemUpdateAlt,
+                                tier = AppButtonTier.STANDARD,
+                                variant = AppButtonVariant.PRIMARY,
+                                onClick = updateViewModel::checkForUpdates
+                            )
                         }
                     }
 
                     is UpdateStatus.Checking -> {
-                        CircularProgressIndicator(Modifier.size(LocalAppSpacing.current.large))
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                         Text(
-                            stringResource(Res.string.update_checking),
+                            text = stringResource(Res.string.update_checking),
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = LocalAppSpacing.current.small)
+                            modifier = Modifier.padding(top = spacing.small)
                         )
                     }
 
                     is UpdateStatus.Available -> {
                         Text(
-                            stringResource(Res.string.update_available_title, status.info.version),
+                            text = stringResource(Res.string.update_available_title, status.info.version),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            status.info.releaseNotes,
+                            text = status.info.releaseNotes,
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(vertical = LocalAppSpacing.current.small)
+                            modifier = Modifier.padding(vertical = spacing.small)
                         )
-                        Button(onClick = { updateViewModel.performUpdate(status.info) }, shape = AppShapes.medium) {
-                            Text(stringResource(Res.string.update_action_now))
-                        }
+                        AppButton(
+                            text = stringResource(Res.string.update_action_now),
+                            tier = AppButtonTier.STANDARD,
+                            variant = AppButtonVariant.PRIMARY,
+                            onClick = { updateViewModel.performUpdate(status.info) }
+                        )
                     }
 
                     is UpdateStatus.Downloading -> {
-                        // 总进度条
                         LinearProgressIndicator(
                             progress = { status.progress },
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                                .height(LocalAppSpacing.current.small).clip(CircleShape)
+                            modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape)
                         )
                         Text(
-                            stringResource(Res.string.update_downloading, (status.progress * 100).toInt()),
+                            text = stringResource(Res.string.update_downloading, (status.progress * 100).toInt()),
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = LocalAppSpacing.current.small)
+                            modifier = Modifier.padding(top = spacing.small)
                         )
-                        // IDM 式下载明细：统计行（字节/速度/活跃连接） + 分块网格
+                        // IDM 式分块下载明细
                         val snapshot = status.snapshot
                         if (snapshot != null && snapshot.totalBytes > 0) {
                             Text(
@@ -255,11 +264,10 @@ fun AboutSection(
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = LocalAppSpacing.current.extraSmall)
+                                modifier = Modifier.padding(top = spacing.extraSmall)
                             )
-                            // 分块网格：每块一条迷你进度条，颜色标识状态
                             Column(
-                                modifier = Modifier.fillMaxWidth().padding(top = LocalAppSpacing.current.extraSmall),
+                                modifier = Modifier.fillMaxWidth().padding(top = spacing.extraSmall),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 snapshot.chunks.forEach { chunk ->
@@ -274,7 +282,7 @@ fun AboutSection(
                                     }
                                     LinearProgressIndicator(
                                         progress = { chunkProgress },
-                                        modifier = Modifier.fillMaxWidth().height(4.dp),
+                                        modifier = Modifier.fillMaxWidth().height(3.dp),
                                         color = barColor,
                                         trackColor = MaterialTheme.colorScheme.surfaceVariant
                                     )
@@ -285,63 +293,68 @@ fun AboutSection(
 
                     is UpdateStatus.ReadyToInstall -> {
                         CircularProgressIndicator(
-                            Modifier.size(LocalAppSpacing.current.large),
-                            color = MaterialTheme.colorScheme.primary
+                            modifier = Modifier.size(24.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                            strokeWidth = 2.dp
                         )
                         Text(
-                            stringResource(Res.string.update_preparing),
+                            text = stringResource(Res.string.update_preparing),
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = LocalAppSpacing.current.small)
+                            modifier = Modifier.padding(top = spacing.small)
                         )
                     }
 
                     is UpdateStatus.UpToDate -> {
                         Text(
-                            stringResource(Res.string.update_latest),
+                            text = stringResource(Res.string.update_latest),
                             color = Color(0xFF4CAF50),
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold
                         )
-                        TextButton(
-                            onClick = updateViewModel::checkForUpdates,
-                            modifier = Modifier.padding(top = LocalAppSpacing.current.extraSmall)
-                        ) {
-                            Text(
-                                stringResource(Res.string.update_check_action),
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
+                        Spacer(Modifier.height(spacing.extraSmall))
+                        AppButton(
+                            text = stringResource(Res.string.update_check_action),
+                            tier = AppButtonTier.COMPACT,
+                            variant = AppButtonVariant.GHOST,
+                            onClick = updateViewModel::checkForUpdates
+                        )
                     }
 
                     is UpdateStatus.Error -> {
-                        Text(status.message, color = MaterialTheme.colorScheme.error)
-                        Button(
-                            onClick = updateViewModel::checkForUpdates,
-                            modifier = Modifier.padding(top = LocalAppSpacing.current.small),
-                            shape = AppShapes.medium
-                        ) { Text(stringResource(Res.string.update_check_action)) }
+                        Text(text = status.message, color = MaterialTheme.colorScheme.error)
+                        Spacer(Modifier.height(spacing.small))
+                        AppButton(
+                            text = stringResource(Res.string.update_check_action),
+                            tier = AppButtonTier.COMPACT,
+                            variant = AppButtonVariant.TONAL,
+                            onClick = updateViewModel::checkForUpdates
+                        )
                     }
                 }
             }
         }
 
-        Spacer(Modifier.height(LocalAppSpacing.current.medium))
+        // ── 3. 软件定位说明长卡片与版权 ──
         Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-            shape = AppShapes.medium
+            modifier = Modifier.fillMaxWidth(),
+            shape = AppShapes.medium,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f),
+            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
         ) {
-            Text(
-                text = stringResource(Res.string.about_description),
-                style = MaterialTheme.typography.bodyMedium,
-                lineHeight = 20.sp,
-                modifier = Modifier.padding(12.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(modifier = Modifier.padding(spacing.medium)) {
+                Text(
+                    text = stringResource(Res.string.about_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    lineHeight = 20.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(spacing.small))
+                Text(
+                    text = "© 2026 UIForge Team. 保留所有权利。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                )
+            }
         }
-        Spacer(Modifier.height(LocalAppSpacing.current.medium))
-        Text(
-            stringResource(Res.string.about_copyright),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-        )
     }
 }

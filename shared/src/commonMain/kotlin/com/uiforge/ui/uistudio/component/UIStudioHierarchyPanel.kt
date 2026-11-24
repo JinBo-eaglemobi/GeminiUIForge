@@ -147,7 +147,7 @@ fun UIStudioHierarchyPanel(
                         Icon(
                             imageVector = if (isAnyUnlocked) Icons.Default.LockOpen else Icons.Default.Lock,
                             contentDescription = "锁定全部",
-                            tint = if (isAnyUnlocked) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
+                            tint = if (isAnyUnlocked) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(13.dp)
                         )
                     }
@@ -163,7 +163,7 @@ fun UIStudioHierarchyPanel(
                         Icon(
                             imageVector = if (isAnyHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                             contentDescription = "显示全部",
-                            tint = if (isAnyHidden) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            tint = if (isAnyHidden) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(13.dp)
                         )
                     }
@@ -323,7 +323,7 @@ fun UIStudioHierarchyPanel(
                             Icon(
                                 imageVector = draggedBlock.type.getIcon(),
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))

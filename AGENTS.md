@@ -41,32 +41,21 @@
      - **底层病理警示**：若宿主机残留了卡死在 `actual: LastSession` 状态的陈旧 `KotlinCompileDaemon` 及其 `%LOCALAPPDATA%\kotlin\daemon\*.run` 注册文件，新启动的同版本 `KotlinCompileDaemon` 在 `initiate elections`（守护进程选举）时会误判旧僵尸优先级更高并打印 `Assuming other daemons have higher prio... Graceful shutdown signalled`，导致每次编译完立即自杀退出、每次热更被迫冷启动 JVM；
      - **外科手术式精准清理（严禁误杀应用）**：一旦发现热重载耗时异常（> 20s）或 `%TEMP%\kotlin-daemon*.log` 出现 `requested state: Alive > actual: LastSession` / `Assuming other daemons have higher prio`，必须立即**仅针对该僵尸 `KotlinCompileDaemon` 的 PID 及陈旧 `.run` 文件执行定点清除**（绝不触碰运行中的桌面端主进程与活跃的热重载守护进程），确保健康的新 `KotlinCompileDaemon` 赢得选举并常驻内存保持 3~4 秒极速增量热更！
 
-- **Compose 热重载物理硬边界与分流生效铁律 (Compose Hot Reload Boundaries & Dispatching Invariant)**: **【红线规则】**
-  Compose Hot Reload 依赖底层 JVM 字节码热替换（HotSwap）与 Compose 运行时重组重绘（Recomposition），全项目必须严格遵循四级分流生效标准，杜绝盲目死等或误判热更失效：
-  1. **【JVM 字节码热替换物理硬边界（何时绝对无法热更）】**：
-     - **✅ 允许毫秒级热更（2~3s，直接调用 `reload()`）**：仅限 `@Composable` 或普通函数**内部实现体（Method Body）**的排版、尺寸间距、颜色、修饰符 `Modifier`、局部算法与事件回调修改；
-     - **🚨 JVM 底层物理绝对无法热更（JVM HotSwap 强硬拦截，必须调用官方原生极速重启 `tools["compose-hot-reload"].restart()`）**：
-       ① 增删类字段（如 `ProjectState`、`UIStudioState` 或数据类中新增/删除属性）；
-       ② 修改方法签名（增删实参、修改返回类型）；
-       ③ 修改 `enum class` 枚举条目；
-       ④ 修改被 `@Serializable` 标记的数据类（因生成了静态结构化 `SerialDescriptor` 导致字节码不兼容）；
-       ⑤ 修改类的继承体系或接口实现。
-       **遇上述改动严禁死等热更，必须直接调用官方 `restart()` 极速拉起新进程并保持常驻！**
-  2. **【Compose `remember` 状态固化假失效与 `reset_ui()` 强制刷新】**：
-     - 若修改了组件内部 `remember { ... }` 缓存的初始值或状态重组逻辑，因挂载在屏幕上的 Composition 实例依然存留旧内存，热替换后界面不会自动刷回初始态；
-     - **标准动作**：调用 `reload()` 热更完成后，必须紧跟调用 `tools["compose-hot-reload"].reset_ui()`，在毫秒级内丢弃全部记忆树并以新代码初次构造型挂载！
-  3. **【多语言与 XML 资源代码生成耗时惩罚感知】**：
-     - 凡修改 `strings.xml` 或资源文件，会强制触发 Gradle `:shared:generateComposeResClass` 与跨模块重打包（耗时 10~15s），属正常代码生成流水线，严禁误判为卡死！
-  4. **【阶段 B 编译就绪探针与适度原生极速重启逃生规范 (Stage-B Probe & Controlled Restart Fast-Path)】**：
-     - **底层机理认知**：认清“变动代码 `.class` 与增量编译账本已物理落盘（阶段 B，耗时仅 2~3s）”与“漫长的下游全量依赖扫描、Jar 封包校验与内存 HotSwap 比对（阶段 C，极易耗时 20~40s）”的时间差；
-     - **严苛三要素事实探针（严禁盲目硬编码定时）**：仅当同时满足以下三项事实铁证时，方可判定阶段 B 达成：
-       ① **物理产物落盘铁证**：目标变动文件的 `build/classes/kotlin/jvm/main/.../<Target>.class` 修改时间必须晚于 `.kt` 源码修改时间，且文件大小正常；
-       ② **0 语法与编译错误断言**：`status().lastError == null` 且编译器日志无报错；
-       ③ **稳定期挂起反差探测**：阶段 B 产物落盘已持续稳定 $\ge 3$ 秒，但总状态 `reloadState` 依然卡在 `"reloading"`；
-     - **适度触发极速重启收口**：满足上述条件后，**坚决杜绝被动死等下游任务收口，直接果断调用官方原生重启 `tools["compose-hot-reload"].restart({ timeout_seconds: 60 })`**，由 Hot Reload Runner 以既有 Classpath 在 3~5 秒内秒级拉起新进程并自动重连；
-     - **冷启动零债务保证（Zero Cold-Start Penalty）**：严禁在阶段 A（未落盘）提前重启；必须在阶段 B（增量账本与最新 `.class` 均已落盘）后触发，确保下次使用 Gradle 冷启动时直接命中 `UP-TO-DATE`（0 秒），彻底杜绝把未完成编译债务留给下次冷启动。
-  5. **【孤儿僵尸 `.run` 注册文件定点清理与选举自杀预防】**：
-     - 每次发起热更若耗时异常（> 20s），必须巡检 `%LOCALAPPDATA%\kotlin\daemon\*.run`。若对应 PID 进程已死亡，必须立刻定点清除该孤儿 `.run` 文件，杜绝新守护进程误判选举而每次“编译完就自杀退出”，保障健康守护进程秒级增量编译！
+- **Compose 极速热重载与安全重启专职子代理委派标准 (Hot Reload Delegation Invariant)**: **【红线规则】**
+  全项目所有代码修改（包括日常 UI 排版、ViewModel、逻辑算法，以及必须通过重启才能测试的生命周期与配置变更），**主智能体绝对禁止在主会话中自行处理底层热更状态轮询、阶段 B 产物探针或盲目重启**！
+  **必须且仅能通过专属无状态沙箱子代理 `hot-reloader` 机械化承载**：
+  1. **日常秒级热更（RELOAD 动作，优先 HotSwap 原地刷新）**：
+     `subagent(agent: "hot-reloader", prompt: JSON.stringify({ action: "RELOAD", modifiedFiles: [...] }))`；
+  2. **强制重启测试（RESTART 动作，主智能体负责分析代码，命中 7 大白名单时下发）**：
+     - 主智能体分析代码改动，必须且仅能在以下 7 大场景下下发 RESTART 指令：① 增删类/数据类字段；② 修改函数签名或返回值；③ 修改 `enum class` 条目；④ 修改 `@Serializable` 数据类；⑤ 修改类继承或接口实现；⑥ 修改 ViewModel `init` 构造块/StateFlow 初始值或 `LaunchedEffect(Unit)` 启动自愈逻辑；⑦ 修改 JVM 堆内存或管理员提权配置；
+     - 严禁对普通 UI 尺寸、间距、颜色、文案或方法体内逻辑下发 RESTART；
+     - 调用方式：`subagent(agent: "hot-reloader", prompt: JSON.stringify({ action: "RESTART", modifiedFiles: [...] }))`；
+  3. **防御式闭环契约**：
+     - 子代理内部 100% 封闭承载：毫秒级 PSI 语法初筛 ➔ 并发防撞车感知 ➔ 阶段 B 产物落盘事实断言（严禁阶段 A 提前重启）➔ 状态重置 `reset_ui()` 或官方极速 `restart()`；
+     - 主智能体接收子代理返回的纯净结构化事实：
+       - 若 `success == true`：证明热更或安全重启已 100% 达成，直接推进实机物理审查；
+       - 若 `errorType == "TOOL_UNAVAILABLE"`：立即激活官方三网协同断连熔断门禁，调用 `question` 弹窗向用户汇报并移交重启决策权；
+       - 若 `errorType == "SYNTAX_ERROR"`：根据返回的代码行号修复后重新委派。
 
 - **功能说明文档生命周期与先锁后更铁律 (Feature Documentation Lifecycle & Pre-Post Redline)**: **【红线规则】**
   全项目功能基线与架构规范统一以根目录 `功能说明文档/` 目录下的系列文档为权威单一事实源。
@@ -189,6 +178,23 @@
      - ViewModel、Manager、Service 等业务中枢类的单文件代码量**严禁无限制膨胀**（建议上限控制在 **500 ~ 800 行**）；
      - 一旦业务子域增加（如画布手势、选区变换、素材库管理、AI 对话协同），**必须强制采用 Delegate（委托模式）**（参考项目中已有的 `LayoutEditorDelegate.kt`、`AssetManagerDelegate.kt`），将独立子域抽取为独立的 Delegate 类并存放在独立的物理文件中，通过组合注入 ViewModel，彻底杜绝单文件数千行的超级巨石类（God Class）。
 - **禁止硬编码数字与尺寸 (Design Tokens & Spacing System)**: **【红线规则】** 严禁在 UI 代码中随意写死硬编码数字（如 `8.dp`, `16.dp`, `440.dp` 等物理常数）。所有的边距、间隙、内边距、组件宽高以及弹窗尺寸等，必须统一使用项目中公用的设计系统配置（Design Tokens，如 `LocalAppSpacing.current` / `AppSpacing.kt` 中声明的语义化属性）来进行赋值。弹窗宽度（如 `dialogConfirmWidth`, `dialogConfigWidth`）与通用组件尺寸必须统一收拢到 `AppSpacing.kt` 或对应的公共维度配置中管理，实现一处修改、全局自动响应。
+- **字体字阶与颜色统一强制规范 (Mandatory Unified Typography & Color Redline)**: **【最高红线规则】**
+  全项目（除底层原生绘图计算外）严格遵循“色彩与字阶单一权威源”的绝对铁律，严禁在业务组件中随手散落手写颜色与字号：
+  1. **【颜色 100% 统一收拢至 MaterialTheme.colorScheme（严禁散落硬编码任何 Color）】**：
+     - 全软件所有组件（涵盖 UI Studio、大厅、设置中心、MCP 监控、弹窗与侧边栏）**绝对禁止在业务代码中手写任何 `Color(0x...)`、`Color.Red`、`Color.Green`、`Color.Black` 等私有硬编码颜色**；
+     - **唯一合法取色源必须且仅能来自 `MaterialTheme.colorScheme.*`**；
+     - 若官方 Material 3 调色盘未涵盖特定的桌面工业流线语义，**必须且仅能通过 Kotlin 扩展属性（`ColorSchemeExt.kt`）直接为 `ColorScheme` 扩展属性**（如 `theme.selectedBorder`, `theme.selectedBackground`, `theme.cardBackground`, `theme.destructiveBorder`, `theme.pathBannerBackground`, `theme.success`, `theme.warning` 等）；全软件业务层 100% 统一面向单一 API 入口 `MaterialTheme.colorScheme.*` 取色，彻底杜绝各自为政的颜色硬编码！
+  2. **【字阶 100% 统一收拢至 MaterialTheme.typography（严禁散落手写任何 fontSize = X.sp）】**：
+     - 全软件所有 UI 视图组件**绝对禁止随手手写 `fontSize = 9.sp`、`10.sp`、`11.sp`、`11.5.sp`、`12.sp`、`13.sp` 等任意 `.sp` 硬编码字号**；
+     - **唯一合法字阶源头必须且仅能来自系统统一的 `MaterialTheme.typography.*`**（严格对齐紧凑模式 `CompactTypography` 与 `COMPACT_DENSITY_SCALE` 物理像素补偿体系）：
+       ① **默认正文、输入框内容、属性数值**：必须使用 `MaterialTheme.typography.bodyMedium`（**13.sp** / 行高 18.sp）；
+       ② **辅助副文本、说明提示语、只读路径**：必须使用 `MaterialTheme.typography.bodySmall`（**11.sp** / 行高 16.sp）；
+       ③ **标准操作按钮文案**：必须使用 `MaterialTheme.typography.labelLarge`（**12.sp**，由 `AppButton` 统一接管）；
+       ④ **属性检查器标签列 (InspectorPropRow)**：必须使用 `MaterialTheme.typography.labelMedium`（**11.sp**）；
+       ⑤ **微胶囊标签、微状态字**：必须使用 `MaterialTheme.typography.labelSmall`（**10.sp** / 行高 14.sp，消灭手写 9sp）；
+       ⑥ **检查器分段标题、卡片组标题**：必须使用 `MaterialTheme.typography.titleSmall`（**12.sp**，加粗）；
+       ⑦ **弹窗与顶栏主标题**：必须使用 `MaterialTheme.typography.titleMedium`（**14.sp**）/ `titleLarge`（**16.sp**）；
+  3. **【一票否决代码门禁】**：代码审查与 AI 自主修改中，凡发现任何未经 `colorScheme` / `typography` 绑定的散落 `Color(0x` 或散落 `fontSize = X.sp`，强制判定为阻断级不合格，一律拦截整改后方可放行。
 - **PC 端交互按钮 Tooltip 规范**: 所有 PC 桌面端的交互型按钮（包括但不限于 `Button`、`IconButton`、`TextButton`、`OutlinedButton` 以及各类可点击的操作图标/胶囊等所有可交互按钮）均必须使用项目内置的轻量单例修饰符 `Modifier.tip(...)`（来自 `AppTooltip.kt`）挂载悬浮提示信息，提示文案必须严格遵循下述 I18n 规范通过 `stringResource(...)` 注入，严禁硬编码文案。
 - **多层树状图元层级坐标系通用规范 (Hierarchical Coordinate System Specification)**: **【红线规则】**
   - **二元空间分离铁律 (Local vs Absolute)**：
@@ -320,7 +326,8 @@ rememberUpdatedState 进行安全收拢，拖拽结束/中断时必须通过 onD
     6. **轻量气泡通知**：`Toast.show(message, type)`（严禁自建浮层）；
     7. **交互按钮悬停提示**：`Modifier.tip(...)`（已内置视口边界碰撞自动向上翻转防遮挡）；
     8. **滚动条**：`VerticalScrollbarAdapter` + `HorizontalScrollbarAdapter`（严禁裸调 Compose 官方滚动条，严禁自绘滑块）；
-    9. **图标按钮**：`AppIconButton` + `AppIconButtonTier` + `AppIconButtonVariant`（位于 `com.uiforge.ui.component`，四阶尺寸严格成对守恒，内置 Tooltip 与防重加载态，业务层严禁裸写 `IconButton` 随意指定非标尺寸）。
+    9. **图标按钮**：`AppIconButton` + `AppIconButtonTier` + `AppIconButtonVariant`（位于 `com.uiforge.ui.component`，四阶尺寸严格成对守恒，内置 Tooltip 与防重加载态，业务层严禁裸写 `IconButton` 随意指定非标尺寸）；
+    10. **标准操作按钮**：`AppButton` + `AppButtonTier` + `AppButtonVariant`（位于 `com.uiforge.ui.component`，三阶高度 28/32/36dp 严格成对守恒，6dp/8dp 精致几何微圆角，六类视觉变体，告别 100dp 药丸胶囊，业务层严禁裸写官方 `Button` / `OutlinedButton`）。
   - **图标按钮与图标尺寸四阶守恒规范 (Icon & IconButton Unified Specification)**：**【红线规则】**
     全项目所有图标按钮必须统一使用 `AppIconButton`，严禁在业务端直接裸写 Compose 原生 `IconButton` 或散落手写随意尺寸：
     1. **四阶成对守恒铁律 (Four-Tier Paired Invariant)**：
@@ -331,6 +338,21 @@ rememberUpdatedState 进行安全收拢，拖拽结束/中断时必须通过 onD
     2. **尺寸接管与外部禁用覆盖**：按钮外框尺寸与内部图标尺寸 100% 由 `tier` 自动接管，业务层外部严禁显式添加 `.size()`、`.width()`、`.height()` 修饰符，彻底消除手写错误；
     3. **Tooltip 强制一等公民**：通过 `tooltip` 入参直接注入提示文案，底层自动挂载 `Modifier.tip(...)`，彻底根除漏加提示的体验缺陷；
     4. **内置四类视觉变体与加载态**：支持 `AppIconButtonVariant`（`GHOST` 幽灵、`FILLED_TONAL` 微底板、`OUTLINED` 描边、`FILLED` 实体强调），并原生支持 `isLoading` 平滑指示器与防重点击保护。
+  - **标准操作按钮三阶守恒与工业圆角规范 (AppButton Unified Specification)**：**【红线规则】**
+    全项目所有带文字、图标或特定层级交互的操作按钮必须统一使用 `AppButton`，严禁在业务端直接裸写 Compose 原生 `Button` / `OutlinedButton`：
+    1. **三阶成对守恒铁律 (Three-Tier Paired Invariant)**：
+       - `AppButtonTier.COMPACT`：容器高度 `28.dp`，横向内边距 `10.dp`，字号 `11.sp`，图标 `14.dp`，圆角 `6.dp`（适用于表格行内微操作、嵌入式工具条）；
+       - `AppButtonTier.STANDARD`：容器高度 `32.dp`，横向内边距 `14.dp`，字号 `12.sp`，图标 `16.dp`，圆角 `8.dp`（默认标准尺寸，适用于弹窗操作栏、核心功能按钮）；
+       - `AppButtonTier.LARGE`：容器高度 `36.dp`，横向内边距 `18.dp`，字号 `13.sp`，图标 `18.dp`，圆角 `8.dp`（适用于大厅引导与欢迎核心主操作）；
+    2. **告别 100dp 胶囊药丸与全局兜底**：严格统一为 6dp/8dp 精致几何微圆角，彻底根绝 Material 3 默认的椭圆胶囊；在 `AppTheme.kt` 中将 `AppShapes.extraLarge` 统一收敛为 `8.dp`，确保即使个别第三方调用原生 Button 也绝不泄漏椭圆药丸；
+    3. **内置六类视觉变体与加载态**：支持 `PRIMARY`（实心强调色）、`TONAL`（深色微底板+描边）、`OUTLINED`（中性线框）、`GHOST`（常态透明幽灵）、`DESTRUCTIVE_OUTLINED`（红色警示线框）、`DESTRUCTIVE`（红色实心警告），并内置 `isLoading` 旋转指示器与防重点击保护。
+  - **Unity 3D / Figma 桌面工业流线设计系统规范 (Desktop Industrial Streamlined Design System Specification)**：**【最高红线规则】**
+    全项目（涵盖 UI Studio、属性面板、弹窗覆层、工具栏与卡片）统一以 **Unity 3D / Figma 专业桌面生产力工具**的「工业流线紧凑风格」为唯一最高设计准绳，彻底平替 Material Design 官方默认的移动端粗糙风格：
+    1. **【零彩色大底板与纯粹中性冷炭灰】**：全软件坚决废除 Android 移动端 Material Design 的大卡片嵌套（Card Soup）与彩色大底板（如浮白冷蓝、高亮粉紫、大面积金黄等）；面板、容器与卡片统一采用深炭黑/深炭灰基底（`0xFF16181D` / `0xFF20232A` / `0xFF22252C`），仅使用细腻的 0.8dp~1dp 中性冷灰高光描边（`0xFF4A5060` 或冷白 65% 透明度）与微弱底板提亮呈现聚焦与选中态，保持纯粹沉浸的工业质感；
+    2. **【两列绝对共线双栅格 (Unity Inspector 范式)】**：所有表单行统一复用 `InspectorPropRow`，左侧固定宽度（68dp）次级弱化灰字（11sp）单行标签，右侧所有输入框、紧凑下拉胶囊、成对双数值框从同一垂直基准线起始，严格执行 50%/50% 轴对称栅格，杜绝任何锯齿阶梯；
+    3. **【28dp~32dp 紧凑高度与 6dp/8dp 几何微圆角】**：控件高度严格收敛在 28dp~32dp 黄金视觉区间，圆角统一为 6dp（输入框/卡片内部微胶囊）与 8dp（标准按钮/外层卡片），坚决消灭 Material 3 默认的 100dp 椭圆大药丸胶囊与 56dp 粗暴刻痕切口（Floating Label）；
+    4. **【模式/单选卡片对齐 Unity/Figma 检查器面板】**：如导出格式卡片，必须采用深炭灰平整底板，选中态采用 1dp 中性冷灰高光描边 + 同心中性单选微圆点指示，微胶囊标签采用深灰微底板 + 中性灰字，绝不使用浓艳大色块；
+    5. **【破坏性操作中性内敛交互铁律】**：清除配置、重置等危险操作按钮，常态边框必须与普通线框按钮 100% 对齐（中性深炭灰细线框），文字使用低调内敛暗红（`0xFFEF5350`），绝不常态顶着一圈刺眼亮粉红大框抢占主操作焦点。
   - **平台默认宽度逃逸铁律**：所有自定义 `Dialog` 必须显式声明 `properties = DialogProperties(usePlatformDefaultWidth = false)`，防止 Compose 平台默认窄宽度（约 280~320dp）拦截并破坏 Design Tokens 宽度。
 - **UI Studio 与传统 Slots 模板双轨架构规范 (Dual-Track Project Architecture Specification)**: **【业务铁律】**
   - **自然属性二元解耦判定（referenceImages 零冗余铁律）**：

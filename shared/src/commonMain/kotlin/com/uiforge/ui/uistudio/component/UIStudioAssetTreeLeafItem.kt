@@ -60,6 +60,8 @@ import com.uiforge.extend.rememberClipboardAction
 import com.uiforge.utils.toShortHash
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.ui.uistudio.UIStudioViewModel
 import com.uiforge.ui.uistudio.model.UIAssetItem
 import com.uiforge.utils.readLocalFileBytes
@@ -129,8 +131,8 @@ fun UIStudioAssetTreeLeafItem(
 
         Surface(
             shape = RoundedCornerShape(6.dp),
-            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-            border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+            color = if (isSelected) MaterialTheme.colorScheme.selectedBackground else MaterialTheme.colorScheme.surface,
+            border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder) else null,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = indentPadding, end = 4.dp, top = 1.dp, bottom = 1.dp)
@@ -288,7 +290,7 @@ fun UIStudioAssetTreeLeafItem(
                             text = "已选择 ${state.selectedAssetHashes.size} 项素材",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1
                         )
                     },
@@ -296,7 +298,7 @@ fun UIStudioAssetTreeLeafItem(
                         Icon(
                             imageVector = Icons.Default.Collections,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(16.dp)
                         )
                     },
@@ -488,8 +490,8 @@ fun UIStudioAssetTreeLeafItem(
                     // 根目录选项
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (item.folderId == null) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = if (item.folderId == null) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+                        color = if (item.folderId == null) MaterialTheme.colorScheme.selectedBackground else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = if (item.folderId == null) BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder) else null,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
@@ -501,7 +503,7 @@ fun UIStudioAssetTreeLeafItem(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
-                            Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "根目录 (无文件夹)",
@@ -513,7 +515,7 @@ fun UIStudioAssetTreeLeafItem(
                                 Text(
                                     text = "当前位置",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -524,8 +526,8 @@ fun UIStudioAssetTreeLeafItem(
                         val isCurrent = item.folderId == folder.id
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            border = if (isCurrent) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+                            color = if (isCurrent) MaterialTheme.colorScheme.selectedBackground else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            border = if (isCurrent) BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder) else null,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
@@ -537,7 +539,7 @@ fun UIStudioAssetTreeLeafItem(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
                             ) {
-                                Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = folder.name,
@@ -549,7 +551,7 @@ fun UIStudioAssetTreeLeafItem(
                                     Text(
                                         text = "当前位置",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }
@@ -604,7 +606,7 @@ fun UIStudioAssetTreeLeafItem(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
-                            Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "根目录 (无文件夹)",
@@ -631,7 +633,7 @@ fun UIStudioAssetTreeLeafItem(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
                             ) {
-                                Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = folder.name,

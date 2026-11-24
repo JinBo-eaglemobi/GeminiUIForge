@@ -28,6 +28,8 @@ import com.uiforge.ui.component.markdown.AppMarkdownCodeBlock
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.badgeBackground
+import com.uiforge.ui.theme.badgeContent
 import com.uiforge.utils.unwrapJsonStringsForDisplay
 
 private val prettyJsonParser = Json {
@@ -98,7 +100,7 @@ fun TrafficRecordCard(
     }
 
     val isReq = record.direction == TrafficDirection.REQ
-    val dirColor = if (isReq) Color(0xFF2196F3) else Color(0xFF4CAF50)
+    val dirColor = if (isReq) MaterialTheme.colorScheme.onSurface else Color(0xFF4CAF50)
     val dirText = if (isReq) "请求" else "响应"
 
     // 报文体近似大小徽章（基于字符长度，零额外解析成本）
@@ -263,7 +265,7 @@ fun TrafficRecordCard(
                             text = record.model,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -308,7 +310,7 @@ fun TrafficRecordCard(
                             Icons.Default.Link,
                             contentDescription = "请求地址",
                             modifier = Modifier.size(15.dp),
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.width(6.dp))
                         SelectionContainer(modifier = Modifier.weight(1f)) {
@@ -346,13 +348,13 @@ fun TrafficRecordCard(
                 ) {
                     Surface(
                         shape = AppShapes.small,
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.badgeBackground
                     ) {
                         Text(
                             text = record.stageTag,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.badgeContent,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                         )
                     }

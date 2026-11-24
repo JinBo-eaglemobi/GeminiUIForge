@@ -8,6 +8,6 @@
     "copy": "node copyFiles.js"
   },
   "devDependencies": {
-    "game-lib": "npm:@boge-mvp/game-lib@^2.5.6"
+    "game-lib": "npm:@boge-mvp/game-lib@^2.6.0"
   }
 }

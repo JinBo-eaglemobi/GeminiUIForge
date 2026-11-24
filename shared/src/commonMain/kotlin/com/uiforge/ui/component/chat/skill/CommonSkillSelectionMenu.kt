@@ -21,6 +21,8 @@ import androidx.compose.material3.IconButton
 import com.uiforge.ui.component.AppMenu
 import com.uiforge.ui.component.AppMenuTier
 import com.uiforge.ui.component.tip
+import com.uiforge.ui.theme.badgeBackground
+import com.uiforge.ui.theme.badgeContent
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -93,14 +95,12 @@ fun CommonSkillSelectionMenu(
                         Spacer(Modifier.width(6.dp))
                         Surface(
                             shape = RoundedCornerShape(4.dp),
-                            color = if (activeCount > 0) colorScheme.primaryContainer.copy(alpha = 0.7f)
-                                    else colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                            color = colorScheme.badgeBackground
                         ) {
                             Text(
                                 text = "$activeCount/${skills.size} 已加载",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (activeCount > 0) colorScheme.primary
-                                        else colorScheme.onSurfaceVariant,
+                                color = colorScheme.badgeContent,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }

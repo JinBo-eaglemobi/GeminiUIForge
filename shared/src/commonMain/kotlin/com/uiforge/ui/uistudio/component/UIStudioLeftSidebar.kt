@@ -123,7 +123,7 @@ fun UIStudioLeftSidebar(
                                 Icon(
                                     imageVector = Icons.Default.Collections,
                                     contentDescription = null,
-                                    tint = if (isAssets) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                    tint = if (isAssets) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                                     modifier = Modifier.size(spacing.inspectorInlineIconSize)
                                 )
                                 Spacer(modifier = Modifier.width(spacing.inspectorControlGap))
@@ -157,7 +157,7 @@ fun UIStudioLeftSidebar(
                                 Icon(
                                     imageVector = Icons.Default.Layers,
                                     contentDescription = null,
-                                    tint = if (isHierarchy) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                    tint = if (isHierarchy) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                                     modifier = Modifier.size(spacing.inspectorInlineIconSize)
                                 )
                                 Spacer(modifier = Modifier.width(spacing.inspectorControlGap))

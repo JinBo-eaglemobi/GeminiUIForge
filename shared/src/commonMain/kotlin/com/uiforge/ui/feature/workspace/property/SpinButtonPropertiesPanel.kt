@@ -119,7 +119,7 @@ fun SpinButtonPropertiesPanel(
         }
     }
 
-    Text("旋转按钮属性配置", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+    Text("旋转按钮属性配置", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
 
     // 提示信息板
     Surface(

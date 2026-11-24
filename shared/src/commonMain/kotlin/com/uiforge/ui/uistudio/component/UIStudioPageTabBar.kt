@@ -91,7 +91,7 @@ fun UIStudioPageTabBar(
                         Color.Transparent
                     }
                     val contentColor = if (isActive) {
-                        MaterialTheme.colorScheme.primary
+                        MaterialTheme.colorScheme.onSurface
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     }

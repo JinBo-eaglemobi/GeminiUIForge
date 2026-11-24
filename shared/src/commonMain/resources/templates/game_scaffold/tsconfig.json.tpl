@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES6",
-    "module": "ESNext",
+    "module": "ES6",
     "moduleResolution": "node",
     "declaration": false,
     "sourceMap": false,
@@ -10,8 +10,11 @@
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "skipLibCheck": true,
-    "rootDir": "./game/src",
     "ignoreDeprecations": "6.0"
   },
-  "include": ["game/src/**/*"]
+  "include": [
+     "game/**/*.ts",
+     "game/libs/*.d.ts",
+     "node_modules/**/*.d.ts"
+   ]
 }

@@ -66,7 +66,7 @@ fun UIStudioRightSidebarHeader(
                             imageVector = Icons.Default.Tune,
                             contentDescription = null,
                             modifier = Modifier.size(spacing.inspectorInlineIconSize),
-                            tint = colorScheme.primary
+                            tint = colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.width(spacing.inspectorControlGap))
                         Text(
@@ -89,11 +89,11 @@ fun UIStudioRightSidebarHeader(
                         // 属性检查器 Tab
                         val isPropActive = selectedTab == UIStudioRightTab.PROPERTY
                         val propBg by animateColorAsState(
-                            if (isPropActive) colorScheme.primaryContainer else Color.Transparent,
+                            if (isPropActive) colorScheme.surface else Color.Transparent,
                             animationSpec = tween(180)
                         )
                         val propContentColor by animateColorAsState(
-                            if (isPropActive) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
+                            if (isPropActive) colorScheme.onSurface else colorScheme.onSurfaceVariant,
                             animationSpec = tween(180)
                         )
 

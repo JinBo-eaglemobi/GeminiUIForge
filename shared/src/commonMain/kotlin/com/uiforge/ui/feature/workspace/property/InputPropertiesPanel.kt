@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import com.uiforge.model.ui.BlockProperties
 import com.uiforge.model.ui.UIBlock
 import com.uiforge.ui.component.ColorPickerField
@@ -26,7 +27,7 @@ fun InputPropertiesPanel(
     onPropertiesChanged: (BlockProperties) -> Unit
 ) {
     val props = selectedBlock.properties as? BlockProperties.InputProperties ?: BlockProperties.InputProperties()
-    Text("输入框配置", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+    Text("输入框配置", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
     Spacer(Modifier.height(LocalAppSpacing.current.small))
     SelectAllOutlinedTextField(
         value = props.hintText,

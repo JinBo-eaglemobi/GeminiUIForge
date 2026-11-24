@@ -1,5 +1,6 @@
 package com.uiforge.ui.uistudio.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -40,6 +41,7 @@ import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.model.ui.UIStudioPage
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.ui.uistudio.model.UIStudioRightTab
 import com.uiforge.ui.uistudio.dialog.NestingRepairConfirmDialog
 import com.uiforge.ui.uistudio.utils.StudioDataDiagnostics
@@ -299,7 +301,7 @@ fun UIStudioCanvasArea(
                             Icon(
                                 imageVector = Icons.Default.Layers,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                 modifier = Modifier.size(48.dp)
                             )
                             Text(
@@ -525,21 +527,23 @@ fun UIStudioCanvasArea(
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = "AI Chat",
-                            tint = MaterialTheme.colorScheme.onPrimary
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     },
                     text = {
                         Text(
                             text = "AI Chat 智能排版",
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    elevation = FloatingActionButtonDefaults.elevation(8.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.tip("使用 AI 自然语言对话快速排版当前视图")
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    elevation = FloatingActionButtonDefaults.elevation(6.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                        .tip("使用 AI 自然语言对话快速排版当前视图")
                 )
             }
         }
@@ -549,13 +553,13 @@ fun UIStudioCanvasArea(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xFF6366F1).copy(alpha = 0.08f)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)),
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
                     shape = RoundedCornerShape(12.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFF818CF8)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder),
                     shadowElevation = 8.dp
                 ) {
                     Row(
@@ -566,7 +570,7 @@ fun UIStudioCanvasArea(
                         Icon(
                             imageVector = Icons.Default.CropFree,
                             contentDescription = null,
-                            tint = Color(0xFF818CF8),
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(

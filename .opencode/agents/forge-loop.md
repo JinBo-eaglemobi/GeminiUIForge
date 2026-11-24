@@ -108,28 +108,39 @@ mode: all
    - 施工第一刻，必须将 `scratch/<task-name>.md` 顶部的 `status` 物理更新为 `AGREE_AND_EXECUTE`；
 2. **代码精准修改 (Edit/Write)**：
    - 遵循“一文件一 Composable”与设计系统 Tokens（`LocalAppSpacing`）规范，杜绝硬编码尺寸与多组件堆砌；
-3. **【核心生效通道】静态初筛与官方全生命周期热重载单通道规范 (Static Check & Single-Channel Hot Reload Lifecycle)**：
-   - **第一步：毫秒级静态语法初筛与单通道编译分流**：
-     - 代码编辑完成后，**强制首先调用 `idea_get_file_problems` 进行毫秒级 PSI 静态语法速查**；
-     - **当 `compose-hot-reload` 在线连接时（`connected == true`）**：确认 `idea_get_file_problems` 为 0 错误后，**直接进入第二步调用 `tools["compose-hot-reload"].reload()`**（由 Hot Reload 内置 Recompiler 独占执行增量编译与字节码热替换），**此时绝对禁止在 `reload()` 前后或 `reloadState == "reloading"` 期间调用 `idea_build_project`**，彻底根除双构建器争抢 `build/` 锁与并发拉起多个 Gradle Daemon！
-     - **仅当 `compose-hot-reload` 离线未连接时**：才调用 `idea_build_project(filesToRebuild = listOf(...))` 对修改文件执行局部增量编译初筛；
-     - **【红线铁律】绝对禁止执行全量 Gradle 任务（如 `compileDesktop`）！全量构建严禁出现在日常迭代流程中**；
-   - **第二步：官方全生命周期三级生效标准（彻底杜绝强杀进程与无效冷启）**：
-     - **第一级（状态级零杀重置，首选通道）**：
-       当仅需丢弃当前界面状态、重新触发 `LaunchedEffect` 或重置 Compose 树时，**强制且仅能调用 `tools["compose-hot-reload"].reset_ui()`**。该工具在毫秒级内丢弃全部 `remember` 运行时状态并从根重构 UI，保持系统窗口与 JVM 进程常驻保活，耗时 < 50ms；
-     - **第二级（字节码热替换与状态闭环验证通道，日常代码开发）**：
-       日常 UI 组件、排版、ViewModel 与业务逻辑修改后，必须遵循完整的双向闭环流水线：
-       1. 发起热更：调用 `tools["compose-hot-reload"].reload({ timeout_seconds: 30 })`；
-       2. 状态闭环等待：若结果返回 `status == "reloading"`，必须轮询调用 `tools["compose-hot-reload"].status()`，直至 `reloadState` 从 `"reloading"` 稳定变为 `"ok"`（热更成功生效）或 `"failed"`（热更编译报错），**等待期间严禁并发调用 `idea_build_project`**；
-       3. 错误归因与僵尸 Daemon 巡检：若为 `"failed"`，必须调用 `status({ max_error_detail_lines: 50 })` 读取 `lastErrorDetails` 进行语法诊断；若发现热更耗时异常（> 20s），巡检 `%TEMP%\kotlin-daemon*.log` 是否存在卡死在 `actual: LastSession` 引发 `Assuming other daemons have higher prio` 选举自杀的陈旧僵尸 `KotlinCompileDaemon` 及 `%LOCALAPPDATA%\kotlin\daemon\*.run` 文件并执行定点清理；
-     - **第三级（官方原生极速重启通道，不可热更结构变更时唯一通道）**：
-       仅当修改了核心数据契约、依赖配置导致 Hot Reload 底层明确报错且无法热替换时，方允许触发进程重启。**此时必须且仅能调用官方原生重启工具**：
-       ```typescript
-       tools["compose-hot-reload"].restart({ timeout_seconds: 60 })
-       ```
-       由 Hot Reload Runner 守护进程以既有类路径和参数极速拉起新进程并自动重连，耗时仅 3~5 秒。**【绝对铁律】严禁使用 PowerShell `Stop-Process` 强杀应用进程，严禁将内部原生重启降级为外部冷启动**；
-     - **第四级（仅限不可恢复物理熔断与用户弹窗授权通道）**：
-       若 `compose-hot-reload` 离线且 3 次原生重连均失败、或进程彻底崩溃退出，**绝对严禁擅自 kill 或私自启动**，必须立刻调用 `question` 单选卡片向用户详细汇报现状，由用户授权后方可执行后续处置！
+3. **【核心生效通道】委派 hot-reloader 专职子智能体承载 (Subagent Delegation Invariant)**：
+   - **主智能体绝对禁令**：主智能体自身**绝对禁止**在主会话中直接处理底层热更状态轮询、阶段 B 产物探针或盲目重启，必须且仅能通过专属子代理 `hot-reloader` 机械化承载：
+     ```typescript
+     // 分流委派调用契约：
+     // 场景 A：日常 UI 排版与函数实现修改 (优先 HotSwap 秒级原地刷新)
+     const reloadResult = await subagent({
+       agent: "hot-reloader",
+       description: "执行日常增量热替换",
+       prompt: JSON.stringify({
+         action: "RELOAD",
+         modifiedFiles: ["<相对工程根目录文件路径>"]
+       })
+     });
+
+     // 场景 B：必须重启才能测试的场景 (主智能体严格根据 7 大白名单判定后下发 RESTART 指令)
+     // 7大白名单：1.增删类/数据类字段; 2.修改函数签名/返回值; 3.修改enum条目; 4.修改@Serializable数据类;
+     // 5.修改类继承或接口; 6.修改ViewModel init/StateFlow初始值或LaunchedEffect(Unit)启动自愈逻辑; 7.修改JVM堆内存或管理员提权配置
+     const restartResult = await subagent({
+       agent: "hot-reloader",
+       description: "执行安全极速重启测试",
+       prompt: JSON.stringify({
+         action: "RESTART",
+         modifiedFiles: ["<相对工程根目录文件路径>"]
+       })
+     });
+     ```
+   - **强制 Restart 判定铁律**：
+     - 若改动仅为 UI 尺寸、间距、颜色、Modifier、文字、普通内部算法或事件回调，**绝对禁止发起 FORCE_RESTART，必须且仅能走 AUTO 模式**！
+     - 仅当明确命中上述 7 大硬性白名单场景之一时，方允许发起 `FORCE_RESTART`，由子代理在确认阶段 B 产物落盘后极速拉起！
+   - **强类型结果解析与防御降级**：
+     - 若子代理返回 `{ "success": true }`：证明热替换或安全重启已 100% 达成，主智能体直接推进至步骤 4 实机物理审查；
+     - 若子代理返回 `{ "success": false, "errorType": "TOOL_UNAVAILABLE" }`：主智能体立即激活官方三网协同断连熔断门禁，调用 `question` 弹窗向用户汇报并移交重启决策权；
+     - 若子代理返回 `{ "success": false, "errorType": "SYNTAX_ERROR" }`：主智能体根据返回的具体文件与行号，直接定位修复语法代码并重新委派；
 4. **【核心覆盖】实机物理窗口审查与二元截图铁律 (Dual-Mode Visual Inspection & Echo)**：
    - **微观组件与宏观工作台二元分流**：
      - **微观组件对齐特写**：单个图元、按键、切片微观精度校准时，截取该模块局部矩形区域（外扩 32~48px 呼吸边距），呈现 1:1 对齐细节；
@@ -148,10 +159,8 @@ mode: all
    - 定位具体承载业务逻辑的文件与组件（落实到底层具体实现体内，严禁就地乱堆代码）；
    - 直接编写并实现新功能逻辑本身，保持高内聚、低耦合与代码可维护性；
 2. **纯粹热重载极速生效流程**：
-   - 执行 `idea_get_file_problems` 毫秒级静态语法初筛（确认 0 错误）；
-   - 当 `compose-hot-reload` 在线时直接调用 `compose-hot-reload.reload()` 单通道秒级热替换（严禁与 `idea_build_project` 并发双编）；仅当离线时使用 `idea_build_project(filesToRebuild = [...])`；
-   - 若遇到无法热替换的底层变更，调用官方原生 `tools["compose-hot-reload"].restart()` 极速重启；
-   - 严禁执行任何全量 Gradle 构建任务，严禁擅自使用 Shell 强杀冷启；
+   - 代码编写完成后，强制统一委派专职子代理 `hot-reloader` 执行安全热替换或必要重启；
+   - 严禁主智能体自行处理底层编译器竞争，严禁执行任何全量 Gradle 构建任务，严禁擅自使用 Shell 强杀冷启；
 3. **继续推进实机闭环测试 (Continuous Closed-Loop Testing)**：
    - 在热替换或原生重启就绪后，调用 `ui-forge_get_semantic_tree` 动态校验节点状态；
    - 调用 `ui-forge_screenshot_window` 现场捕获真实桌面窗口物理截图；

@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.uiforge.model.ui.BlockProperties
@@ -31,7 +32,7 @@ fun ButtonPropertiesPanel(
     onPropertiesChanged: (BlockProperties) -> Unit
 ) {
     val props = selectedBlock.properties as? BlockProperties.ButtonProperties ?: BlockProperties.ButtonProperties()
-    Text("按钮属性配置", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+    Text("按钮属性配置", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
     Spacer(Modifier.height(LocalAppSpacing.current.small))
     SelectAllOutlinedTextField(
         value = props.text,

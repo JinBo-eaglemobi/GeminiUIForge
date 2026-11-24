@@ -38,6 +38,7 @@ import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.success
 import com.uiforge.utils.EnvCliPromptCoordinator
 import org.jetbrains.compose.resources.stringResource
 
@@ -63,7 +64,7 @@ fun EnvironmentItemLogPanel(
     Surface(
         modifier = modifier.fillMaxWidth().padding(vertical = spacing.extraSmall),
         shape = AppShapes.medium,
-        color = Color(0xFF16181D),
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(spacing.small)) {
@@ -99,7 +100,7 @@ fun EnvironmentItemLogPanel(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
                                 modifier = Modifier.size(14.dp),
-                                tint = Color(0xFF4CAF50)
+                                tint = MaterialTheme.colorScheme.success
                             )
                             Spacer(Modifier.width(spacing.small))
                             Text(
@@ -108,7 +109,7 @@ fun EnvironmentItemLogPanel(
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF4CAF50)
+                                color = MaterialTheme.colorScheme.success
                             )
                         }
                         item.isSuccess == false -> {

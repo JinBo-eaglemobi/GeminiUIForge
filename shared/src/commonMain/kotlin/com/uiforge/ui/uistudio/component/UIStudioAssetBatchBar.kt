@@ -82,7 +82,7 @@ fun UIStudioAssetBatchBar(
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(spacing.inspectorInlineIconSize)
                     )
                     Text(

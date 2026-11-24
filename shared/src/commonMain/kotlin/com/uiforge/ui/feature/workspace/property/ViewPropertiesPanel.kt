@@ -37,7 +37,7 @@ fun ViewPropertiesPanel(
     val props = selectedBlock.properties as? BlockProperties.ViewProperties ?: BlockProperties.ViewProperties()
     val spacing = LocalAppSpacing.current
 
-    Text("视图配置", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+    Text("视图配置", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
     Spacer(Modifier.height(spacing.small))
     ColorPickerField(
         label = "背景色 (Hex)",

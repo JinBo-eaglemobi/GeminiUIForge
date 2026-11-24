@@ -1,10 +1,15 @@
 package com.uiforge.ui.dialog.system
 
+import com.uiforge.ui.component.AppIconButton
+import com.uiforge.ui.component.AppIconButtonTier
+import com.uiforge.ui.component.AppIconButtonVariant
 import com.uiforge.ui.dialog.system.settings.*
 
 import androidx.compose.foundation.*
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.ui.component.tip
 import androidx.compose.foundation.gestures.*
 import com.uiforge.ui.common.VerticalScrollbarAdapter
@@ -97,7 +102,7 @@ fun AppSettingsDialog(
                 tonalElevation = 8.dp
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // Header 顶栏
+                    // Header 顶栏 (工业流线徽章与拖拽手柄)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -109,41 +114,43 @@ fun AppSettingsDialog(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Surface(
                                 shape = AppShapes.small,
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                modifier = Modifier.size(32.dp)
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                                modifier = Modifier.size(30.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Default.Settings,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(18.dp)
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
                             }
                             Spacer(Modifier.width(spacing.medium))
                             Text(
                                 text = stringResource(Res.string.settings_app_title),
-                                style = MaterialTheme.typography.titleLarge,
+                                style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                         }
 
-                        IconButton(
+                        AppIconButton(
+                            imageVector = Icons.Default.Close,
                             onClick = onDismiss,
-                            modifier = Modifier.size(32.dp).tip("关闭设置")
-                        ) {
-                            Icon(Icons.Default.Close, contentDescription = "Close", modifier = Modifier.size(20.dp))
-                        }
+                            tier = AppIconButtonTier.STANDARD,
+                            variant = AppIconButtonVariant.GHOST,
+                            tooltip = "关闭设置"
+                        )
                     }
 
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f), thickness = 0.5.dp)
 
                     Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        // 1. 左侧导航栏：采用现代化标准固定宽度 220dp，紧凑精致，彻底告别空白浪费
+                        // 1. 左侧导航栏：工业流线紧凑侧边栏 (200dp 宽度)
                         Surface(
-                            modifier = Modifier.width(220.dp).fillMaxHeight(),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                            modifier = Modifier.width(200.dp).fillMaxHeight(),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.20f)
                         ) {
                             val leftScrollState = rememberScrollState()
                             Box(modifier = Modifier.fillMaxSize()) {
@@ -151,37 +158,44 @@ fun AppSettingsDialog(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .verticalScroll(leftScrollState)
-                                        .padding(horizontal = spacing.small, vertical = spacing.medium),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        .padding(horizontal = spacing.extraSmall, vertical = spacing.small),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     SettingCategory.entries.filter { isPc || it != SettingCategory.SHORTCUTS }.forEach { category ->
                                         val isSelected = selectedCategory == category
                                         Surface(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(42.dp)
-                                                .clip(RoundedCornerShape(8.dp))
+                                                .height(36.dp)
+                                                .clip(RoundedCornerShape(6.dp))
                                                 .clickable { selectedCategory = category },
-                                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+                                            color = if (isSelected) MaterialTheme.colorScheme.selectedBackground else Color.Transparent
                                         ) {
                                             Row(
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .padding(horizontal = 12.dp),
+                                                modifier = Modifier.fillMaxSize(),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
+                                                // 左侧 3dp 垂直高光指示胶囊
+                                                Box(
+                                                    modifier = Modifier
+                                                        .width(3.dp)
+                                                        .height(16.dp)
+                                                        .clip(RoundedCornerShape(1.5.dp))
+                                                        .background(if (isSelected) MaterialTheme.colorScheme.selectedBorder else Color.Transparent)
+                                                )
+                                                Spacer(Modifier.width(9.dp))
                                                 Icon(
                                                     imageVector = category.icon,
                                                     contentDescription = null,
-                                                    modifier = Modifier.size(18.dp),
-                                                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                    modifier = Modifier.size(16.dp),
+                                                    tint = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
                                                 )
                                                 Spacer(Modifier.width(10.dp))
                                                 Text(
                                                     text = stringResource(category.labelRes),
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                                    color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
                                         }
@@ -197,8 +211,8 @@ fun AppSettingsDialog(
                         // 垂直精致分割线
                         VerticalDivider(
                             modifier = Modifier.fillMaxHeight(),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            thickness = 1.dp
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+                            thickness = 0.5.dp
                         )
 
                         // 2. 右侧主工作区：铺满剩余全部空间 (weight 1f)，空间充裕舒展

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -31,8 +32,12 @@ import androidx.compose.ui.unit.dp
 import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.extend.contextMenuClickable
 import com.uiforge.model.ui.UIStudioPage
+import com.uiforge.ui.component.AppIconButton
+import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.ui.uistudio.UIStudioViewModel
 
 /**
@@ -71,11 +76,11 @@ fun UIStudioViewRowItem(
         Surface(
             shape = RoundedCornerShape(8.dp),
             color = when {
-                isBeingDragged -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                isSelected -> MaterialTheme.colorScheme.primaryContainer
+                isBeingDragged -> MaterialTheme.colorScheme.selectedBackground.copy(alpha = 0.5f)
+                isSelected -> MaterialTheme.colorScheme.selectedBackground
                 else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
             },
-            border = if (isSelected || isBeingDragged) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+            border = if (isSelected || isBeingDragged) BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder) else null,
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
@@ -133,47 +138,54 @@ fun UIStudioViewRowItem(
                             text = page.id,
                             style = dynamicTitleStyle,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                            color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = "${page.width.toInt()} × ${page.height.toInt()} · ${page.blocks.size} 个图元",
                             style = dynamicSubtitleStyle,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (isSelected) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline
                         )
                     }
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    AppIconButton(
+                        imageVector = Icons.Default.Edit,
                         onClick = { viewModel.canvasEditor.startRenameView(page) },
-                        modifier = Modifier
-                            .size(24.dp)
-                            .tip("重命名视图 (F2)")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = "Rename View",
-                            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
+                        tier = AppIconButtonTier.MICRO,
+                        tooltip = "重命名视图 (F2)",
+                        tint = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    )
 
                     if (canDelete) {
-                        IconButton(
+                        var isDeleteHovered by remember { mutableStateOf(false) }
+                        AppIconButton(
+                            imageVector = Icons.Default.DeleteOutline,
                             onClick = { viewModel.pageManager.requestDeleteView(page) },
-                            modifier = Modifier
-                                .size(24.dp)
-                                .tip("删除该视图 (Delete)")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.DeleteOutline,
-                                contentDescription = "Delete View",
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                            tier = AppIconButtonTier.MICRO,
+                            tooltip = "删除该视图 (Delete)",
+                            tint = if (isDeleteHovered) {
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.9f)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                            },
+                            modifier = Modifier.pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        when (event.type) {
+                                            PointerEventType.Enter -> isDeleteHovered = true
+                                            PointerEventType.Exit -> isDeleteHovered = false
+                                        }
+                                    }
+                                }
+                            }
+                        )
                     }
                 }
             }

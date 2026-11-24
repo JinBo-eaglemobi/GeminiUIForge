@@ -163,12 +163,10 @@ fun SystemResourceCapsule(
                 )
                 Spacer(Modifier.width(6.dp))
 
-                // 内存读数 (程序 + 宿主)
+                // 内存读数 (程序 + 宿主，对齐 labelSmall 规范字阶)
                 Text(
                     text = "RAM: $heapUsedStr (宿主 $sysMemPercentInt%)",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
@@ -176,17 +174,14 @@ fun SystemResourceCapsule(
                 Text(
                     text = "|",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    fontSize = 11.sp
+                    color = MaterialTheme.colorScheme.outlineVariant
                 )
                 Spacer(Modifier.width(6.dp))
 
                 // CPU 读数 (程序 + 宿主)
                 Text(
                     text = "CPU: $procCpuOneDecimal% (宿主 $sysCpuInt%)",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

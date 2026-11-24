@@ -41,6 +41,8 @@ import com.uiforge.ui.component.AppIconButtonVariant
 import com.uiforge.ui.component.chat.CommonImageLightbox
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.badgeBackground
+import com.uiforge.ui.theme.badgeContent
 import com.uiforge.ui.uistudio.UIStudioViewModel
 import com.uiforge.ui.uistudio.model.UIAssetItem
 import com.uiforge.utils.findBlockById
@@ -102,7 +104,7 @@ fun UIStudioPreviewPanel(
                     Icon(
                         imageVector = Icons.Default.Visibility,
                         contentDescription = "实时预览",
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(spacing.iconCompactSize)
                     )
                     Spacer(modifier = Modifier.width(spacing.inspectorControlGap))
@@ -120,12 +122,12 @@ fun UIStudioPreviewPanel(
                         selectedAsset != null -> {
                             Surface(
                                 shape = RoundedCornerShape(spacing.inspectorFieldCornerRadius),
-                                color = MaterialTheme.colorScheme.primaryContainer
+                                color = MaterialTheme.colorScheme.badgeBackground
                             ) {
                                 Text(
                                     text = "素材切片",
                                     style = dynamicChipStyle,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    color = MaterialTheme.colorScheme.badgeContent,
                                     modifier = Modifier.padding(horizontal = spacing.small, vertical = 2.dp)
                                 )
                             }
@@ -235,7 +237,7 @@ private fun AssetPreviewView(asset: UIAssetItem) {
     ) {
         // 图片画面预览视口（支持点击全屏原寸放大）
         Surface(
-            color = Color(0xFF0F172A),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
             shape = RoundedCornerShape(8.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
             modifier = Modifier
@@ -274,7 +276,7 @@ private fun AssetPreviewView(asset: UIAssetItem) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
                         strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -332,7 +334,7 @@ private fun AssetPreviewView(asset: UIAssetItem) {
                     Icon(
                         imageVector = Icons.Default.Folder,
                         contentDescription = stringResource(Res.string.preview_relative_path),
-                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(spacing.iconMicroSize)
                     )
                     Spacer(modifier = Modifier.width(spacing.extraSmall))
@@ -489,9 +491,9 @@ private fun ContainerPreviewView(
     ) {
         // 父容器微缩排版画布
         Surface(
-            color = Color(0xFF1E293B),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             shape = RoundedCornerShape(8.dp),
-            border = BorderStroke(1.dp, Color(0xFF6366F1).copy(alpha = 0.5f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -510,8 +512,8 @@ private fun ContainerPreviewView(
                 Box(
                     modifier = Modifier
                         .size((containerW * scale).dp, (containerH * scale).dp)
-                        .background(Color(0xFF0F172A).copy(alpha = 0.6f))
-                        .border(1.dp, Color(0xFF818CF8).copy(alpha = 0.4f), RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(2.dp))
                 ) {
                     // 渲染容器内部递归展开的所有真实子图元（异步加载切片图片，级联继承透明度）
                     renderableChildren.forEach { child ->
@@ -613,7 +615,7 @@ private fun BlockPreviewView(
         modifier = Modifier.fillMaxSize()
     ) {
         Surface(
-            color = Color(0xFF0F172A),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
             shape = RoundedCornerShape(8.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
             modifier = Modifier
@@ -714,7 +716,7 @@ private fun BlockPreviewView(
                         Icon(
                             imageVector = Icons.Default.Folder,
                             contentDescription = stringResource(Res.string.preview_relative_path),
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(spacing.iconMicroSize)
                         )
                         Spacer(modifier = Modifier.width(spacing.extraSmall))
