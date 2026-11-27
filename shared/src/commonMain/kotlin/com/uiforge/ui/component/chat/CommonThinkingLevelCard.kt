@@ -15,6 +15,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.uiforge.model.chat.ThinkingLevel
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.badgeBackground
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * 通用大模型思考推理等级选项卡片组件
@@ -34,13 +37,13 @@ fun CommonThinkingLevelCard(
     val spacing = LocalAppSpacing.current
 
     val containerColor = if (isSelected) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+        MaterialTheme.colorScheme.selectedBackground
     } else {
         Color.Transparent
     }
 
     val borderColor = if (isSelected) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+        MaterialTheme.colorScheme.selectedBorder
     } else {
         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
     }
@@ -65,7 +68,7 @@ fun CommonThinkingLevelCard(
             Surface(
                 shape = MaterialTheme.shapes.extraSmall,
                 color = if (isSelected) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                    MaterialTheme.colorScheme.selectedBackground
                 } else {
                     MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                 },
@@ -77,7 +80,7 @@ fun CommonThinkingLevelCard(
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                         tint = if (isSelected) {
-                            MaterialTheme.colorScheme.primary
+                            MaterialTheme.colorScheme.onSurface
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         }
@@ -94,17 +97,13 @@ fun CommonThinkingLevelCard(
                         text = level.displayName,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        }
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.width(spacing.extraSmall))
                     Surface(
                         shape = MaterialTheme.shapes.extraSmall,
                         color = if (isSelected) {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                            MaterialTheme.colorScheme.badgeBackground
                         } else {
                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                         }
@@ -114,7 +113,7 @@ fun CommonThinkingLevelCard(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = if (isSelected) {
-                                MaterialTheme.colorScheme.primary
+                                MaterialTheme.colorScheme.onSurface
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
@@ -140,7 +139,7 @@ fun CommonThinkingLevelCard(
                     imageVector = Icons.Default.Check,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = MaterialTheme.colorScheme.onSurface
                 )
             }
         }

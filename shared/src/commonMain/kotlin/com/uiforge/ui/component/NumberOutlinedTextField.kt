@@ -133,7 +133,7 @@ fun NumberOutlinedTextField(
                     if (focusState.isFocused) {
                         isFocused = true
                         focusInitialValue = localText
-                    } else {
+                    } else if (isFocused) {
                         isFocused = false
                         val isValid = if (isFloat) localText.toFloatOrNull() != null else localText.toIntOrNull() != null
                         if (!isValid) {

@@ -1,6 +1,10 @@
 package com.uiforge.service.game
 
+import com.uiforge.model.export.UIExportConfig
 import com.uiforge.model.gameproject.ForgeGameProjectConfig
+import com.uiforge.model.ui.UIStudioPage
+import com.uiforge.model.ui.UIViewFolder
+import com.uiforge.ui.uistudio.model.UIAssetLibrary
 
 class AndroidGameScaffoldBridge : GameScaffoldBridge {
     override fun validateGamePath(pathStr: String?): String? = null
@@ -22,16 +26,19 @@ class AndroidGameScaffoldBridge : GameScaffoldBridge {
         projectName: String,
         canvasWidth: Int,
         canvasHeight: Int,
+        resBasePath: String,
+        subPageKeys: List<String>,
         onProgress: (step: Int, total: Int, message: String) -> Unit,
         onLog: (String) -> Unit
     ): Result<ForgeGameProjectConfig> = Result.failure(UnsupportedOperationException("Android 不支持直接构建游戏脚手架"))
     override fun getPreviewUrl(gameRootDirPath: String): String? = null
     override suspend fun exportCurrentPageToGame(
         gameRootDirPath: String,
-        page: com.uiforge.model.ui.UIStudioPage,
-        assetLibrary: com.uiforge.ui.uistudio.model.UIAssetLibrary?,
-        allPages: List<com.uiforge.model.ui.UIStudioPage>,
-        exportConfig: com.uiforge.model.export.UIExportConfig,
+        page: UIStudioPage,
+        assetLibrary: UIAssetLibrary?,
+        allPages: List<UIStudioPage>,
+        viewFolders: List<UIViewFolder>,
+        exportConfig: UIExportConfig,
         onLog: (String) -> Unit
     ): Result<Unit> = Result.failure(UnsupportedOperationException("Android 不支持直接构建游戏脚手架"))
 }

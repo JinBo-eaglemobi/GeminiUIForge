@@ -91,7 +91,7 @@ fun ReelPropertiesPanel(
             modifier = Modifier.size(28.dp).tip("随机洗牌：重新打乱并分配当前符号集中的元素到网格中"),
             enabled = !state.isGenerating
         ) {
-            Icon(Icons.Default.Refresh, "重新生成元素", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Default.Refresh, "重新生成元素", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
         }
     }
 

@@ -98,7 +98,7 @@ fun McpInteractionHost(
                         Text(
                             text = stringResource(Res.string.mcp_interaction_badge),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -174,7 +174,7 @@ fun McpInteractionHost(
                         Text(
                             text = stringResource(Res.string.mcp_interaction_badge),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(

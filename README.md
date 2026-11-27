@@ -46,7 +46,7 @@
 
 ### 4. 🔌 内置 MCP (Model Context Protocol) 扩展中枢
 - **本地服务一键拉起**：顶部常驻系统 Hub 状态指示，内置基于 Ktor 的轻量级本地 MCP Server；
-- **多客户端非侵入式配置向导**：提供面向 **OpenCode** (`opencode.jsonc`)、**Claude Code** (`.claude.json`)、**Gemini CLI**、**Cursor** 及 **Claude Desktop** 的图形化配置教程与一键复制命令，严格执行安全红线（仅操作 `ui-forge` 单一键，绝不破坏用户原有配置与注释）。
+- **多客户端非侵入式配置向导**：提供面向 **OpenCode** (`opencode.jsonc`)、**Claude Code** (`.claude.json`)、**Gemini CLI**、**Cursor**、**Claude Desktop** 及 **Antigravity** (`mcp_config.json`) 的图形化配置教程与一键复制命令，严格执行安全红线（仅操作 `ui-forge` 单一键，绝不破坏用户原有配置与注释）。
 
 ### 5. 📐 可视化游戏 UI 布局与九宫格烘焙
 - **层级隔离编辑模式 (Isolated Editing)**：双击图层组进入局部隔离编辑，屏蔽外部干扰，双击画布空白处即时退出；

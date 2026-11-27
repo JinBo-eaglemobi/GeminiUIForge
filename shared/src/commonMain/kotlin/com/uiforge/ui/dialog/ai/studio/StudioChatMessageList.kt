@@ -34,6 +34,7 @@ import com.uiforge.model.chat.VisualChatMessage
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.utils.isFileExists
 import org.jetbrains.compose.resources.stringResource
 
@@ -84,7 +85,7 @@ fun StudioChatMessageList(
                         Icons.Default.AutoAwesome,
                         contentDescription = null,
                         modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                     Spacer(Modifier.height(spacing.small))
                     Text(
@@ -206,7 +207,7 @@ private fun UserMessageBubble(
         // 用户头像
         Surface(
             modifier = Modifier.size(34.dp).clip(AppShapes.small),
-            color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.colorScheme.selectedBackground
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.Person, contentDescription = "User", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
@@ -243,7 +244,7 @@ private fun ModelMessageBubble(
             color = MaterialTheme.colorScheme.secondaryContainer
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.AutoAwesome, contentDescription = "AI", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.AutoAwesome, contentDescription = "AI", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
             }
         }
 
@@ -418,14 +419,14 @@ private fun ModelMessageBubble(
                                 text = if (imgUri.endsWith(".png", ignoreCase = true)) "PNG (Alpha 透明)" else "JPG 原图",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             if (metaInfo.isNotBlank()) {
                                 Text(
                                     text = " • $metaInfo",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
                                 )
                             }
                         }
@@ -462,7 +463,7 @@ private fun GeneratingSkeletonBubble(
             color = MaterialTheme.colorScheme.secondaryContainer
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.AutoAwesome, contentDescription = "AI", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.AutoAwesome, contentDescription = "AI", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
             }
         }
 
@@ -481,7 +482,7 @@ private fun GeneratingSkeletonBubble(
                         text = statusLog.ifBlank { "AI 正在分析设计意图并渲染..." },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 if (streamingText.isNotBlank()) {

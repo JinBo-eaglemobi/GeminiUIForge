@@ -11,6 +11,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import com.uiforge.ui.uistudio.model.UIStudioFocusArea
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -40,7 +44,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -72,6 +75,9 @@ import com.uiforge.ui.common.VerticalScrollbarAdapter
 import com.uiforge.ui.common.ScrollEdgeNavConfig
 import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
+import com.uiforge.ui.component.AppMenu
+import com.uiforge.ui.component.AppMenuItemRow
+import com.uiforge.ui.component.AppMenuTier
 import com.uiforge.ui.component.chat.drop.onFileDrop
 import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.ui.theme.selectedBorder
@@ -213,6 +219,17 @@ fun UIStudioAssetPanel(
             .fillMaxWidth()
             .focusRequester(focusRequester)
             .focusable()
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val ev = awaitPointerEvent(PointerEventPass.Initial)
+                        if (ev.type == PointerEventType.Press) {
+                            viewModel.pageManager.setFocusArea(UIStudioFocusArea.ASSET_PANEL)
+                            runCatching { focusRequester.requestFocus() }
+                        }
+                    }
+                }
+            }
             .onKeyEvent { keyEvent ->
                 // Windows 物理 Delete 键约束（严格仅响应 KeyUp，杜绝退格键混淆）
                 if (keyEvent.type == KeyEventType.KeyUp && keyEvent.key == Key.Delete) {
@@ -326,29 +343,30 @@ fun UIStudioAssetPanel(
                             Spacer(modifier = Modifier.width(2.dp))
                             Text("导入", style = dynamicChipStyle)
                         }
-                        DropdownMenu(
+                        AppMenu(
                             expanded = showImportMenu,
-                            onDismissRequest = { showImportMenu = false }
+                            onDismissRequest = { showImportMenu = false },
+                            tier = AppMenuTier.COMPACT
                         ) {
-                            DropdownMenuItem(
-                                text = { Text("导入图集切片", style = dynamicBodyStyle) },
-                                leadingIcon = { Icon(Icons.Default.Collections, null, modifier = Modifier.size(spacing.iconCompactSize)) },
+                            AppMenuItemRow(
+                                title = "导入图集切片",
+                                icon = Icons.Default.Collections,
                                 onClick = {
                                     showImportMenu = false
                                     viewModel.sliceImport.openImportSheetDialog()
                                 }
                             )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.uistudio_import_files_mixed), style = dynamicBodyStyle) },
-                                leadingIcon = { Icon(Icons.Default.AddPhotoAlternate, null, modifier = Modifier.size(spacing.iconCompactSize)) },
+                            AppMenuItemRow(
+                                title = stringResource(Res.string.uistudio_import_files_mixed),
+                                icon = Icons.Default.AddPhotoAlternate,
                                 onClick = {
                                     showImportMenu = false
                                     launchMultiFilePicker()
                                 }
                             )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.uistudio_import_folder), style = dynamicBodyStyle) },
-                                leadingIcon = { Icon(Icons.Default.FolderOpen, null, modifier = Modifier.size(spacing.iconCompactSize)) },
+                            AppMenuItemRow(
+                                title = stringResource(Res.string.uistudio_import_folder),
+                                icon = Icons.Default.FolderOpen,
                                 onClick = {
                                     showImportMenu = false
                                     launchFolderPicker()
@@ -418,10 +436,7 @@ fun UIStudioAssetPanel(
                         item(key = "folder_${folder.id}") {
                             var showFolderMenu by remember { mutableStateOf(false) }
 
-                            BoxWithConstraints {
-                                val minMenuWidth = maxOf(200.dp, maxWidth * 0.85f)
-                                val maxMenuWidth = maxOf(260.dp, maxWidth)
-
+                            Box {
                                 Surface(
                                     shape = RoundedCornerShape(6.dp),
                                     color = if (isHovered) {
@@ -485,30 +500,22 @@ fun UIStudioAssetPanel(
                                     }
                                 }
 
-                                DropdownMenu(
+                                AppMenu(
                                     expanded = showFolderMenu,
                                     onDismissRequest = { showFolderMenu = false },
-                                    modifier = Modifier
-                                        .widthIn(min = minMenuWidth, max = maxMenuWidth)
-                                        .shadow(elevation = 10.dp, shape = RoundedCornerShape(10.dp))
-                                        .border(
-                                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                                            shape = RoundedCornerShape(10.dp)
-                                        )
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(10.dp))
-                                        .padding(vertical = 4.dp)
+                                    tier = AppMenuTier.COMPACT
                                 ) {
-                                    DropdownMenuItem(
-                                        text = { Text("在本地资源管理器中打开") },
-                                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                                    AppMenuItemRow(
+                                        title = "在本地资源管理器中打开",
+                                        icon = Icons.AutoMirrored.Filled.OpenInNew,
                                         onClick = {
                                             showFolderMenu = false
                                             viewModel.assetLibrary.revealFolderInExplorer(folder.id)
                                         }
                                     )
-                                    DropdownMenuItem(
-                                        text = { Text("重命名文件夹") },
-                                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                                    AppMenuItemRow(
+                                        title = "重命名文件夹",
+                                        icon = Icons.Default.Edit,
                                         onClick = {
                                             showFolderMenu = false
                                             renamingFolderTarget = folder
@@ -518,9 +525,11 @@ fun UIStudioAssetPanel(
                                         modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp),
                                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                                     )
-                                    DropdownMenuItem(
-                                        text = { Text("删除文件夹", color = MaterialTheme.colorScheme.error) },
-                                        leadingIcon = { Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp)) },
+                                    AppMenuItemRow(
+                                        title = "删除文件夹",
+                                        icon = Icons.Default.DeleteOutline,
+                                        iconTint = MaterialTheme.colorScheme.error,
+                                        textColor = MaterialTheme.colorScheme.error,
                                         onClick = {
                                             showFolderMenu = false
                                             deletingFolderTarget = folder

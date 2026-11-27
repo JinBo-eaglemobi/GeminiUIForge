@@ -24,6 +24,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
+import com.uiforge.ui.theme.success
+import com.uiforge.ui.theme.warning
 import com.uiforge.ui.uistudio.SliceItemStatus
 import com.uiforge.ui.uistudio.SliceTaskItemState
 
@@ -42,13 +46,13 @@ fun AssetSlicingItemCard(
     val colorScheme = MaterialTheme.colorScheme
 
     val cardBg = if (isCurrent) {
-        colorScheme.primaryContainer.copy(alpha = 0.35f)
+        colorScheme.selectedBackground
     } else {
         colorScheme.surfaceVariant.copy(alpha = 0.45f)
     }
 
     val borderColor = if (isCurrent) {
-        colorScheme.primary
+        colorScheme.selectedBorder
     } else {
         Color.Transparent
     }
@@ -85,14 +89,14 @@ fun AssetSlicingItemCard(
                     CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
                         strokeWidth = 2.dp,
-                        color = colorScheme.secondary
+                        color = colorScheme.onSurfaceVariant
                     )
                 }
                 SliceItemStatus.SLICED -> {
                     Icon(
                         imageVector = Icons.Default.ContentCut,
                         contentDescription = "已切片",
-                        tint = colorScheme.secondary,
+                        tint = colorScheme.onSurface,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -100,14 +104,14 @@ fun AssetSlicingItemCard(
                     CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
                         strokeWidth = 2.dp,
-                        color = colorScheme.primary
+                        color = colorScheme.warning
                     )
                 }
                 SliceItemStatus.SUCCESS -> {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
                         contentDescription = "已完成",
-                        tint = Color(0xFF4CAF50),
+                        tint = colorScheme.success,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -125,13 +129,13 @@ fun AssetSlicingItemCard(
         // 类型胶囊微标
         Surface(
             shape = RoundedCornerShape(4.dp),
-            color = if (isCurrent) colorScheme.primary.copy(alpha = 0.15f) else colorScheme.surfaceVariant,
+            color = if (isCurrent) colorScheme.surfaceContainerHighest else colorScheme.surfaceVariant,
             modifier = Modifier.padding(vertical = 1.dp)
         ) {
             Text(
                 text = item.category.uppercase().take(6).ifBlank { "ASSET" },
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
-                color = if (isCurrent) colorScheme.primary else colorScheme.onSurfaceVariant,
+                color = if (isCurrent) colorScheme.onSurface else colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
             )
         }
@@ -158,10 +162,10 @@ fun AssetSlicingItemCard(
         // 状态文字说明
         val (statusText, statusColor) = when (item.status) {
             SliceItemStatus.PENDING -> "等待中" to colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-            SliceItemStatus.SLICING -> "切片中" to colorScheme.secondary
-            SliceItemStatus.SLICED -> "已切片" to colorScheme.secondary
-            SliceItemStatus.MATTING -> "去背中" to colorScheme.primary
-            SliceItemStatus.SUCCESS -> "已就绪" to Color(0xFF4CAF50)
+            SliceItemStatus.SLICING -> "切片中" to colorScheme.onSurfaceVariant
+            SliceItemStatus.SLICED -> "已切片" to colorScheme.onSurface
+            SliceItemStatus.MATTING -> "去背中" to colorScheme.warning
+            SliceItemStatus.SUCCESS -> "已就绪" to colorScheme.success
             SliceItemStatus.FAILED -> "失败" to colorScheme.error
         }
 

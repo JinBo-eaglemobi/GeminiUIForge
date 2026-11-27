@@ -22,6 +22,8 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * 桌面与移动双模式自适应内嵌悬浮胶囊分段图标单选组 (InspectorSegmentedIconGroup)。
@@ -61,14 +63,14 @@ fun InspectorSegmentedIconGroup(
             val isHovered by interactionSource.collectIsHoveredAsState()
 
             val targetBg = when {
-                isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f)
+                isSelected -> MaterialTheme.colorScheme.selectedBackground.copy(alpha = 0.9f)
                 isHovered -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
                 else -> Color.Transparent
             }
             val bgColor by animateColorAsState(targetBg, animationSpec = tween(150))
             val iconTint by animateColorAsState(
                 targetValue = if (isSelected) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
+                    MaterialTheme.colorScheme.onSurface
                 } else if (isHovered) {
                     MaterialTheme.colorScheme.onSurface
                 } else {
@@ -88,7 +90,7 @@ fun InspectorSegmentedIconGroup(
                         if (isSelected) {
                             Modifier.border(
                                 width = 0.8.dp,
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                                color = MaterialTheme.colorScheme.selectedBorder,
                                 shape = innerShape
                             )
                         } else Modifier

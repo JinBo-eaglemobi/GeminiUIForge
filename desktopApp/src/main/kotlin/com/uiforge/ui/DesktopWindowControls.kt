@@ -132,12 +132,16 @@ fun DesktopWindowControls(
         val closePressed by closeSource.collectIsPressedAsState()
         val closeBg by animateColorAsState(
             when {
-                closePressed -> Color(0xFFC4101E)
-                closeHovered -> Color(0xFFE81123)
+                closePressed -> MaterialTheme.colorScheme.errorContainer
+                closeHovered -> MaterialTheme.colorScheme.error
                 else -> Color.Transparent
             }
         )
-        val closeIconColor = if (closeHovered || closePressed) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+        val closeIconColor = when {
+            closePressed -> MaterialTheme.colorScheme.onErrorContainer
+            closeHovered -> MaterialTheme.colorScheme.onError
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
 
         Box(
             modifier = Modifier

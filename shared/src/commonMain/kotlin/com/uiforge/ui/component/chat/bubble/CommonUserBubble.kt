@@ -41,6 +41,7 @@ import com.uiforge.ui.component.AppMenuItemRow
 import com.uiforge.ui.component.AppMenuTier
 import androidx.compose.ui.text.font.FontWeight
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.canvasBackground
 
 /**
  * 全场景通用用户对话气泡组件 (一文件一 Composable)
@@ -129,7 +130,7 @@ fun CommonUserBubble(
 
                                     Surface(
                                         shape = RoundedCornerShape(6.dp),
-                                        color = Color(0xFF0F172A).copy(alpha = 0.85f), // 深邃磨砂底色，与暗紫气泡高阶融洽
+                                        color = MaterialTheme.colorScheme.canvasBackground.copy(alpha = 0.85f), // 深邃磨砂底色，与暗紫气泡高阶融洽
                                         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF6366F1).copy(alpha = 0.45f)), // 科技紫蓝细边框
                                         modifier = Modifier
                                             .pointerHoverIcon(PointerIcon.Hand)

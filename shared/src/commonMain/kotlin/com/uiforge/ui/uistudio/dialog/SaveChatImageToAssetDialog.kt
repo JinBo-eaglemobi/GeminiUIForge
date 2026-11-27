@@ -26,6 +26,9 @@ import androidx.compose.ui.window.DialogProperties
 import uiforge.composeapp.generated.resources.*
 import com.uiforge.ui.component.SelectAllOutlinedTextField
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.appSwitchColors
+import com.uiforge.ui.theme.cardBackground
+import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.ui.uistudio.model.UIAssetFolder
 import org.jetbrains.compose.resources.stringResource
 
@@ -128,14 +131,14 @@ fun SaveChatImageToAssetDialog(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                            color = MaterialTheme.colorScheme.cardBackground,
                             modifier = Modifier.size(36.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.Save,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -196,7 +199,7 @@ fun SaveChatImageToAssetDialog(
                         .clip(RoundedCornerShape(8.dp))
                         .background(
                             if (!isCustomFolderMode && selectedFolderId == null) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                                MaterialTheme.colorScheme.selectedBackground
                             } else {
                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                             }
@@ -219,7 +222,7 @@ fun SaveChatImageToAssetDialog(
                     Icon(
                         imageVector = Icons.Default.Folder,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
@@ -238,7 +241,7 @@ fun SaveChatImageToAssetDialog(
                             .clip(RoundedCornerShape(8.dp))
                             .background(
                                 if (!isCustomFolderMode && selectedFolderId == folder.id) {
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                                    MaterialTheme.colorScheme.selectedBackground
                                 } else {
                                     MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                                 }
@@ -261,7 +264,7 @@ fun SaveChatImageToAssetDialog(
                         Icon(
                             imageVector = Icons.Default.Folder,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
@@ -281,7 +284,7 @@ fun SaveChatImageToAssetDialog(
                         .clip(RoundedCornerShape(8.dp))
                         .background(
                             if (isCustomFolderMode) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                                MaterialTheme.colorScheme.selectedBackground
                             } else {
                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                             }
@@ -334,7 +337,7 @@ fun SaveChatImageToAssetDialog(
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         )
                     }
@@ -364,7 +367,7 @@ fun SaveChatImageToAssetDialog(
                                 Icon(
                                     imageVector = Icons.Default.AutoAwesome,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Column {
@@ -383,6 +386,7 @@ fun SaveChatImageToAssetDialog(
                             Switch(
                                 checked = removeBgAfterSlice,
                                 onCheckedChange = { removeBgAfterSlice = it },
+                                colors = MaterialTheme.colorScheme.appSwitchColors(),
                                 modifier = Modifier.scale(0.85f)
                             )
                         }

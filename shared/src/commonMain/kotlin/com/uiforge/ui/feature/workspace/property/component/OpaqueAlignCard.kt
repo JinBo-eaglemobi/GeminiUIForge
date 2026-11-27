@@ -20,6 +20,9 @@ import com.uiforge.model.ui.UIBlock
 import com.uiforge.ui.component.ToastType
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.AppShapes
+import com.uiforge.ui.theme.appSwitchColors
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.utils.Toast
 import com.uiforge.utils.calculateOpaqueContentScaleConfig
 import com.uiforge.utils.fetchImageBytes
@@ -59,12 +62,12 @@ fun OpaqueAlignCard(
             .fillMaxWidth()
             .border(
                 width = 1.dp,
-                color = if (scaleConfig.enabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                color = if (scaleConfig.enabled) MaterialTheme.colorScheme.selectedBorder
                 else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
                 shape = AppShapes.medium
             ),
         shape = AppShapes.medium,
-        color = if (scaleConfig.enabled) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.12f)
+        color = if (scaleConfig.enabled) MaterialTheme.colorScheme.selectedBackground
         else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
     ) {
         Column(
@@ -81,8 +84,7 @@ fun OpaqueAlignCard(
                     Text(
                         text = titleText,
                         style = MaterialTheme.typography.titleSmall,
-                        color = if (scaleConfig.enabled) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = descText,
@@ -96,6 +98,7 @@ fun OpaqueAlignCard(
                     onCheckedChange = { isChecked ->
                         onUpdateScaleConfig(scaleConfig.copy(enabled = isChecked))
                     },
+                    colors = MaterialTheme.colorScheme.appSwitchColors(),
                     modifier = Modifier.tip("开启或关闭不透明核心主体自适应对齐")
                 )
             }
@@ -195,7 +198,7 @@ fun OpaqueAlignCard(
                         Text(
                             text = "${((scaleConfig.scaleX * 100).toInt()) / 100f}x",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Slider(

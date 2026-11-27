@@ -12,10 +12,13 @@ import com.uiforge.model.chat.VisualChatMessage
 import com.uiforge.model.chat.VisualChatSession
 import com.uiforge.ui.uistudio.model.ImportConflictState
 import com.uiforge.ui.uistudio.model.NestingRepairPlan
+import com.uiforge.ui.uistudio.model.PendingExportAction
 import com.uiforge.ui.uistudio.model.ProjectAgentConfig
 import com.uiforge.ui.uistudio.model.UIAssetFolder
+import com.uiforge.model.ui.UIViewFolder
 import com.uiforge.ui.uistudio.model.UIAssetItem
 import com.uiforge.ui.uistudio.model.UIAssetLibrary
+import com.uiforge.ui.uistudio.model.UIStudioFocusArea
 import com.uiforge.ui.uistudio.model.UIStudioRightTab
 import com.uiforge.service.studio.LayoutDiffResult
 import kotlinx.serialization.Serializable
@@ -142,6 +145,16 @@ data class UIStudioState(
     val deletingAsset: UIAssetItem? = null,
     val renamingView: UIStudioPage? = null,
     val deletingView: UIStudioPage? = null,
+    val expandedViewFolderIds: Set<String> = emptySet(),
+    val isNewViewFolderDialogVisible: Boolean = false,
+    val targetParentViewFolderId: String? = null,
+    val renamingViewFolder: UIViewFolder? = null,
+    val deletingViewFolder: UIViewFolder? = null,
+    val hoveredViewFolderId: String? = null,
+    val activeFocusArea: UIStudioFocusArea = UIStudioFocusArea.CANVAS_OR_HIERARCHY,
+    val unloadedPageIds: Set<String> = emptySet(),
+    val dirtyPageIds: Set<String> = emptySet(),
+    val pendingCloseViewIds: List<String> = emptyList(),
     val projectAgentConfig: ProjectAgentConfig = ProjectAgentConfig(),
     val isSystemInstructionDialogVisible: Boolean = false,
     val deletingSession: VisualChatSession? = null,
@@ -176,16 +189,20 @@ data class UIStudioState(
     val importConflictState: ImportConflictState? = null,
     val isGameActivationDialogVisible: Boolean = false,
     val isGameActivating: Boolean = false,
+    val isRunningPreview: Boolean = false,
     val gameActivationStep: Int = 0,
     val gameActivationTotalSteps: Int = 6,
     val gameActivationMessage: String = "",
     val gameActivationLogs: List<String> = emptyList(),
     val gameActivationError: String? = null,
     val pendingNestingRepair: NestingRepairPlan? = null,
-    val isRepairingNesting: Boolean = false
+    val isRepairingNesting: Boolean = false,
+    val pendingExportAction: PendingExportAction? = null
 ) {
     val canUndo: Boolean get() = undoStack.isNotEmpty()
     val canRedo: Boolean get() = redoStack.isNotEmpty()
+    /** 工程级或任意页面存在未保存修改时返回 true */
+    val hasUnsavedChanges: Boolean get() = isDirty || dirtyPageIds.isNotEmpty()
     /**
      * 当前处于激活独立编辑状态的父容器组件 [UIStudioBlock]（若处于整页模式则为 null）。
      */

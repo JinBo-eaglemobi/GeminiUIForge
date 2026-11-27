@@ -26,5 +26,6 @@ data class UIStudioPage(
     val canvasBackgroundColor: String? = null,
     val blocks: List<UIStudioBlock> = emptyList(),
     val controllers: List<JsonObject> = emptyList(),
-    val transitions: List<JsonObject> = emptyList()
+    val transitions: List<JsonObject> = emptyList(),
+    val folderId: String? = null
 )

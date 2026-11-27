@@ -7,8 +7,11 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CropFree
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -39,13 +42,27 @@ import com.uiforge.model.ui.SerialRect
 import com.uiforge.model.ui.UIBlockType
 import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.model.ui.UIStudioPage
+import com.uiforge.ui.component.AppButton
+import com.uiforge.ui.component.AppButtonTier
+import com.uiforge.ui.component.AppButtonVariant
 import com.uiforge.ui.component.tip
+import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.canvasBackground
 import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.ui.uistudio.model.UIStudioRightTab
 import com.uiforge.ui.uistudio.dialog.NestingRepairConfirmDialog
 import com.uiforge.ui.uistudio.utils.StudioDataDiagnostics
+import com.uiforge.ui.uistudio.model.UIStudioFocusArea
 import com.uiforge.ui.uistudio.UIStudioViewModel
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.uistudio_canvas_btn_new_view
+import uiforge.composeapp.generated.resources.uistudio_canvas_deleted_close_tab
+import uiforge.composeapp.generated.resources.uistudio_canvas_deleted_desc
+import uiforge.composeapp.generated.resources.uistudio_canvas_deleted_title
+import uiforge.composeapp.generated.resources.uistudio_canvas_empty_desc
+import uiforge.composeapp.generated.resources.uistudio_canvas_empty_title
 
 /**
  * UI Studio 中间核心交互画布组件。
@@ -118,7 +135,7 @@ fun UIStudioCanvasArea(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF0F172A)) // 深色工业底色
+            .background(MaterialTheme.colorScheme.canvasBackground) // 深色工业底色
             .clipToBounds()
             .focusRequester(focusRequester)
             .focusable()
@@ -149,6 +166,7 @@ fun UIStudioCanvasArea(
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         if (event.type == PointerEventType.Press && event.buttons.isPrimaryPressed) {
+                            viewModel.pageManager.setFocusArea(UIStudioFocusArea.CANVAS_OR_HIERARCHY)
                             runCatching { focusRequester.requestFocus() }
                         }
                     }
@@ -156,7 +174,7 @@ fun UIStudioCanvasArea(
             }
             .then(
                 if (state.isCanvasDragHovered) {
-                    Modifier.border(2.dp, Color(0xFF818CF8), RoundedCornerShape(4.dp))
+                    Modifier.border(2.dp, MaterialTheme.colorScheme.selectedBorder, RoundedCornerShape(4.dp))
                 } else {
                     Modifier
                 }
@@ -282,15 +300,23 @@ fun UIStudioCanvasArea(
                 }
         ) {
             if (currentView == null) {
-                // 未创建或未选择视图界面时的引导空状态
+                val deletedViewId = state.currentViewId
+                val isCurrentViewDeleted = !deletedViewId.isNullOrBlank()
+                // 未创建/未选择视图，或当前打开的视图已被删除时的引导状态
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     Surface(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                        shape = AppShapes.large,
                         tonalElevation = 4.dp,
+                        border = if (isCurrentViewDeleted) {
+                            androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+                            )
+                        } else null,
                         modifier = Modifier.padding(spacing.large)
                     ) {
                         Column(
@@ -299,27 +325,59 @@ fun UIStudioCanvasArea(
                             verticalArrangement = Arrangement.spacedBy(spacing.small)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Layers,
+                                imageVector = if (isCurrentViewDeleted) Icons.Default.ErrorOutline else Icons.Default.Layers,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                tint = if (isCurrentViewDeleted) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                },
                                 modifier = Modifier.size(48.dp)
                             )
                             Text(
-                                text = "未选择活跃视图界面",
+                                text = if (isCurrentViewDeleted) {
+                                    stringResource(Res.string.uistudio_canvas_deleted_title, deletedViewId!!)
+                                } else {
+                                    stringResource(Res.string.uistudio_canvas_empty_title)
+                                },
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = if (isCurrentViewDeleted) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
                             )
                             Text(
-                                text = "请在左侧边栏「视图界面」列表中点击选择或新建一个视图界面以开始排版",
+                                text = if (isCurrentViewDeleted) {
+                                    stringResource(Res.string.uistudio_canvas_deleted_desc)
+                                } else {
+                                    stringResource(Res.string.uistudio_canvas_empty_desc)
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            FilledTonalButton(
-                                onClick = { viewModel.pageManager.openNewViewDialog() },
-                                shape = RoundedCornerShape(8.dp)
+                            Spacer(modifier = Modifier.height(spacing.extraSmall))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("立即新建视图")
+                                if (isCurrentViewDeleted) {
+                                    AppButton(
+                                        text = stringResource(Res.string.uistudio_canvas_deleted_close_tab),
+                                        icon = Icons.Default.Close,
+                                        tier = AppButtonTier.STANDARD,
+                                        variant = AppButtonVariant.DESTRUCTIVE_OUTLINED,
+                                        onClick = { viewModel.pageManager.closeViewTab(deletedViewId!!) }
+                                    )
+                                }
+                                AppButton(
+                                    text = stringResource(Res.string.uistudio_canvas_btn_new_view),
+                                    icon = Icons.Default.Add,
+                                    tier = AppButtonTier.STANDARD,
+                                    variant = if (isCurrentViewDeleted) AppButtonVariant.TONAL else AppButtonVariant.PRIMARY,
+                                    onClick = { viewModel.pageManager.openNewViewDialog() }
+                                )
                             }
                         }
                     }
@@ -329,7 +387,8 @@ fun UIStudioCanvasArea(
                 val effectiveWidth = activeContainer?.bounds?.width ?: currentView.width
                 val effectiveHeight = activeContainer?.bounds?.height ?: currentView.height
 
-                val canvasBgColor = remember(currentView.canvasBackgroundColor) {
+                val defaultCanvasBg = MaterialTheme.colorScheme.canvasBackground
+                val canvasBgColor = remember(currentView.canvasBackgroundColor, defaultCanvasBg) {
                     currentView.canvasBackgroundColor?.let { hex ->
                         try {
                             val cleanHex = hex.removePrefix("#")
@@ -338,7 +397,7 @@ fun UIStudioCanvasArea(
                         } catch (_: Exception) {
                             null
                         }
-                    } ?: Color(0xFF1E293B)
+                    } ?: defaultCanvasBg
                 }
 
                 // 画布画板（Artboard）实体容器：
@@ -352,7 +411,7 @@ fun UIStudioCanvasArea(
                     Surface(
                         color = canvasBgColor,
                         shape = RoundedCornerShape(2.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
                             .graphicsLayer {
                                 translationX = state.panOffset.x
@@ -368,8 +427,8 @@ fun UIStudioCanvasArea(
                             .shadow(
                                 elevation = 20.dp,
                                 shape = RoundedCornerShape(2.dp),
-                                ambientColor = Color.Black.copy(alpha = 0.6f),
-                                spotColor = Color.Black.copy(alpha = 0.9f)
+                                ambientColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f),
+                                spotColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.9f)
                             )
                     ) {
                     val availablePages = state.project?.studioPages ?: emptyList()
@@ -417,7 +476,7 @@ fun UIStudioCanvasArea(
                                 )
                                 Text(
                                     text = "从左下方素材库选择素材，或点击右下角「✨ AI Chat」智能排版",
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
                                 )
                             }
@@ -426,17 +485,18 @@ fun UIStudioCanvasArea(
                         // 渲染该视图中的所有可见图元实体（全层级递归展平绝对坐标）
                         Box(modifier = Modifier.fillMaxSize()) {
                             renderableBlocks.forEachIndexed { index, info ->
+                                val isBlockSelected = !info.isFromReferencePage && info.block.id == state.selectedBlockId
                                 UIStudioBlockItem(
                                     block = info.block,
                                     absBounds = info.absBounds,
                                     inheritedOpacity = info.inheritedOpacity,
-                                    isSelected = info.block.id == state.selectedBlockId,
+                                    isSelected = isBlockSelected,
                                     isBordersVisible = state.isBlockBordersVisible,
                                     isSpacePressed = currentIsSpacePressed,
                                     scale = state.scale,
                                     assetPathResolver = assetPathResolver,
                                     assetUpdatedAtResolver = assetUpdatedAtResolver,
-                                    modifier = Modifier.zIndex(if (info.block.id == state.selectedBlockId) 1000f else (index + 1).toFloat()),
+                                    modifier = Modifier.zIndex(if (isBlockSelected) 1000f else (index + 1).toFloat()),
                                     onClick = {
                                         if (activeContainer == null) {
                                             // 主视图模式层级门禁：严禁绕过父容器直接选中子组件，点击必须选中所属顶层根父容器
@@ -607,7 +667,8 @@ private data class RenderableBlockInfo(
     val absBounds: SerialRect,
     val rootBlockId: String,
     val inheritedOpacity: Float = 1.0f,
-    val isInheritedLocked: Boolean = false
+    val isInheritedLocked: Boolean = false,
+    val isFromReferencePage: Boolean = false
 )
 
 /**
@@ -625,7 +686,8 @@ private fun collectRenderableBlocks(
     parentVisible: Boolean = true,
     parentOpacity: Float = 1.0f,
     currentRootBlockId: String? = null,
-    visitedPageIds: Set<String> = emptySet()
+    visitedPageIds: Set<String> = emptySet(),
+    isReferenceScope: Boolean = false
 ): List<RenderableBlockInfo> {
     val result = mutableListOf<RenderableBlockInfo>()
     for (b in blocks) {
@@ -648,7 +710,8 @@ private fun collectRenderableBlocks(
                 absBounds = absRect,
                 rootBlockId = effectiveRootId,
                 inheritedOpacity = parentOpacity,
-                isInheritedLocked = currentLocked
+                isInheritedLocked = currentLocked,
+                isFromReferencePage = isReferenceScope
             )
         )
 
@@ -666,7 +729,8 @@ private fun collectRenderableBlocks(
                         parentVisible = currentVisible,
                         parentOpacity = currentCumulativeOpacity,
                         currentRootBlockId = effectiveRootId,
-                        visitedPageIds = visitedPageIds + targetId
+                        visitedPageIds = visitedPageIds + targetId,
+                        isReferenceScope = true
                     )
                 )
             }
@@ -681,7 +745,8 @@ private fun collectRenderableBlocks(
                     parentVisible = currentVisible,
                     parentOpacity = currentCumulativeOpacity,
                     currentRootBlockId = effectiveRootId,
-                    visitedPageIds = visitedPageIds
+                    visitedPageIds = visitedPageIds,
+                    isReferenceScope = isReferenceScope
                 )
             )
         }

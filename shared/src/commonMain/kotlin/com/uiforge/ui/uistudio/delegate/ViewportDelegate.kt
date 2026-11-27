@@ -20,6 +20,7 @@ import com.uiforge.ui.uistudio.UIStudioLayoutConfig
 import com.uiforge.ui.uistudio.model.UIStudioRightTab
 import com.uiforge.utils.AppLogger
 import com.uiforge.utils.bindParents
+import com.uiforge.utils.findBlockById
 
 /**
  * UI Studio 视口域委托。
@@ -165,9 +166,7 @@ class ViewportDelegate(
                     if (bytes != null && bytes.isNotEmpty()) {
                         val layout = jsonHelper.decodeFromString(UIStudioLayoutConfig.serializer(), bytes.decodeToString())
                         val restoredTab = runCatching { UIStudioRightTab.valueOf(layout.activeRightTabName) }.getOrDefault(UIStudioRightTab.PROPERTY)
-                        val propW = layout.propertySidebarWidthDp.dp.coerceAtLeast(180.dp)
-                        val aiW = layout.aiChatSidebarWidthDp.dp.coerceAtLeast(280.dp)
-                        val activeWidth = if (restoredTab == UIStudioRightTab.PROPERTY) propW else aiW
+                        val unifiedWidth = layout.rightPanelWidthDp.dp.coerceAtLeast(180.dp)
 
                         // 仅当上次记录的页面在当前工程 studioPages 中仍然合法存在时，才进行恢复
                         val allStudioPages = state.project?.studioPages ?: emptyList()
@@ -184,9 +183,9 @@ class ViewportDelegate(
                         withContext(Dispatchers.Main) {
                             state = state.copy(
                                 leftPanelWidth = layout.leftPanelWidthDp.dp,
-                                rightPanelWidth = activeWidth,
-                                propertySidebarWidth = propW,
-                                aiChatSidebarWidth = aiW,
+                                rightPanelWidth = unifiedWidth,
+                                propertySidebarWidth = unifiedWidth,
+                                aiChatSidebarWidth = unifiedWidth,
                                 activeRightTab = restoredTab,
                                 isRightSidebarVisible = layout.isRightSidebarVisible,
                                 viewsPanelHeightRatio = layout.viewsPanelHeightRatio.coerceIn(0.05f, 0.95f),
@@ -293,13 +292,17 @@ class ViewportDelegate(
      */
     fun updateBlockScale(blockId: String, scaleX: Float, scaleY: Float, repo: TemplateRepository) {
         val view = state.currentView ?: return
+        val existingBlock = view.blocks.findBlockById(blockId) as? UIStudioBlock ?: return
+        if (kotlin.math.abs(existingBlock.effectiveScaleX - scaleX) < 1e-4f &&
+            kotlin.math.abs(existingBlock.effectiveScaleY - scaleY) < 1e-4f
+        ) return
         val updatedBlocks = updateBlockInTree(view.blocks, blockId) {
             it.copy(scaleX = scaleX, scaleY = scaleY)
         }.bindParents()
         val updatedPages = state.project?.studioPages?.map {
             if (it.id == view.id) it.copy(blocks = updatedBlocks) else it
         } ?: return
-        state = state.copy(project = state.project?.copy(studioPages = updatedPages), isDirty = true)
+        state = state.copy(project = state.project?.copy(studioPages = updatedPages), dirtyPageIds = state.dirtyPageIds + view.id)
     }
 
     /**
@@ -316,13 +319,15 @@ class ViewportDelegate(
     fun updateBlockOpacity(blockId: String, opacity: Float, repo: TemplateRepository = TemplateRepository()) {
         val view = state.currentView ?: return
         val clamped = opacity.coerceIn(0.0f, 1.0f)
+        val existingBlock = view.blocks.findBlockById(blockId) as? UIStudioBlock ?: return
+        if (kotlin.math.abs(existingBlock.effectiveOpacity - clamped) < 1e-4f) return
         val updatedBlocks = updateBlockInTree(view.blocks, blockId) {
             it.copy(opacity = clamped)
         }.bindParents()
         val updatedPages = state.project?.studioPages?.map {
             if (it.id == view.id) it.copy(blocks = updatedBlocks) else it
         } ?: return
-        state = state.copy(project = state.project?.copy(studioPages = updatedPages), isDirty = true)
+        state = state.copy(project = state.project?.copy(studioPages = updatedPages), dirtyPageIds = state.dirtyPageIds + view.id)
     }
 
     /**
@@ -336,7 +341,7 @@ class ViewportDelegate(
         val updatedPages = state.project?.studioPages?.map {
             if (it.id == view.id) it.copy(blocks = updatedBlocks) else it
         } ?: return
-        state = state.copy(project = state.project?.copy(studioPages = updatedPages), isDirty = true)
+        state = state.copy(project = state.project?.copy(studioPages = updatedPages), dirtyPageIds = state.dirtyPageIds + view.id)
     }
 
     fun triggerFitToViewport() {
@@ -360,7 +365,7 @@ class ViewportDelegate(
     }
 
     fun updateRightPanelWidth(width: Dp, totalContainerWidth: Dp? = null) {
-        val minWidth = if (state.activeRightTab == UIStudioRightTab.PROPERTY) 180.dp else 260.dp
+        val minWidth = 180.dp
         val maxWidth = if (totalContainerWidth != null && totalContainerWidth > minWidth) {
             val leftW = if (state.isAssetPanelVisible) state.leftPanelWidth else 0.dp
             val intersectWidth = (totalContainerWidth - leftW).coerceAtLeast(minWidth)
@@ -369,23 +374,21 @@ class ViewportDelegate(
             1200.dp
         }
         val clamped = width.coerceIn(minWidth, maxWidth)
-        state = if (state.activeRightTab == UIStudioRightTab.PROPERTY) {
-            state.copy(rightPanelWidth = clamped, propertySidebarWidth = clamped)
-        } else {
-            state.copy(rightPanelWidth = clamped, aiChatSidebarWidth = clamped)
-        }
+        state = state.copy(
+            rightPanelWidth = clamped,
+            propertySidebarWidth = clamped,
+            aiChatSidebarWidth = clamped
+        )
     }
 
     /**
      * 切换右侧边栏分页 Tab（属性 / AI 助手）。
-     * 切换时自动应用该 Tab 记忆的独立宽度，并确保边栏处于可见状态。
+     * 两者共享同一右侧边栏宽度，切换时保持当前宽度不变，并确保边栏处于可见状态。
      */
     fun selectRightTab(tab: UIStudioRightTab) {
-        val targetWidth = if (tab == UIStudioRightTab.PROPERTY) state.propertySidebarWidth else state.aiChatSidebarWidth
         state = state.copy(
             activeRightTab = tab,
-            isRightSidebarVisible = true,
-            rightPanelWidth = targetWidth
+            isRightSidebarVisible = true
         )
         saveWorkspaceLayout()
     }
@@ -463,7 +466,7 @@ class ViewportDelegate(
         markDirty()
         scope.launch(Dispatchers.Default) {
             try {
-                repo.saveTemplate(updatedProject.projectId, updatedProject)
+                repo.saveTemplate(updatedProject.projectId, updatedProject, unloadedPageIds = state.unloadedPageIds)
             } catch (e: Exception) {
                 AppLogger.w("UIStudioViewModel", "保存页面参考背景色失败", e)
             }

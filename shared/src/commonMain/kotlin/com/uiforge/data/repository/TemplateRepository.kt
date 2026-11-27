@@ -9,6 +9,7 @@ import com.uiforge.state.ui.ProjectState
 import com.uiforge.utils.LocalFileStorage
 import com.uiforge.utils.*
 import com.uiforge.data.TemplateFile
+import com.uiforge.getCurrentTimeMillis
 import com.uiforge.getPlatform
 import com.uiforge.model.app.UIModule
 import com.uiforge.model.ui.UIBlock
@@ -17,6 +18,12 @@ import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.model.ui.UIStudioPage
 import com.uiforge.model.ui.UIStudioProjectConfig
 import com.uiforge.model.ui.UIStudioPageIndexItem
+import com.uiforge.model.ui.UIViewFolder
+import com.uiforge.service.studio.NameConflictPolicy
+import com.uiforge.service.studio.StudioAssetManagerService
+import com.uiforge.ui.uistudio.model.BuiltInTemplateResourceLoader
+import com.uiforge.ui.uistudio.model.BuiltInViewPackageType
+import com.uiforge.ui.uistudio.model.BuiltInViewTemplates
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -155,15 +162,20 @@ class TemplateRepository(
      *   各平级视图界面的独立宽高、背景色及完整图元树 100% 单独保存至 pages/{page.id}.json（原子刷盘）。
      * - 传统 Slots 模板工程：保持原有 ProjectState 结构兼容。
      */
-    suspend fun saveTemplate(templateName: String, projectState: ProjectState) {
+    suspend fun saveTemplate(
+        templateName: String,
+        projectState: ProjectState,
+        unloadedPageIds: Set<String> = emptySet()
+    ) {
         val sanitizedName = sanitizeName(templateName)
         AppLogger.i("TemplateRepository", "💾 开始保存模板配置: $templateName")
 
         if (projectState.isUiStudioProject) {
             val pagesDir = "$PROJECTS_DIR/$sanitizedName/pages"
             val validFileNames = projectState.studioPages.map { "${it.id}.json" }.toSet()
-            // 1. 各平级页面完整数据原封不动独立写入 pages/{page.id}.json（原子刷盘，数据零篡改、零破坏）
+            // 1. 仅将内存中已加载的平级页面写入 pages/{page.id}.json；已释放内存的页面跳过覆盖磁盘
             projectState.studioPages.forEach { page ->
+                if (page.id in unloadedPageIds) return@forEach
                 try {
                     val pageJson = looseJson.encodeToString(page)
                     fileStorage.saveToFileAtomic("$pagesDir/${page.id}.json", pageJson)
@@ -194,6 +206,7 @@ class TemplateRepository(
                 updatedAt = com.uiforge.getCurrentTimeMillis(),
                 gameProjectPath = projectState.gameProjectPath,
                 exportConfig = projectState.exportConfig,
+                viewFolders = projectState.studioViewFolders,
                 pageIndex = projectState.studioPages.map { page ->
                     UIStudioPageIndexItem(id = page.id)
                 }
@@ -209,6 +222,42 @@ class TemplateRepository(
             fileStorage.saveToFileAtomic(jsonRelPath, content)
             AppLogger.i("TemplateRepository", "✅ Slots 模板 JSON 已原子更新: $templateName")
         }
+    }
+
+    /**
+     * 单独从本地磁盘加载指定页面 `pages/{pageId}.json`。
+     * 用于每次打开视图时重新读取最新本地页面数据并自动绑定父子引用。
+     */
+    suspend fun loadStudioPage(templateName: String, pageId: String): UIStudioPage? {
+        val pageRelPath = getStudioPageRelPath(templateName, pageId)
+        val content = fileStorage.readFromFile(pageRelPath) ?: return null
+        return try {
+            val rawPage = looseJson.decodeFromString<UIStudioPage>(content)
+            val boundBlocks = rawPage.blocks.bindParents().filterIsInstance<UIStudioBlock>()
+            rawPage.copy(
+                id = rawPage.id.ifBlank { pageId },
+                blocks = boundBlocks
+            )
+        } catch (e: Exception) {
+            AppLogger.e("TemplateRepository", "❌ 加载独立页面失败: $pageId", e)
+            null
+        }
+    }
+
+    /**
+     * 获取指定页面 JSON 文件的相对工程存储路径。
+     */
+    fun getStudioPageRelPath(templateName: String, pageId: String): String {
+        val sanitizedName = sanitizeName(templateName)
+        return "$PROJECTS_DIR/$sanitizedName/pages/$pageId.json"
+    }
+
+    /**
+     * 获取指定工程 `pages/` 目录的相对存储路径。
+     */
+    fun getStudioPagesDirRelPath(templateName: String): String {
+        val sanitizedName = sanitizeName(templateName)
+        return "$PROJECTS_DIR/$sanitizedName/pages"
     }
 
     /**
@@ -322,29 +371,72 @@ class TemplateRepository(
      * @param canvasHeight 初始主视图画布高度（默认 720f）
      * @param initialViewId 初始主视图唯一 ID（默认 "MainPage"，与 pages/MainPage.json 强绑定）
      * @param persistToDisk 是否立即原子写入磁盘（默认 true）
+     * @param includeBuiltInPackages 是否默认注入内置 init 与 common 视图包及切片资产（默认 true）
      */
     suspend fun createStudioProject(
         projectName: String,
         canvasWidth: Float = 1280f,
         canvasHeight: Float = 720f,
         initialViewId: String = "MainPage",
-        persistToDisk: Boolean = true
+        persistToDisk: Boolean = true,
+        includeBuiltInPackages: Boolean = true
     ): ProjectState {
         val sanitized = sanitizeName(projectName).ifBlank { "New_UI_Project" }
         val cleanViewId = initialViewId.trim().ifBlank { "MainPage" }
+        val pages = mutableListOf(
+            UIStudioPage(
+                id = cleanViewId,
+                width = canvasWidth,
+                height = canvasHeight,
+                blocks = emptyList()
+            )
+        )
+        val folders = mutableListOf<UIViewFolder>()
+        val existingIdsLower = mutableSetOf(cleanViewId.lowercase())
+
+        if (includeBuiltInPackages) {
+            for (pkgType in BuiltInViewPackageType.entries) {
+                val folder = UIViewFolder(
+                    id = "vf_builtin_${pkgType.packageKey}_${getCurrentTimeMillis()}",
+                    name = pkgType.packageKey,
+                    parentId = null
+                )
+                folders.add(folder)
+                val builtInPages = BuiltInViewTemplates.createPages(pkgType, folder.id)
+                for (bp in builtInPages) {
+                    if (existingIdsLower.add(bp.id.lowercase())) {
+                        pages.add(bp)
+                    }
+                }
+            }
+        }
+
         val projectState = ProjectState(
             projectId = sanitized,
-            studioPages = listOf(
-                UIStudioPage(
-                    id = cleanViewId,
-                    width = canvasWidth,
-                    height = canvasHeight,
-                    blocks = emptyList()
-                )
-            )
+            studioPages = pages,
+            studioViewFolders = folders
         )
         if (persistToDisk) {
             saveTemplate(sanitized, projectState)
+            if (includeBuiltInPackages) {
+                for (pkgType in BuiltInViewPackageType.entries) {
+                    val assetBytesMap = BuiltInTemplateResourceLoader.loadAssetBytes(pkgType.packageKey)
+                    for ((fileName, bytes) in assetBytesMap) {
+                        StudioAssetManagerService.saveImageToLibrary(
+                            projectName = sanitized,
+                            imageBytes = bytes,
+                            fileName = fileName,
+                            folderPath = pkgType.packageKey,
+                            isTransparent = true,
+                            autoRemoveBg = false,
+                            conflictPolicy = NameConflictPolicy.OVERWRITE,
+                            storage = fileStorage,
+                            syncActiveWorkspace = false,
+                            showToast = false
+                        )
+                    }
+                }
+            }
         }
         return projectState
     }
@@ -429,7 +521,9 @@ class TemplateRepository(
                     projectId = config.projectId,
                     pages = emptyList(),
                     studioPages = assembledPages,
+                    studioViewFolders = config.viewFolders,
                     createdAt = config.createdAt,
+                    updatedAt = config.updatedAt,
                     gameProjectPath = config.gameProjectPath,
                     exportConfig = config.exportConfig
                 )

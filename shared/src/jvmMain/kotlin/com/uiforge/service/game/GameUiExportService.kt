@@ -1,14 +1,17 @@
 package com.uiforge.service.game
 
 import kotlinx.serialization.json.*
+import com.uiforge.getCurrentTimeMillis
+import com.uiforge.model.export.AtlasMetadataFormat
 import com.uiforge.model.export.UIExportConfig
 import com.uiforge.model.export.UIExportFormat
 import com.uiforge.model.export.UIExportManifest
-import com.uiforge.model.ui.BlockProperties
-import com.uiforge.model.ui.ImageResizeMode
-import com.uiforge.model.ui.UIBlockType
+import com.uiforge.model.gameproject.ForgeGameProjectConfig
 import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.model.ui.UIStudioPage
+import com.uiforge.model.ui.UIViewFolder
+import com.uiforge.service.atlas.AtlasPackerService
+import com.uiforge.service.atlas.AtlasSpriteInput
 import com.uiforge.ui.uistudio.model.UIAssetItem
 import com.uiforge.ui.uistudio.model.UIAssetLibrary
 import java.io.ByteArrayOutputStream
@@ -22,13 +25,124 @@ import java.util.zip.Deflater
  * 纯静态 UI 资源导出服务 (GameUiExportService)。
  *
  * 核心设计准则（职责纯化、绝对解耦）：
- * 1. 程序只专职负责将 UI Studio 视图树导出为纯静态 UI 资源（支持三种格式）；
- * 2. 程序只专职负责将切片图片资源物理同步到 res/gameui/ 静态目录；
+ * 1. 程序只专职负责将 UI Studio 视图树导出为纯静态 UI 资源（支持明文 JSON 与二进制压缩两种格式）；
+ * 2. 程序只专职负责将切片图片资源物理同步到 build/assets/{gameDir}/ 静态目录；
  * 3. 程序同步输出 export_manifest.json 元数据清单，包含当前导出格式的标准初始化代码配置 (initCodeSnippet)，
  *    供程序内嵌入的 AI 架构师读取消费；
  * 4. 程序绝对不参与业务代码 (Main.ts) 的篡改，绝对不参与编译打包与运行调度，代码与运行完全交由嵌入式 AI 自主执行！
  */
 object GameUiExportService {
+
+    /**
+     * 检查导出目录中是否已存在当前选定格式对应的完整导出资源，且时间比当前项目最后修改时间更新。
+     *
+     * @param gameRootDir 游戏工程根目录
+     * @param projectId 当前 UI Studio 工程 ID
+     * @param projectUpdatedAt 工程内存中记录的最后修改时间戳
+     * @param pages 全工程页面列表
+     * @param exportConfig 当前导出格式配置
+     * @return true 表示导出目录资源齐全且比项目最后修改时间新，可跳过导出；false 表示需要重新导出
+     */
+    fun isExportUpToDate(
+        gameRootDir: File,
+        projectId: String,
+        projectUpdatedAt: Long,
+        pages: List<UIStudioPage>,
+        exportConfig: UIExportConfig
+    ): Boolean {
+        if (!gameRootDir.exists() || !gameRootDir.isDirectory || pages.isEmpty()) return false
+
+        // 1. 校验 forge-game.json 中记录的导出格式与图集模式是否与当前配置一致
+        val config = GameScaffoldService.readForgeGameConfig(gameRootDir)
+        if (config?.exportManifest?.format != exportConfig.format) return false
+        val hadAtlasFiles = config.exportManifest?.atlasFiles?.isNotEmpty() == true
+        if (exportConfig.packAtlas != hadAtlasFiles) return false
+
+        // 2. 校验当前格式对应的导出布局产物是否全部物理存在且非空
+        val dirs = resolveEffectiveExportDirs(gameRootDir, exportConfig)
+        val outputLayoutDir = File(gameRootDir, "build/${dirs.layoutDirRelToBuild}")
+        if (!outputLayoutDir.isDirectory) return false
+        val targetExt = if (exportConfig.format == UIExportFormat.BINARY) "bin" else "json"
+        val expectedFiles = outputLayoutDir.listFiles()?.filter { it.isFile && it.extension.equals(targetExt, ignoreCase = true) } ?: emptyList()
+        if (expectedFiles.isEmpty() || expectedFiles.any { it.length() <= 0L }) {
+            return false
+        }
+        if (exportConfig.packAtlas) {
+            val outputAssetDir = File(gameRootDir, "build/${dirs.assetDirRelToBuild}")
+            val hasAtlasPng = outputAssetDir.listFiles()?.any { it.isFile && it.name.startsWith("atlas_") && it.extension.equals("png", ignoreCase = true) } == true
+            val metaExt = if (exportConfig.atlasMetadataFormat == AtlasMetadataFormat.LIBGDX_ATLAS) "atlas" else "json"
+            val hasAtlasMeta = if (exportConfig.atlasSingleMetadata) {
+                File(outputAssetDir, "atlas.$metaExt").isFile
+            } else {
+                outputAssetDir.listFiles()?.any { it.isFile && it.name.startsWith("atlas_") && it.extension.equals(metaExt, ignoreCase = true) } == true
+            }
+            if (!hasAtlasPng || !hasAtlasMeta) return false
+        }
+
+        // 2.5 校验 build/config.js 是否已注入导出清单标记（防止初始化脚手架覆盖后缺失按需加载清单）
+        val configJsFile = File(gameRootDir, "build/config.js")
+        if (configJsFile.isFile) {
+            val configJsText = runCatching { configJsFile.readText(Charsets.UTF_8) }.getOrDefault("")
+            if (!configJsText.contains("// __UIFORGE_EXPORT_BEGIN__")) {
+                return false
+            }
+        }
+
+        // 2.6 若存在游戏模块 res.js 且当前仍为空数组 res: []，强制重新导出以回写资源清单
+        val assetsRoot = File(gameRootDir, "build/assets")
+        if (assetsRoot.isDirectory) {
+            val hasEmptyResJs = assetsRoot.listFiles()
+                ?.filter { it.isDirectory && it.name != "configs" && it.name != "font" && it.name != "js" && it.name != "languages" }
+                ?.map { File(it, "res.js") }
+                ?.filter { it.isFile }
+                ?.any { resFile ->
+                    val txt = runCatching { resFile.readText(Charsets.UTF_8) }.getOrDefault("")
+                    Regex("res:\\s*\\[\\s*]").containsMatchIn(txt)
+                } ?: false
+            if (hasEmptyResJs) {
+                return false
+            }
+        }
+
+        // 3. 计算导出产物的有效时间（取最旧的产物文件时间，确保全部为最新导出）
+        val exportTime = expectedFiles.minOf { it.lastModified() }
+        if (exportTime <= 0L) return false
+
+        // 4. 计算当前项目最后修改时间（综合内存 updatedAt 与本地工程磁盘文件最大修改时间）
+        val sanitizedName = projectId.trim().replace(" ", "_")
+        val userHome = System.getProperty("user.home") ?: ""
+        val projectDir = File(userHome, ".uiforge/templates/$sanitizedName")
+        var diskProjectMaxTime = 0L
+        if (projectDir.isDirectory) {
+            val templateFile = File(projectDir, "template.json")
+            if (templateFile.exists()) {
+                diskProjectMaxTime = maxOf(diskProjectMaxTime, templateFile.lastModified())
+            }
+            val assetLibFile = File(projectDir, "asset_library.json")
+            if (assetLibFile.exists()) {
+                diskProjectMaxTime = maxOf(diskProjectMaxTime, assetLibFile.lastModified())
+            }
+            val pagesDir = File(projectDir, "pages")
+            if (pagesDir.isDirectory) {
+                pagesDir.listFiles()?.forEach { f ->
+                    if (f.isFile && f.name.endsWith(".json")) {
+                        diskProjectMaxTime = maxOf(diskProjectMaxTime, f.lastModified())
+                    }
+                }
+            }
+            val assetsDir = File(projectDir, "assets")
+            if (assetsDir.isDirectory) {
+                assetsDir.walkTopDown().forEach { f ->
+                    if (f.isFile && f.extension.lowercase() in setOf("png", "webp", "jpg", "jpeg")) {
+                        diskProjectMaxTime = maxOf(diskProjectMaxTime, f.lastModified())
+                    }
+                }
+            }
+        }
+        val effectiveProjectTime = maxOf(projectUpdatedAt, diskProjectMaxTime)
+
+        return exportTime > effectiveProjectTime
+    }
 
     /**
      * 将当前页面或全工程页面图元树与切片资产完整导出至游戏工程目录。
@@ -37,7 +151,7 @@ object GameUiExportService {
      * @param page 当前活跃页面
      * @param allPages 全工程所有平级页面列表（若为空则默认仅导出当前页面）
      * @param assetLibrary 项目切片素材库实体
-     * @param exportConfig 导出格式专属配置（三态格式、相对路径等）
+     * @param exportConfig 导出格式专属配置（二元格式、相对路径等）
      * @param onLog 实时日志回调
      */
     suspend fun exportPageToGameProject(
@@ -45,6 +159,7 @@ object GameUiExportService {
         page: UIStudioPage,
         assetLibrary: UIAssetLibrary?,
         allPages: List<UIStudioPage> = listOf(page),
+        viewFolders: List<UIViewFolder> = emptyList(),
         exportConfig: UIExportConfig = UIExportConfig(),
         onLog: (String) -> Unit = {}
     ): Result<Unit> = runCatching {
@@ -56,9 +171,10 @@ object GameUiExportService {
         val mainPageId = pagesToExport.find { it.id.equals("Main", ignoreCase = true) }?.id ?: page.id
         onLog("🚀 开始导出 UI Studio 静态界面资源 (格式: ${exportConfig.format.name}, 页面数: ${pagesToExport.size})...")
 
-        // 1. 确保切片输出目录与布局输出目录存在
-        val outputAssetDir = File(gameRootDir, "build/${exportConfig.outputAssetDir}").apply { mkdirs() }
-        val outputLayoutDir = File(gameRootDir, "build/${exportConfig.outputLayoutDir}").apply { mkdirs() }
+        // 1. 解析有效导出目录（默认归入 build/assets/{gameDir}/ 与 res.js 同目录）
+        val dirs = resolveEffectiveExportDirs(gameRootDir, exportConfig)
+        val outputAssetDir = File(gameRootDir, "build/${dirs.assetDirRelToBuild}").apply { mkdirs() }
+        val outputLayoutDir = File(gameRootDir, "build/${dirs.layoutDirRelToBuild}").apply { mkdirs() }
         val userHome = System.getProperty("user.home") ?: ""
         val appDataDir = File(userHome, ".uiforge")
 
@@ -66,9 +182,11 @@ object GameUiExportService {
         val assetHashMap = mutableMapOf<String, UIAssetItem>()
         assetLibrary?.let { collectAssetItems(it, assetHashMap) }
 
-        // 2. 扫描图元并物理同步切片图片资源
+        // 2. 扫描图元并同步切片图片资源（散图拷贝 vs 合并图集打包）
         val copiedFiles = mutableSetOf<String>()
         val blockAssetNames = mutableMapOf<String, String>() // block.id -> fileName
+        val atlasInputMap = linkedMapOf<String, File>() // fileName -> sourceFile
+        val exportedAtlasFiles = mutableListOf<String>()
 
         fun scanBlockAssets(block: UIStudioBlock) {
             val hash = block.assetHash
@@ -80,11 +198,22 @@ object GameUiExportService {
                     val fileName = File(relativePath).name
                     blockAssetNames[block.id] = fileName
 
-                    val targetFile = File(outputAssetDir, fileName)
-                    if (sourceFile.exists() && (!targetFile.exists() || targetFile.length() != sourceFile.length())) {
-                        sourceFile.copyTo(targetFile, overwrite = true)
-                        copiedFiles.add(fileName)
-                        onLog("📦 同步切片: $fileName (${assetItem.width}x${assetItem.height})")
+                    if (exportConfig.packAtlas) {
+                        if (sourceFile.exists() && !atlasInputMap.containsKey(fileName)) {
+                            atlasInputMap[fileName] = sourceFile
+                        }
+                    } else {
+                        val targetFile = File(outputAssetDir, fileName)
+                        if (sourceFile.exists() && (
+                                !targetFile.exists() ||
+                                targetFile.length() != sourceFile.length() ||
+                                sourceFile.lastModified() > targetFile.lastModified()
+                            )
+                        ) {
+                            sourceFile.copyTo(targetFile, overwrite = true)
+                            copiedFiles.add(fileName)
+                            onLog("📦 同步切片: $fileName (${assetItem.width}x${assetItem.height})")
+                        }
                     }
                 }
             }
@@ -99,78 +228,179 @@ object GameUiExportService {
             }
         }
 
-        if (copiedFiles.isNotEmpty()) {
-            onLog("✅ 本次共同步 ${copiedFiles.size} 个切片资源至 build/${exportConfig.outputAssetDir}/")
+        if (exportConfig.packAtlas) {
+            // 清理旧的散图与历史图集文件，确保图集目录纯净不残留
+            outputAssetDir.listFiles()?.forEach { file ->
+                if (file.isFile && (
+                        file.extension.lowercase() in setOf("png", "webp", "jpg", "jpeg", "atlas") ||
+                        ((file.name == "atlas.json" || file.name.startsWith("atlas_")) && file.extension.equals("json", ignoreCase = true))
+                    )
+                ) {
+                    file.delete()
+                }
+            }
+
+            if (atlasInputMap.isNotEmpty()) {
+                val spriteInputs = atlasInputMap.map { (name, file) ->
+                    AtlasSpriteInput(name = name, bytes = file.readBytes())
+                }
+                val packResult = AtlasPackerService.packBundle(
+                    inputs = spriteInputs,
+                    maxSize = exportConfig.atlasMaxSize.takeIf { it > 0 } ?: 2048,
+                    padding = exportConfig.atlasPadding,
+                    powerOfTwo = exportConfig.atlasPowerOfTwo,
+                    metadataFormat = exportConfig.atlasMetadataFormat,
+                    singleMetadata = exportConfig.atlasSingleMetadata
+                )
+                for (atlasPage in packResult.pages) {
+                    val imgFile = File(outputAssetDir, atlasPage.imageFileName)
+                    imgFile.writeBytes(atlasPage.pngBytes)
+                    exportedAtlasFiles.add("${dirs.assetDirRelToBuild}/${atlasPage.imageFileName}")
+                    if (packResult.sharedMetaFileName == null) {
+                        val metaFile = File(outputAssetDir, atlasPage.metaFileName)
+                        metaFile.writeText(atlasPage.metaContent, Charsets.UTF_8)
+                        exportedAtlasFiles.add("${dirs.assetDirRelToBuild}/${atlasPage.metaFileName}")
+                        onLog("🧩 生成图集: ${atlasPage.imageFileName} (${atlasPage.width}x${atlasPage.height}, 含 ${atlasPage.frames.size} 张切片) + ${atlasPage.metaFileName}")
+                    } else {
+                        onLog("🧩 生成图集图片: ${atlasPage.imageFileName} (${atlasPage.width}x${atlasPage.height}, 含 ${atlasPage.frames.size} 张切片)")
+                    }
+                }
+                val sharedMetaName = packResult.sharedMetaFileName
+                val sharedMetaText = packResult.sharedMetaContent
+                if (sharedMetaName != null && sharedMetaText != null) {
+                    val sharedMetaFile = File(outputAssetDir, sharedMetaName)
+                    sharedMetaFile.writeText(sharedMetaText, Charsets.UTF_8)
+                    exportedAtlasFiles.add("${dirs.assetDirRelToBuild}/$sharedMetaName")
+                    onLog("📄 生成共用坐标配置: $sharedMetaName（关联 ${packResult.pages.size} 张图集图片）")
+                }
+            } else {
+                onLog("ℹ️ 未检测到需打包的切片资源，跳过图集生成")
+            }
         } else {
-            onLog("ℹ️ 切片资源无需更新或已与磁盘保持一致")
+            // 散图模式下自动清理遗留的图集文件
+            outputAssetDir.listFiles()?.forEach { file ->
+                if (file.isFile &&
+                    (file.name.startsWith("atlas_") || file.name == "atlas.json" || file.name == "atlas.atlas") &&
+                    file.extension.lowercase() in setOf("png", "json", "atlas")
+                ) {
+                    file.delete()
+                }
+            }
+            if (copiedFiles.isNotEmpty()) {
+                onLog("✅ 本次共同步 ${copiedFiles.size} 个切片资源至 build/${dirs.assetDirRelToBuild}/")
+            } else {
+                onLog("ℹ️ 切片资源无需更新或已与磁盘保持一致")
+            }
         }
 
-        // 3. 目标目录前置定点物理清理 (格式互斥输出，彻底清除异构历史产物)
+        // 3. 目标目录前置定点物理清理 (格式互斥输出，彻底清除异构历史产物与旧版 build/res)
         purgeLegacyExportArtifacts(
             outputLayoutDir = outputLayoutDir,
             gameRootDir = gameRootDir,
             currentFormat = exportConfig.format,
+            isInsideAssets = dirs.layoutDirRelToBuild.startsWith("assets/"),
             onLog = onLog
         )
 
         // 4. 构建全工程页面的纯代码 JsonObject 内存字典
+        //    当布局输出在 assets/ 下时，Laya.URL.basePath 已包含 assets/，因此 JSON 内部引用的 src 需剥离前导 assets/ 以匹配 res.js 缓存键
+        val serializeLayoutDir = dirs.layoutDirRelToBuild.removePrefix("assets/")
         val layoutMap = mutableMapOf<String, JsonObject>()
         val jsonSerializer = Json { prettyPrint = true; encodeDefaults = true }
 
         for (p in pagesToExport) {
-            val pageJson = serializePageToJson(p, blockAssetNames, exportConfig.outputLayoutDir)
-            val pathKey = "${exportConfig.outputLayoutDir}/${p.id}.json"
+            val pageJson = serializePageToJson(p, blockAssetNames, serializeLayoutDir)
+            val pathKey = "${dirs.layoutDirRelToBuild}/${p.id}.json"
             layoutMap[pathKey] = pageJson
         }
 
-        // 5. 根据用户选定的格式进行分流精准输出 (绝不跨格式产生冗余文件)
+        // 5. 按逻辑文件夹规则分流（根目录独立单包；同根文件夹含子文件夹强制合包），再按明文/二进制编码输出
+        val folderMap = viewFolders.associateBy { it.id }
+        val standalonePagePaths = mutableListOf<String>()
+        val folderBundlesMap = mutableMapOf<String, String>()
         val exportedPagePaths = mutableListOf<String>()
-        when (exportConfig.format) {
-            UIExportFormat.SEPARATE_JSON -> {
-                // 模式 1：仅写出各页面的独立标准 JSON 文件
-                for (p in pagesToExport) {
-                    val pageJson = layoutMap["${exportConfig.outputLayoutDir}/${p.id}.json"] ?: continue
-                    val pageFile = File(outputLayoutDir, "${p.id}.json")
-                    pageFile.writeText(jsonSerializer.encodeToString(pageJson), Charsets.UTF_8)
-                    val relPath = "${exportConfig.outputLayoutDir}/${p.id}.json"
-                    exportedPagePaths.add(relPath)
-                    onLog("📄 生成独立页面布局 JSON: build/$relPath")
-                }
-                onLog("✨ 模式 1 [散装单个界面 JSON] 导出完成，共输出 ${exportedPagePaths.size} 个独立页面资源。")
-            }
+        val isBinary = exportConfig.format == UIExportFormat.BINARY
+        val ext = if (isBinary) "bin" else "json"
 
-            UIExportFormat.BUNDLE_JSON -> {
-                // 模式 2：纯粹且仅输出单一合包明文 JSON (res/layout/bundle.json，绝不输出冗余单页面)
-                val bundleObj = buildJsonObject {
-                    put("version", "1.0")
-                    put("timestamp", com.uiforge.getCurrentTimeMillis())
-                    put("layouts", JsonObject(layoutMap))
-                }
-                val bundleFile = File(outputLayoutDir, "bundle.json")
-                bundleFile.writeText(jsonSerializer.encodeToString(bundleObj), Charsets.UTF_8)
-                val bundleRelPath = "${exportConfig.outputLayoutDir}/bundle.json"
-                exportedPagePaths.add(bundleRelPath)
-                onLog("📦 模式 2 [单一合包 JSON] 导出成功: build/$bundleRelPath (内含 ${layoutMap.size} 个页面完整配置)")
-            }
+        val rootPages = mutableListOf<UIStudioPage>()
+        val groupedByRootFolder = linkedMapOf<UIViewFolder, MutableList<UIStudioPage>>()
 
-            UIExportFormat.BINARY_BUNDLE -> {
-                // 模式 3：纯粹且仅输出单一二进制压缩合包 (res/ui_bundle.bin，绝不输出冗余单页面)
-                val bundleObj = buildJsonObject {
-                    put("version", "1.0")
-                    put("timestamp", com.uiforge.getCurrentTimeMillis())
-                    put("layouts", JsonObject(layoutMap))
-                }
-                val rawJsonBytes = bundleObj.toString().toByteArray(Charsets.UTF_8)
-                val binBytes = packBinaryBundle(rawJsonBytes)
-                val resDir = File(gameRootDir, "build/res").apply { mkdirs() }
-                val binFile = File(resDir, "ui_bundle.bin")
-                binFile.writeBytes(binBytes)
-                exportedPagePaths.add("res/ui_bundle.bin")
-
-                val ratio = if (rawJsonBytes.isNotEmpty()) (binBytes.size.toFloat() / rawJsonBytes.size.toFloat() * 100).toInt() else 0
-                onLog("⚡ 模式 3 [单一二进制合包] 导出成功: build/res/ui_bundle.bin (原始: ${rawJsonBytes.size / 1024}KB -> 压缩后: ${binBytes.size / 1024}KB, 压缩比: $ratio%)")
+        for (p in pagesToExport) {
+            val rootFolder = resolveRootViewFolder(p.folderId, folderMap)
+            if (rootFolder == null) {
+                rootPages.add(p)
+            } else {
+                groupedByRootFolder.getOrPut(rootFolder) { mutableListOf() }.add(p)
             }
         }
+
+        // 5.1 根目录视图：强制独立导出为单个包（.json 或 .bin），绝不合并
+        for (p in rootPages) {
+            val pageJson = layoutMap["${dirs.layoutDirRelToBuild}/${p.id}.json"] ?: continue
+            val outFile = File(outputLayoutDir, "${p.id}.$ext")
+            val relPath = "${dirs.layoutDirRelToBuild}/${p.id}.$ext"
+            if (isBinary) {
+                val rawBytes = pageJson.toString().toByteArray(Charsets.UTF_8)
+                outFile.writeBytes(packBinaryBundle(rawBytes))
+            } else {
+                outFile.writeText(jsonSerializer.encodeToString(pageJson), Charsets.UTF_8)
+            }
+            standalonePagePaths.add(relPath)
+            exportedPagePaths.add(relPath)
+            onLog("📄 [根目录独立单页] 生成布局 ($ext): build/$relPath")
+        }
+
+        // 5.2 逻辑文件夹（含子文件夹）视图：强制合并导出为同一个 {rootFolderName}.{json|bin}
+        for ((rootFolder, groupPages) in groupedByRootFolder) {
+            val safeFolderName = rootFolder.name.trim().replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { rootFolder.id }
+            val groupLayouts = buildJsonObject {
+                for (gp in groupPages) {
+                    val pageJson = layoutMap["${dirs.layoutDirRelToBuild}/${gp.id}.json"] ?: continue
+                    put(gp.id, pageJson)
+                }
+            }
+            val packageBundle = buildJsonObject {
+                put("version", "1.0.0")
+                put("package", safeFolderName)
+                put("timestamp", getCurrentTimeMillis())
+                put("layouts", groupLayouts)
+            }
+            val outFile = File(outputLayoutDir, "$safeFolderName.$ext")
+            val relPath = "${dirs.layoutDirRelToBuild}/$safeFolderName.$ext"
+            if (isBinary) {
+                val rawBytes = packageBundle.toString().toByteArray(Charsets.UTF_8)
+                outFile.writeBytes(packBinaryBundle(rawBytes))
+            } else {
+                outFile.writeText(jsonSerializer.encodeToString(packageBundle), Charsets.UTF_8)
+            }
+            folderBundlesMap[safeFolderName] = relPath
+            exportedPagePaths.add(relPath)
+            onLog("📦 [文件夹强制合包] ${rootFolder.name} (${groupPages.size} 个视图, $ext) -> build/$relPath")
+        }
+
+        onLog("✨ 导出完成 [${exportConfig.format.name}]：独立单页 ${standalonePagePaths.size} 个，文件夹合包 ${folderBundlesMap.size} 个。")
+
+        // 5.3 动态编译写入 build/config.js 导出清单，供游戏端上线按实际存在情况加载防 404
+        syncExportStateToConfigJs(
+            gameRootDir = gameRootDir,
+            formatName = exportConfig.format.name,
+            isBinary = isBinary,
+            layoutDir = dirs.layoutDirRelToBuild,
+            assetDir = "${dirs.assetDirRelToBuild}/",
+            standalonePages = standalonePagePaths,
+            folderBundles = folderBundlesMap,
+            onLog = onLog
+        )
+
+        // 5.4 将本次导出的布局与切片资源写入 build/assets/{gameDir}/res.js
+        syncExportAssetsToResJs(
+            gameRootDir = gameRootDir,
+            isBinary = isBinary,
+            assetDirRel = dirs.assetDirRelToBuild,
+            outputAssetDir = outputAssetDir,
+            exportedPagePaths = exportedPagePaths,
+            onLog = onLog
+        )
 
         // 6. 自动清理已废弃的历史 TypeScript 布局源码文件 (若存在)
         val oldTsFile = File(gameRootDir, "game/src/ui/layoutConfig.ts")
@@ -186,19 +416,25 @@ object GameUiExportService {
         }
 
         // 8. 将导出元数据清单与初始化代码配置记录至工程根目录的 forge-game.json (或工程根目录)
-        val initSnippet = generateInitCodeSnippet(exportConfig.format, mainPageId, exportConfig.outputLayoutDir)
+        val initSnippet = generateInitCodeSnippet(
+            format = exportConfig.format,
+            mainPageId = mainPageId,
+            layoutDir = dirs.layoutDirRelToBuild,
+            assetDir = "${dirs.assetDirRelToBuild}/"
+        )
         val manifest = UIExportManifest(
             format = exportConfig.format,
-            timestamp = com.uiforge.getCurrentTimeMillis(),
+            timestamp = getCurrentTimeMillis(),
             mainPageId = mainPageId,
             exportedPages = exportedPagePaths,
-            initCodeSnippet = initSnippet
+            initCodeSnippet = initSnippet,
+            atlasFiles = exportedAtlasFiles
         )
         val forgeGameFile = File(gameRootDir, "forge-game.json")
         if (forgeGameFile.exists()) {
             try {
-                val oldConfig = jsonSerializer.decodeFromString<com.uiforge.model.gameproject.ForgeGameProjectConfig>(forgeGameFile.readText(Charsets.UTF_8))
-                val updatedConfig = oldConfig.copy(exportManifest = manifest, updatedAt = com.uiforge.getCurrentTimeMillis())
+                val oldConfig = jsonSerializer.decodeFromString<ForgeGameProjectConfig>(forgeGameFile.readText(Charsets.UTF_8))
+                val updatedConfig = oldConfig.copy(exportManifest = manifest, updatedAt = getCurrentTimeMillis())
                 forgeGameFile.writeText(jsonSerializer.encodeToString(updatedConfig), Charsets.UTF_8)
                 onLog("📋 导出清单与初始化代码已成功记录至工程根配置: forge-game.json")
             } catch (e: Exception) {
@@ -222,16 +458,173 @@ object GameUiExportService {
     }
 
     /**
+     * 向上溯源解析视图所属的顶级根逻辑文件夹（支持任意深度子文件夹；带环路保护）
+     */
+    private fun resolveRootViewFolder(folderId: String?, folderMap: Map<String, UIViewFolder>): UIViewFolder? {
+        if (folderId.isNullOrBlank()) return null
+        var current = folderMap[folderId] ?: return null
+        val visited = mutableSetOf(current.id)
+        while (current.parentId != null) {
+            val parent = folderMap[current.parentId] ?: break
+            if (!visited.add(parent.id)) break
+            current = parent
+        }
+        return current
+    }
+
+    /**
+     * 将本次导出结果动态编译写入 build/config.js，确保游戏端按实际导出情况按需加载，彻底防 404
+     */
+    private fun syncExportStateToConfigJs(
+        gameRootDir: File,
+        formatName: String,
+        isBinary: Boolean,
+        layoutDir: String,
+        assetDir: String,
+        standalonePages: List<String>,
+        folderBundles: Map<String, String>,
+        onLog: (String) -> Unit
+    ) {
+        val configJsFile = File(gameRootDir, "build/config.js")
+        if (!configJsFile.exists() || !configJsFile.isFile) return
+        val exportJson = Json { prettyPrint = true; encodeDefaults = true }
+        val initType = if (isBinary) "arraybuffer" else "json"
+        try {
+            val initEntries = mutableListOf<String>()
+            (folderBundles["init"] ?: folderBundles["init_layout"])?.let { path ->
+                initEntries.add("    {url: ${exportJson.encodeToString(toBaseUrlRelativePath(path))}, type: \"$initType\"}")
+            }
+            folderBundles["common"]?.let { path ->
+                initEntries.add("    {url: ${exportJson.encodeToString(toBaseUrlRelativePath(path))}, type: \"$initType\"}")
+            }
+            val initBlock = if (initEntries.isEmpty()) {
+                "init = [];"
+            } else {
+                "init = [\n${initEntries.joinToString(",\n")}\n];"
+            }
+            val commonBlock = folderBundles["common"]?.let { path ->
+                "common = [\n    {url: ${exportJson.encodeToString(toBaseUrlRelativePath(path))}, type: \"$initType\"}\n];"
+            } ?: "common = [];"
+
+            val exportedObj = buildJsonObject {
+                put("format", formatName)
+                put("layoutDir", layoutDir)
+                put("assetDir", assetDir)
+                put("standalonePages", JsonArray(standalonePages.map { JsonPrimitive(it) }))
+                put("folderBundles", buildJsonObject {
+                    folderBundles.forEach { (k, v) -> put(k, v) }
+                })
+            }
+            val blockText = """
+                |// __UIFORGE_EXPORT_BEGIN__
+                |$initBlock
+                |$commonBlock
+                |window.__uiforgeExported = ${exportJson.encodeToString(exportedObj)};
+                |// __UIFORGE_EXPORT_END__
+            """.trimMargin()
+
+            val oldContent = configJsFile.readText(Charsets.UTF_8)
+            val markerRegex = Regex("// __UIFORGE_EXPORT_BEGIN__[\\s\\S]*?// __UIFORGE_EXPORT_END__")
+            val newContent = if (markerRegex.containsMatchIn(oldContent)) {
+                markerRegex.replace(oldContent, Regex.escapeReplacement(blockText))
+            } else {
+                "$oldContent\n\n$blockText\n"
+            }
+            configJsFile.writeText(newContent, Charsets.UTF_8)
+            onLog("📝 已动态更新 build/config.js 导出清单（防 404 按需加载配置同步完毕）")
+        } catch (e: Exception) {
+            onLog("⚠️ 更新 build/config.js 导出清单失败: ${e.message}")
+        }
+    }
+
+    /**
+     * 将本次导出的布局配置与切片图片资源同步写入游戏模块 res.js 的 res 数组中（路径相对于 baseUrls = ["./assets/"]）。
+     */
+    private fun syncExportAssetsToResJs(
+        gameRootDir: File,
+        isBinary: Boolean,
+        assetDirRel: String,
+        outputAssetDir: File,
+        exportedPagePaths: List<String>,
+        onLog: (String) -> Unit
+    ) {
+        val assetsRoot = File(gameRootDir, "build/assets")
+        if (!assetsRoot.isDirectory) return
+        val resJsFiles = assetsRoot.listFiles()
+            ?.filter { it.isDirectory && it.name != "configs" && it.name != "font" && it.name != "js" && it.name != "languages" }
+            ?.map { File(it, "res.js") }
+            ?.filter { it.isFile }
+            ?: emptyList()
+        if (resJsFiles.isEmpty()) return
+
+        val jsonCodec = Json { encodeDefaults = true }
+        val cleanAssetDir = assetDirRel.trim().trim('/')
+        val layoutType = if (isBinary) "arraybuffer" else "json"
+        val entries = mutableListOf<String>()
+
+        for (relPath in exportedPagePaths) {
+            val url = jsonCodec.encodeToString(toBaseUrlRelativePath(relPath))
+            entries.add("        {url: $url, type: \"$layoutType\"}")
+        }
+
+        val imageFiles = outputAssetDir.listFiles()
+            ?.filter { it.isFile && it.extension.lowercase() in setOf("png", "webp", "jpg", "jpeg") }
+            ?.sortedBy { it.name }
+            ?: emptyList()
+        for (img in imageFiles) {
+            val url = jsonCodec.encodeToString(toBaseUrlRelativePath("$cleanAssetDir/${img.name}"))
+            entries.add("        {url: $url, type: \"image\"}")
+        }
+
+        val atlasMetaFiles = outputAssetDir.listFiles()
+            ?.filter {
+                it.isFile &&
+                    (it.name.startsWith("atlas_") || it.name == "atlas.json" || it.name == "atlas.atlas") &&
+                    it.extension.lowercase() in setOf("json", "atlas")
+            }
+            ?.sortedBy { it.name }
+            ?: emptyList()
+        for (meta in atlasMetaFiles) {
+            val url = jsonCodec.encodeToString(toBaseUrlRelativePath("$cleanAssetDir/${meta.name}"))
+            val metaType = if (meta.extension.equals("json", ignoreCase = true)) "json" else "text"
+            entries.add("        {url: $url, type: \"$metaType\"}")
+        }
+
+        val resArrayBlock = if (entries.isEmpty()) {
+            "res: []"
+        } else {
+            "res: [\n${entries.joinToString(",\n")}\n    ]"
+        }
+        val resFieldRegex = Regex("res:\\s*\\[[\\s\\S]*?]")
+
+        for (resJsFile in resJsFiles) {
+            try {
+                val oldText = resJsFile.readText(Charsets.UTF_8)
+                val newText = if (resFieldRegex.containsMatchIn(oldText)) {
+                    resFieldRegex.replaceFirst(oldText, Regex.escapeReplacement(resArrayBlock))
+                } else {
+                    oldText
+                }
+                resJsFile.writeText(newText, Charsets.UTF_8)
+                onLog("📝 已同步 ${entries.size} 项导出资源至 build/assets/${resJsFile.parentFile.name}/res.js")
+            } catch (e: Exception) {
+                onLog("⚠️ 更新 res.js 失败 (${resJsFile.name}): ${e.message}")
+            }
+        }
+    }
+
+    /**
      * 根据当前选定的导出格式，精准生成对应的 TypeScript 初始化调用代码片段
      */
     fun generateInitCodeSnippet(
         format: UIExportFormat,
         mainPageId: String = "Main",
-        layoutDir: String = "res/layout"
+        layoutDir: String = "assets",
+        assetDir: String = "assets/"
     ): String = when (format) {
-        UIExportFormat.SEPARATE_JSON -> """
-// [模式 1: 散装单页面独立 JSON 加载范式]
-tsCore.UIFactory.resBasePath = "res/gameui/";
+        UIExportFormat.PLAIN_JSON -> """
+// [明文 JSON 格式加载范式（根目录单页独立加载，文件夹按合包加载）]
+tsCore.UIFactory.resBasePath = "$assetDir";
 const layout = await Laya.loader.load("$layoutDir/$mainPageId.json", Laya.Loader.JSON);
 const mainPanel = tsCore.UIFactory.createPanel(layout, width, height);
 if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
@@ -239,21 +632,10 @@ if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
 }
         """.trimIndent()
 
-        UIExportFormat.BUNDLE_JSON -> """
-// [模式 2: 单一合包明文 JSON 加载范式]
-tsCore.UIFactory.resBasePath = "res/gameui/";
-const bundle = await Laya.loader.load("$layoutDir/bundle.json", Laya.Loader.JSON);
-tsCore.UIFactory.registerBundle(bundle);
-const mainPanel = tsCore.UIFactory.createFromConfig("$layoutDir/$mainPageId.json");
-if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
-    fgui.GRoot.inst.addChild(mainPanel);
-}
-        """.trimIndent()
-
-        UIExportFormat.BINARY_BUNDLE -> """
-// [模式 3: 单一二进制高压合包加载范式]
-tsCore.UIFactory.resBasePath = "res/gameui/";
-await tsCore.UIFactory.loadBundle("res/ui_bundle");
+        UIExportFormat.BINARY -> """
+// [二进制压缩格式加载范式（28 字节 UIFB 头 + Raw-Deflate）]
+tsCore.UIFactory.resBasePath = "$assetDir";
+await tsCore.UIFactory.loadBundle("$layoutDir/$mainPageId");
 const mainPanel = tsCore.UIFactory.createFromConfig("$layoutDir/$mainPageId.json");
 if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
     fgui.GRoot.inst.addChild(mainPanel);
@@ -268,30 +650,7 @@ if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
         page: UIStudioPage,
         assetNameMap: Map<String, String>,
         layoutDir: String = "res/layout"
-    ): JsonObject = buildJsonObject {
-        put("type", "panel")
-        put("name", page.id.ifBlank { "MainView" })
-        put("x", 0)
-        put("y", 0)
-        put("width", page.width.toInt())
-        put("height", page.height.toInt())
-
-        if (page.controllers.isNotEmpty()) {
-            put("controllers", JsonArray(page.controllers))
-        }
-
-        if (page.transitions.isNotEmpty()) {
-            put("transitions", JsonArray(page.transitions))
-        }
-
-        val elementsArray = buildJsonArray {
-            for (block in page.blocks) {
-                if (!block.isVisible) continue
-                add(serializeBlockToJson(block, assetNameMap, layoutDir))
-            }
-        }
-        put("elements", elementsArray)
-    }
+    ): JsonObject = GameUiLayoutSerializer.serializePageToJson(page, assetNameMap, layoutDir)
 
     /**
      * 递归将单个 UIStudioBlock 序列化为符合 UIFactory 标准的 JsonObject
@@ -300,324 +659,7 @@ if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
         block: UIStudioBlock,
         assetNameMap: Map<String, String>,
         layoutDir: String = "res/layout"
-    ): JsonObject = buildJsonObject {
-        val assetFileName = assetNameMap[block.id]
-        val x = block.bounds.left.toInt()
-        val y = block.bounds.top.toInt()
-        val w = block.bounds.width.toInt()
-        val h = block.bounds.height.toInt()
-        val alpha = block.opacity
-
-        // ★ 外部组件引用解耦：若该节点为组件引用实例 (targetPageId != null)，输出 src 外部引用属性，零 children！
-        if (!block.targetPageId.isNullOrBlank()) {
-            put("type", "panel")
-            put("name", block.id)
-            put("src", "$layoutDir/${block.targetPageId}.json")
-            put("x", x)
-            put("y", y)
-            put("width", w)
-            put("height", h)
-            if (alpha < 1.0f) put("alpha", alpha)
-            return@buildJsonObject
-        }
-
-        when (block.type) {
-            UIBlockType.BUTTON -> {
-                val props = block.properties as? BlockProperties.ButtonProperties ?: BlockProperties.ButtonProperties()
-                put("type", "button")
-                put("name", block.id)
-                put("x", x)
-                put("y", y)
-                put("width", w)
-                put("height", h)
-                if (alpha < 1.0f) put("alpha", alpha)
-                put("downEffect", props.downEffect)
-                put("downEffectValue", props.downEffectValue)
-                if (props.mode != "Common") put("mode", props.mode)
-                if (props.relatedController.isNotBlank()) put("relatedController", props.relatedController)
-                if (props.pageId.isNotBlank()) put("pageId", props.pageId)
-                if (props.text.isNotBlank()) put("text", props.text)
-
-                val btnElements = buildJsonArray {
-                    if (!assetFileName.isNullOrBlank()) {
-                        add(buildJsonObject {
-                            put("type", "icon")
-                            put("name", "${block.id}_icon")
-                            put("url", assetFileName)
-                            put("x", 0)
-                            put("y", 0)
-                            put("width", w)
-                            put("height", h)
-                        })
-                    }
-                    for (child in block.children) {
-                        if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir))
-                    }
-                }
-                put("elements", btnElements)
-            }
-
-            UIBlockType.LIST -> {
-                val props = block.properties as? BlockProperties.ListProperties ?: BlockProperties.ListProperties()
-                put("type", "list")
-                put("name", block.id)
-                put("x", x)
-                put("y", y)
-                put("width", w)
-                put("height", h)
-                if (alpha < 1.0f) put("alpha", alpha)
-                put("listLayout", props.listLayout)
-                put("lineGap", props.safeLineGap)
-                put("columnGap", props.safeColumnGap)
-                if (props.safeItemWidth > 0) put("itemWidth", props.safeItemWidth)
-                if (props.safeItemHeight > 0) put("itemHeight", props.safeItemHeight)
-                put("align", props.align)
-                put("verticalAlign", props.verticalAlign)
-                if (props.scrollType >= 0) {
-                    put("scrollType", props.scrollType)
-                    put("overflow", props.overflow)
-                }
-                if (props.safeLineCount > 0) put("lineCount", props.safeLineCount)
-                if (props.safeColumnCount > 0) put("columnCount", props.safeColumnCount)
-                if (props.autoResizeItem) put("autoResizeItem", true)
-                if (props.selectionMode != "None") put("selectionMode", props.selectionMode)
-                if (props.defaultItem.isNotBlank()) {
-                    put("defaultItem", props.defaultItem)
-                }
-                if (block.children.isNotEmpty()) {
-                    val listElements = buildJsonArray {
-                        for (child in block.children) {
-                            if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir))
-                        }
-                    }
-                    put("elements", listElements)
-                }
-            }
-
-            UIBlockType.PROGRESS_BAR -> {
-                val props = block.properties as? BlockProperties.ProgressBarProperties ?: BlockProperties.ProgressBarProperties()
-                put("type", "progressBar")
-                put("name", block.id)
-                put("x", x)
-                put("y", y)
-                put("width", w)
-                put("height", h)
-                if (alpha < 1.0f) put("alpha", alpha)
-                put("max", props.max)
-                put("value", props.value)
-                put("titleType", props.titleType)
-            }
-
-            UIBlockType.SLIDER -> {
-                val props = block.properties as? BlockProperties.SliderProperties ?: BlockProperties.SliderProperties()
-                put("type", "slider")
-                put("name", block.id)
-                put("x", x)
-                put("y", y)
-                put("width", w)
-                put("height", h)
-                if (alpha < 1.0f) put("alpha", alpha)
-                put("min", props.min)
-                put("max", props.max)
-                put("value", props.value)
-                put("step", props.step)
-                put("wholeNumbers", props.wholeNumbers)
-            }
-
-            UIBlockType.COMBO_BOX, UIBlockType.POPUP_MENU -> {
-                val props = block.properties as? BlockProperties.ComboBoxProperties ?: BlockProperties.ComboBoxProperties()
-                put("type", "comboBox")
-                put("name", block.id)
-                put("x", x)
-                put("y", y)
-                put("width", w)
-                put("height", h)
-                if (alpha < 1.0f) put("alpha", alpha)
-                put("items", JsonArray(props.items.map { JsonPrimitive(it) }))
-                put("selectedIndex", props.selectedIndex)
-                put("visibleItemCount", props.visibleItemCount)
-            }
-
-            UIBlockType.LOADER -> {
-                val props = block.properties as? BlockProperties.LoaderProperties ?: BlockProperties.LoaderProperties()
-                val url = props.url.ifBlank { assetFileName ?: "" }
-                put("type", "icon")
-                put("name", block.id)
-                put("url", url)
-                put("x", x)
-                put("y", y)
-                put("width", w)
-                put("height", h)
-                if (alpha < 1.0f) put("alpha", alpha)
-                put("fill", props.fill)
-                if (props.clip) put("clip", true)
-                put("align", props.align)
-                put("valign", props.verticalAlign)
-            }
-
-            UIBlockType.SPINE -> {
-                val props = block.properties as? BlockProperties.SpineProperties ?: BlockProperties.SpineProperties()
-                put("type", "spine")
-                put("name", block.id)
-                put("x", x)
-                put("y", y)
-                put("width", w)
-                put("height", h)
-                if (alpha < 1.0f) put("alpha", alpha)
-                put("animationName", props.animationName)
-                put("skinName", props.skinName)
-                put("loop", props.loop)
-                put("timeScale", props.timeScale)
-            }
-
-            UIBlockType.SCROLL_BAR -> {
-                val props = block.properties as? BlockProperties.ScrollBarProperties ?: BlockProperties.ScrollBarProperties()
-                put("type", "scrollBar")
-                put("name", block.id)
-                put("x", x)
-                put("y", y)
-                put("width", w)
-                put("height", h)
-                if (alpha < 1.0f) put("alpha", alpha)
-                put("fixedGripSize", props.fixedGripSize)
-                put("arrowButton", props.arrowButton)
-            }
-
-            UIBlockType.COMPONENT -> {
-                val props = block.properties as? BlockProperties.ViewProperties ?: BlockProperties.ViewProperties()
-                put("type", "panel")
-                put("name", block.id)
-                put("x", x)
-                put("y", y)
-                put("width", w)
-                put("height", h)
-                if (alpha < 1.0f) put("alpha", alpha)
-                if (props.layoutType != "none") {
-                    put("layoutType", props.layoutType)
-                    put("gap", props.gap)
-                    if (props.flexWrap) put("flexWrap", true)
-                    if (props.alignItems != "flex-start") put("alignItems", props.alignItems)
-                    if (props.justifyContent != "flex-start") put("justifyContent", props.justifyContent)
-                }
-                if (props.scrollType >= 0) {
-                    put("scrollType", props.scrollType)
-                    put("overflow", props.overflow)
-                }
-                if (props.backgroundColor.isNotBlank()) {
-                    put("background", buildJsonObject {
-                        put("type", "graph")
-                        put("fillColor", props.backgroundColor)
-                    })
-                }
-                val childElements = buildJsonArray {
-                    for (child in block.children) {
-                        if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir))
-                    }
-                }
-                put("elements", childElements)
-            }
-
-            UIBlockType.TEXT -> {
-                val props = block.properties as? BlockProperties.TextProperties ?: BlockProperties.TextProperties()
-                val textVal = props.text.ifBlank { block.id }
-                val hAlign = props.horizontalAlign.lowercase()
-                val vAlign = if (props.verticalAlign.equals("CENTER", true)) "middle" else props.verticalAlign.lowercase()
-                put("type", "text")
-                put("name", block.id)
-                put("text", textVal)
-                put("fontSize", props.textSize)
-                put("color", props.textColor)
-                put("align", hAlign)
-                put("valign", vAlign)
-                if (props.isUbb) put("isUbb", true)
-                if (props.isBold) put("bold", true)
-                if (props.isItalic) put("italic", true)
-                if (props.underline) put("underline", true)
-                if (props.singleLine) put("singleLine", true)
-                if (props.strokeWidth > 0 && props.strokeColor.isNotBlank()) {
-                    put("stroke", props.strokeWidth)
-                    put("strokeColor", props.strokeColor)
-                }
-                if (props.leading != 4) put("leading", props.leading)
-                if (props.letterSpacing != 0) put("letterSpacing", props.letterSpacing)
-                if (props.autoSize != "both") put("autoSize", props.autoSize)
-                put("x", x)
-                put("y", y)
-                put("width", w)
-                put("height", h)
-                if (alpha < 1.0f) put("alpha", alpha)
-            }
-
-            UIBlockType.INPUT -> {
-                val props = block.properties as? BlockProperties.InputProperties ?: BlockProperties.InputProperties()
-                put("type", "text")
-                put("isInput", true)
-                put("name", block.id)
-                if (props.hintText.isNotBlank()) put("promptText", props.hintText)
-                put("fontSize", props.textSize)
-                put("color", props.textColor)
-                if (props.maxLength > 0) put("maxLength", props.maxLength)
-                if (props.isPassword) put("isPassword", true)
-                put("singleLine", props.singleLine)
-                put("x", x)
-                put("y", y)
-                put("width", w)
-                put("height", h)
-                if (alpha < 1.0f) put("alpha", alpha)
-            }
-
-            else -> {
-                val imgProps = block.properties as? BlockProperties.ImageProperties
-                if (block.children.isNotEmpty()) {
-                    put("type", "panel")
-                    put("name", block.id)
-                    put("x", x)
-                    put("y", y)
-                    put("width", w)
-                    put("height", h)
-                    if (alpha < 1.0f) put("alpha", alpha)
-                    val containerElements = buildJsonArray {
-                        if (!assetFileName.isNullOrBlank()) {
-                            add(buildJsonObject {
-                                put("type", "icon")
-                                put("name", "${block.id}_bg")
-                                put("url", assetFileName)
-                                put("x", 0)
-                                put("y", 0)
-                                put("width", w)
-                                put("height", h)
-                            })
-                        }
-                        for (child in block.children) {
-                            if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir))
-                        }
-                    }
-                    put("elements", containerElements)
-                } else if (!assetFileName.isNullOrBlank()) {
-                    put("type", "icon")
-                    put("name", block.id)
-                    put("url", assetFileName)
-                    if (imgProps != null && imgProps.resizeMode == ImageResizeMode.NINE_PATCH) {
-                        val np = imgProps.ninePatchConfig
-                        put("sizeGrid", "${np.left},${np.top},${np.right},${np.bottom}")
-                    }
-                    put("x", x)
-                    put("y", y)
-                    put("width", w)
-                    put("height", h)
-                    if (alpha < 1.0f) put("alpha", alpha)
-                } else {
-                    put("type", "panel")
-                    put("name", block.id)
-                    put("x", x)
-                    put("y", y)
-                    put("width", w)
-                    put("height", h)
-                    if (alpha < 1.0f) put("alpha", alpha)
-                }
-            }
-        }
-    }
+    ): JsonObject = GameUiLayoutSerializer.serializeBlockToJson(block, assetNameMap, layoutDir)
 
     /**
      * 将原始合包 JSON 字节流封包为标准的 28 字节头部 + Raw-Deflate 高压二进制文件流 (ui_bundle.bin)。
@@ -658,56 +700,93 @@ if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
     }
 
     /**
-     * 前置定点物理清理非当前模式的历史异构导出产物。
-     *
-     * 清理契约：
-     * 1. 当格式为 BUNDLE_JSON 时：自动清除全部独立单页 {pageId}.json 与 ui_bundle.bin，仅留 bundle.json 与 manifest；
-     * 2. 当格式为 BINARY_BUNDLE 时：自动清除全部独立单页 {pageId}.json 与 bundle.json，仅留 ui_bundle.bin 与 manifest；
-     * 3. 当格式为 SEPARATE_JSON 时：自动清除 bundle.json 与 ui_bundle.bin，保持纯净单文件散装结构。
+     * 前置定点物理清理非当前编码格式的历史异构导出产物。
      */
     private fun purgeLegacyExportArtifacts(
         outputLayoutDir: File,
         gameRootDir: File,
         currentFormat: UIExportFormat,
+        isInsideAssets: Boolean = false,
         onLog: (String) -> Unit
     ) {
         if (!outputLayoutDir.exists()) return
 
         var purgedCount = 0
-
-        // 1. 清理 build/res/ui_bundle.bin (若非二进制模式)
-        if (currentFormat != UIExportFormat.BINARY_BUNDLE) {
-            val legacyBin = File(gameRootDir, "build/res/ui_bundle.bin")
-            if (legacyBin.exists()) {
-                legacyBin.delete()
+        val legacyResBin = File(gameRootDir, "build/res/ui_bundle.bin")
+        if (legacyResBin.exists()) {
+            legacyResBin.delete()
+            purgedCount++
+        }
+        if (isInsideAssets) {
+            val legacyResDir = File(gameRootDir, "build/res")
+            if (legacyResDir.exists()) {
+                legacyResDir.deleteRecursively()
                 purgedCount++
-                onLog("🧹 [格式切换自动净化] 已清除历史二进制合包: build/res/ui_bundle.bin")
             }
         }
 
-        // 2. 清理 build/res/layout/bundle.json (若非合包 JSON 模式)
-        if (currentFormat != UIExportFormat.BUNDLE_JSON) {
-            val legacyBundleJson = File(outputLayoutDir, "bundle.json")
-            if (legacyBundleJson.exists()) {
-                legacyBundleJson.delete()
+        val obsoleteExt = if (currentFormat == UIExportFormat.BINARY) "json" else "bin"
+        val layoutFiles = outputLayoutDir.listFiles() ?: emptyArray()
+        for (f in layoutFiles) {
+            if (f.isFile && f.extension.equals(obsoleteExt, ignoreCase = true)) {
+                f.delete()
                 purgedCount++
-                onLog("🧹 [格式切换自动净化] 已清除历史合包清单: build/res/layout/bundle.json")
+            }
+        }
+        if (purgedCount > 0) {
+            onLog("🧹 [格式切换自动净化] 已自动清理 $purgedCount 个旧格式历史导出产物")
+        }
+    }
+
+    private fun resolveEffectiveExportDirs(
+        gameRootDir: File,
+        exportConfig: UIExportConfig
+    ): EffectiveExportDirs {
+        val assetsRoot = File(gameRootDir, "build/assets")
+        val detectedGameDir = if (assetsRoot.isDirectory) {
+            assetsRoot.listFiles()
+                ?.firstOrNull { it.isDirectory && File(it, "res.js").isFile }
+                ?.name
+        } else null
+
+        val cfgName = GameScaffoldService.readForgeGameConfig(gameRootDir)?.gameProjectName
+        val gameDirName = detectedGameDir ?: cfgName?.let { raw ->
+            val parts = raw.trim().split(Regex("[^A-Za-z0-9]+")).filter { it.isNotBlank() }
+            if (parts.isEmpty()) null else {
+                val joined = parts.joinToString("") { p -> p.lowercase().replaceFirstChar { it.uppercase() } }
+                val safe = if (joined.first().isDigit()) "Game$joined" else joined
+                safe.replaceFirstChar { it.lowercase() }
             }
         }
 
-        // 3. 清理全部独立单页面 {pageId}.json (若处于合包模式 BUNDLE_JSON 或 BINARY_BUNDLE)
-        if (currentFormat.isBundle) {
-            val layoutFiles = outputLayoutDir.listFiles() ?: emptyArray()
-            for (f in layoutFiles) {
-                // 仅保留合包文件 bundle.json，其余单页面与旧 manifest 全部清理
-                if (f.isFile && f.name.endsWith(".json") && f.name != "bundle.json") {
-                    f.delete()
-                    purgedCount++
-                }
-            }
-            if (purgedCount > 0) {
-                onLog("🧹 [格式切换自动净化] 当前为合包模式 [${currentFormat.name}]，已自动清理 $purgedCount 个历史散装单页面 JSON！")
-            }
+        val defaultLayout = exportConfig.outputLayoutDir.trim().trim('/')
+        val defaultAsset = exportConfig.outputAssetDir.trim().trim('/')
+        val effectiveLayout = if (gameDirName != null && (defaultLayout == "res/layout" || defaultLayout.isBlank())) {
+            "assets/$gameDirName"
+        } else {
+            defaultLayout.ifBlank { "assets" }
+        }
+        val effectiveAsset = if (gameDirName != null && (defaultAsset == "res/gameui" || defaultAsset.isBlank())) {
+            "assets/$gameDirName"
+        } else {
+            defaultAsset.ifBlank { "assets" }
+        }
+        return EffectiveExportDirs(
+            layoutDirRelToBuild = effectiveLayout,
+            assetDirRelToBuild = effectiveAsset,
+            gameDirName = gameDirName
+        )
+    }
+
+    /**
+     * 将相对于 build/ 的路径转换为相对于 build/assets/ (baseUrls = ["./assets/"]) 的路径
+     */
+    private fun toBaseUrlRelativePath(relToBuild: String): String {
+        val clean = relToBuild.trim().trimStart('/')
+        return if (clean.startsWith("assets/")) {
+            clean.removePrefix("assets/")
+        } else {
+            "../$clean"
         }
     }
 }

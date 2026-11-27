@@ -15,5 +15,6 @@ data class TurnCheckpoint(
     val projectSnapshot: ProjectState,
     val assetLibrarySnapshot: UIAssetLibrary,
     val currentViewId: String?,
-    val openViewIds: List<String>
+    val openViewIds: List<String>,
+    val unloadedPageIds: Set<String> = emptySet()
 )

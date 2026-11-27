@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.uiforge.model.ui.UIBlock
+import com.uiforge.ui.theme.canvasSelection
 import com.uiforge.utils.calculateBlockAbsoluteBounds
 import com.uiforge.utils.findBlockById
 import kotlin.math.abs
@@ -74,7 +75,7 @@ fun BlockSelectionOverlay(
 
     if (selectedItems.isEmpty()) return
 
-    val cyanColor = Color(0xFF00E5FF)
+    val selectionColor = MaterialTheme.colorScheme.canvasSelection
     val shadowColor = Color(0xCC000000)
 
     Box(
@@ -103,7 +104,7 @@ fun BlockSelectionOverlay(
                 val handleRadius = (4.5.dp / zoom).coerceIn(3.5.dp, 6.5.dp).toPx()
                 val handleStroke = (1.5.dp / zoom).coerceIn(1.dp, 2.dp).toPx()
 
-                // A. 双层高对比度外框：外层黑影衬底 + 内层霓虹青主线
+                // A. 双层高对比度外框：外层黑影衬底 + 内层高亮主线
                 drawRect(
                     color = shadowColor,
                     topLeft = Offset(leftPx, topPx),
@@ -111,7 +112,7 @@ fun BlockSelectionOverlay(
                     style = Stroke(width = shadowStrokeWidth)
                 )
                 drawRect(
-                    color = cyanColor,
+                    color = selectionColor,
                     topLeft = Offset(leftPx, topPx),
                     size = Size(widthPx, heightPx),
                     style = Stroke(width = mainStrokeWidth)
@@ -147,9 +148,9 @@ fun BlockSelectionOverlay(
                         radius = handleRadius,
                         center = pt
                     )
-                    // 手柄青色内描边
+                    // 手柄内描边
                     drawCircle(
-                        color = cyanColor,
+                        color = selectionColor,
                         radius = handleRadius,
                         center = pt,
                         style = Stroke(width = handleStroke)
@@ -186,7 +187,7 @@ fun BlockSelectionOverlay(
                 Surface(
                     shape = RoundedCornerShape(4.dp),
                     color = Color(0xE61A1C1E),
-                    border = BorderStroke(0.6.dp, cyanColor.copy(alpha = 0.85f)),
+                    border = BorderStroke(0.6.dp, selectionColor.copy(alpha = 0.85f)),
                     shadowElevation = 3.dp
                 ) {
                     Row(
@@ -195,7 +196,7 @@ fun BlockSelectionOverlay(
                     ) {
                         Text(
                             text = "${wInt} × ${hInt}",
-                            color = cyanColor,
+                            color = selectionColor,
                             fontSize = (11f / zoom).coerceIn(10f, 13f).sp,
                             style = MaterialTheme.typography.labelSmall
                         )

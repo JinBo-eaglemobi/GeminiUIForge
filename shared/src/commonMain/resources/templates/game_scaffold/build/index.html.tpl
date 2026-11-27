@@ -2,7 +2,6 @@
 <html>
 <head>
     <meta charset='utf-8'/>
-    <!--    <meta name='viewport' content='width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover'/>-->
     <meta name='renderer' content='webkit'>
     <meta name='apple-mobile-web-app-capable' content='yes'/>
     <meta name='full-screen' content='true'/>
@@ -11,6 +10,7 @@
     <meta name='laya' logoimg='logo.png' logobkcolor='#000000' screenorientation='{{SCREEN_ORIENTATION}}' cacheid='fffffffff'/>
     <meta http-equiv='X-UA-Compatible' content='IE=edge,chrome=1'>
     <title>{{PROJECT_NAME}}</title>
+    <link rel="icon" href="data:,">
     <style id="outfit-font-face">
         @font-face {
             font-family: 'Outfit';
@@ -38,14 +38,13 @@
     function backGame() {
         window.location.replace("./config.js")
     }
-
 </script>
 <script type="text/javascript">
     // 顶层窗口且无壳注入 APP 时，同步加载自定义加载页（iframe 嵌入不加载）
     (function () {
         if (window.APP) return;
         try { if (window.top !== window.self) return; } catch (e) { return; }
-        // document.write('<script src="./loadingPage.js"><\/script>');
+        document.write('<script src="./loadingPage.js"><\/script>');
     })();
 </script>
 <script type="text/javascript" src="./index.js"></script>

@@ -24,6 +24,8 @@ import com.uiforge.ui.component.dialog.draggableDialogHandle
 import com.uiforge.ui.component.dialog.rememberDraggableDialogState
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -50,6 +52,7 @@ private data class ViewSizePresetItem(
 fun NewViewDialog(
     defaultWidth: Float,
     defaultHeight: Float,
+    existingViewIds: List<String> = emptyList(),
     onDismiss: () -> Unit,
     onConfirm: (name: String, width: Float, height: Float) -> Unit
 ) {
@@ -61,11 +64,13 @@ fun NewViewDialog(
 
     val draggableState = rememberDraggableDialogState()
 
+    val trimmedName = viewName.trim()
+    val isDuplicateName = trimmedName.isNotBlank() && existingViewIds.any { it.equals(trimmedName, ignoreCase = true) }
     val parsedWidth = widthText.toIntOrNull()
     val parsedHeight = heightText.toIntOrNull()
     val isWidthValid = parsedWidth != null && parsedWidth in 100..10000
     val isHeightValid = parsedHeight != null && parsedHeight in 100..10000
-    val canConfirm = viewName.isNotBlank() && isWidthValid && isHeightValid
+    val canConfirm = trimmedName.isNotBlank() && !isDuplicateName && isWidthValid && isHeightValid
 
     val presets = remember {
         listOf(
@@ -115,11 +120,19 @@ fun NewViewDialog(
                     onValueChange = { viewName = it },
                     label = { Text(stringResource(Res.string.new_view_name_label)) },
                     placeholder = { Text(stringResource(Res.string.new_view_name_placeholder)) },
+                    isError = isDuplicateName,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
                     onEnterConfirm = doConfirm
                 )
+                if (isDuplicateName) {
+                    Text(
+                        text = stringResource(Res.string.view_duplicate_name_error, trimmedName),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
 
                 // 主选项：自定义画布尺寸输入区
                 Column(
@@ -129,7 +142,7 @@ fun NewViewDialog(
                     Text(
                         text = stringResource(Res.string.new_view_size_section_title),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold
                     )
 
@@ -199,12 +212,12 @@ fun NewViewDialog(
                         presets.forEachIndexed { index, preset ->
                             val isSelected = index == matchingPresetIndex
                             val containerColor = if (isSelected) {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                                MaterialTheme.colorScheme.selectedBackground
                             } else {
                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                             }
                             val border = if (isSelected) {
-                                BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder)
                             } else null
 
                             Surface(
@@ -238,7 +251,7 @@ fun NewViewDialog(
                                                 Icon(
                                                     imageVector = Icons.Default.Check,
                                                     contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    tint = MaterialTheme.colorScheme.onSurface,
                                                     modifier = Modifier.size(14.dp)
                                                 )
                                             }
@@ -248,14 +261,14 @@ fun NewViewDialog(
                                             text = "${preset.width.toInt()} × ${preset.height.toInt()}",
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                     }
 
                                     Text(
                                         text = preset.nameZh,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }

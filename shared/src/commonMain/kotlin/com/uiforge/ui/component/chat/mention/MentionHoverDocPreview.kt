@@ -27,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import com.uiforge.model.chat.MentionPayload
+import com.uiforge.ui.theme.canvasBackground
 import com.uiforge.utils.readLocalFileBytes
 
 /**
@@ -65,7 +66,7 @@ fun MentionHoverDocPreview(
     ) {
         // 1. 文档正文摘录视口
         Surface(
-            color = Color(0xFF0F172A),
+            color = MaterialTheme.colorScheme.canvasBackground,
             shape = RoundedCornerShape(8.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
             modifier = Modifier
@@ -85,7 +86,7 @@ fun MentionHoverDocPreview(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
                                 strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }

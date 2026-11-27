@@ -37,6 +37,8 @@ import androidx.compose.ui.geometry.Offset
 import com.uiforge.ui.feature.workspace.BlockSpecificProperties
 import com.uiforge.ui.feature.workspace.CollapsibleSection
 import com.uiforge.ui.theme.AppShapes
+import com.uiforge.ui.theme.appSwitchColors
+import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.utils.AppLogger
 import com.uiforge.utils.ResourceBindingValidator
 import com.uiforge.utils.Toast
@@ -125,22 +127,16 @@ fun LayoutPropertyContent(
                                 Spacer(Modifier.weight(1f))
                                 Icon(Icons.Default.ArrowDropDown, null)
                             }
-                            DropdownMenu(
+                            AppMenu(
                                 expanded = pageMenuExpanded,
                                 onDismissRequest = { pageMenuExpanded = false },
-                                modifier = Modifier.width(260.dp)
+                                tier = AppMenuTier.COMPACT
                             ) {
                                 state.project.pages.forEach { p ->
-                                    DropdownMenuItem(
-                                        text = { Text(p.id, style = MaterialTheme.typography.bodyMedium) },
-                                        onClick = { viewModel.switchPage(p.id); pageMenuExpanded = false },
-                                        leadingIcon = {
-                                            if (p.id == page.id) Icon(
-                                                Icons.Default.Check,
-                                                null,
-                                                Modifier.size(18.dp)
-                                            )
-                                        }
+                                    AppMenuItemRow(
+                                        title = p.id,
+                                        isSelected = p.id == page.id,
+                                        onClick = { viewModel.switchPage(p.id); pageMenuExpanded = false }
                                     )
                                 }
                             }
@@ -206,6 +202,7 @@ fun LayoutPropertyContent(
                         Switch(
                             checked = state.isPureEngineeringMode,
                             onCheckedChange = { viewModel.togglePureEngineeringMode() },
+                            colors = MaterialTheme.colorScheme.appSwitchColors(),
                             modifier = Modifier.size(36.dp)
                         )
                     }
@@ -314,7 +311,7 @@ fun LayoutPropertyContent(
                                 Text(
                                     text = stringResource(Res.string.res_binding_title),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (isBindingInvalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                                    color = if (isBindingInvalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                                 )
                                 IconButton(
                                     onClick = { viewModel.refreshResourceConfig() },
@@ -323,7 +320,7 @@ fun LayoutPropertyContent(
                                         .pointerHoverIcon(PointerIcon.Hand)
                                         .tip("重新读取并解析最新的配置表"),
                                     colors = IconButtonDefaults.iconButtonColors(
-                                        contentColor = MaterialTheme.colorScheme.primary
+                                        contentColor = MaterialTheme.colorScheme.onSurface
                                     )
                                 ) {
                                     Icon(
@@ -344,7 +341,7 @@ fun LayoutPropertyContent(
                                     contentColor = if (isBindingInvalid) {
                                         MaterialTheme.colorScheme.error
                                     } else if (hasBinding) {
-                                        MaterialTheme.colorScheme.primary
+                                        MaterialTheme.colorScheme.onSurface
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     }
@@ -441,7 +438,7 @@ fun LayoutPropertyContent(
                         Text(
                             "坐标与尺寸",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             EditableInfoItem(
@@ -556,7 +553,8 @@ fun LayoutPropertyContent(
                             checked = selectedBlock.shouldClipOverflow,
                             onCheckedChange = { checked ->
                                 viewModel.assetManager.updateBlock(selectedBlock.copy(clipOverflow = checked))
-                            }
+                            },
+                            colors = MaterialTheme.colorScheme.appSwitchColors()
                         )
                     }
                 }
@@ -597,7 +595,7 @@ fun LayoutPropertyContent(
                                 )
                                 // 右下角精致小编辑画笔提示图标
                                 Surface(
-                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+                                    color = MaterialTheme.colorScheme.selectedBackground,
                                     shape = AppShapes.extraSmall,
                                     modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp)
                                 ) {
@@ -609,13 +607,13 @@ fun LayoutPropertyContent(
                                             Icons.Default.Edit,
                                             contentDescription = null,
                                             modifier = Modifier.size(11.dp),
-                                            tint = MaterialTheme.colorScheme.primary
+                                            tint = MaterialTheme.colorScheme.onSurface
                                         )
                                         Spacer(Modifier.width(2.dp))
                                         Text(
                                             text = "点击加工",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                     }
                                 }
@@ -722,7 +720,10 @@ fun LayoutPropertyContent(
                             onClick = { showImg2ImgStudioDialog = true },
                             modifier = Modifier.fillMaxWidth().height(42.dp).tip("打开 AI 视觉工作室"),
                             shape = AppShapes.medium,
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.onSurface,
+                                contentColor = MaterialTheme.colorScheme.surface
+                            ),
                             enabled = !state.isGenerating
                         ) {
                             Icon(Icons.Default.AutoAwesome, null, Modifier.size(18.dp))

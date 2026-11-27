@@ -35,6 +35,7 @@ import uiforge.composeapp.generated.resources.code_block_unfold_all_scopes_tip
 import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.codeAccent
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -95,7 +96,7 @@ fun AppMarkdownCodeHeader(
                         text = stringResource(Res.string.code_block_collapsed_lines_hint, lineCount),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
-                            color = Color(0xFF5C6370)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         )
                     )
                 }
@@ -114,7 +115,7 @@ fun AppMarkdownCodeHeader(
                         contentDescription = scopeTip,
                         tooltip = scopeTip,
                         tier = AppIconButtonTier.COMPACT,
-                        tint = if (areAllScopesFolded) Color(0xFF61AFEF) else Color(0xFFABB2BF)
+                        tint = if (areAllScopesFolded) MaterialTheme.colorScheme.codeAccent else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -136,7 +137,7 @@ fun AppMarkdownCodeHeader(
                             Icon(
                                 Icons.Default.ContentCopy,
                                 contentDescription = copyTip,
-                                tint = Color(0xFFABB2BF),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(spacing.iconCompactSize)
                             )
                         }
@@ -154,14 +155,14 @@ fun AppMarkdownCodeHeader(
                             Icon(
                                 Icons.Default.UnfoldMore,
                                 contentDescription = expandTip,
-                                tint = Color(0xFFABB2BF),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(spacing.iconCompactSize)
                             )
                         } else {
                             Icon(
                                 Icons.Default.UnfoldLess,
                                 contentDescription = collapseTip,
-                                tint = Color(0xFFABB2BF),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(spacing.iconCompactSize)
                             )
                         }

@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * 将 Hex 字符串转换为 Compose Color
@@ -143,7 +144,7 @@ fun ColorPickerField(
                                 .background(color)
                                 .border(
                                     2.dp, 
-                                    if (presetHex.equals(hexColor, ignoreCase = true)) MaterialTheme.colorScheme.primary else Color.Transparent, 
+                                    if (presetHex.equals(hexColor, ignoreCase = true)) MaterialTheme.colorScheme.selectedBorder else Color.Transparent, 
                                     CircleShape
                                 )
                                 .clickable {
@@ -192,10 +193,10 @@ fun TextStyleToolbar(
             // Font Style
             Row {
                 IconToggleButton(checked = isBold, onCheckedChange = onBoldChanged) {
-                    Icon(Icons.Default.FormatBold, contentDescription = "加粗", tint = if(isBold) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                    Icon(Icons.Default.FormatBold, contentDescription = "加粗", tint = if(isBold) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface)
                 }
                 IconToggleButton(checked = isItalic, onCheckedChange = onItalicChanged) {
-                    Icon(Icons.Default.FormatItalic, contentDescription = "倾斜", tint = if(isItalic) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                    Icon(Icons.Default.FormatItalic, contentDescription = "倾斜", tint = if(isItalic) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface)
                 }
             }
 

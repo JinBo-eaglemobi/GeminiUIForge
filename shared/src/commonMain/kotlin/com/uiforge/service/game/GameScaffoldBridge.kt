@@ -1,6 +1,7 @@
 package com.uiforge.service.game
 
 import com.uiforge.model.export.UIExportConfig
+import com.uiforge.model.ui.UIViewFolder
 import com.uiforge.model.gameproject.ForgeGameProjectConfig
 import com.uiforge.model.gameproject.GameProjectInspection
 import com.uiforge.model.ui.UIStudioPage
@@ -39,12 +40,34 @@ interface GameScaffoldBridge {
         projectName: String,
         canvasWidth: Int,
         canvasHeight: Int,
+        resBasePath: String = "res/gameui/",
+        subPageKeys: List<String> = emptyList(),
         onProgress: (step: Int, total: Int, message: String) -> Unit = { _, _, _ -> },
         onLog: (String) -> Unit = {}
     ): Result<ForgeGameProjectConfig>
 
     /** 获取可用于在浏览器中运行 index.html 的本地服务 URL 地址 */
     fun getPreviewUrl(gameRootDirPath: String): String?
+
+    /**
+     * 检查导出目录中是否已存在当前格式对应的完整导出资源，且其时间比当前项目最后修改时间更新
+     */
+    suspend fun isExportUpToDate(
+        gameRootDirPath: String,
+        projectId: String,
+        projectUpdatedAt: Long,
+        pages: List<UIStudioPage>,
+        exportConfig: UIExportConfig
+    ): Boolean = false
+
+    /**
+     * 检查外部游戏工程源码库是否有更新变化，若有则编译生成运行 JS 库
+     * @return Result<Boolean> true=执行了编译并成功，false=源码无变化跳过编译
+     */
+    suspend fun compileGameSourceIfNeeded(
+        gameRootDirPath: String,
+        onLog: (String) -> Unit = {}
+    ): Result<Boolean> = Result.success(false)
 
     /**
      * 将当前 UI Studio 页面图元树与切片资产导出到游戏项目，并执行一次 rollup 极速编译打包
@@ -54,6 +77,7 @@ interface GameScaffoldBridge {
         page: UIStudioPage,
         assetLibrary: UIAssetLibrary?,
         allPages: List<UIStudioPage> = listOf(page),
+        viewFolders: List<UIViewFolder> = emptyList(),
         exportConfig: UIExportConfig = UIExportConfig(),
         onLog: (String) -> Unit = {}
     ): Result<Unit>

@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import com.uiforge.ui.component.markdown.AppMarkdown
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * 全场景通用生成中打字/思考状态气泡组件 (一文件一 Composable)
@@ -35,7 +36,7 @@ fun CommonGeneratingBubble(
                 CircularProgressIndicator(
                     modifier = Modifier.size(16.dp),
                     strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
@@ -44,7 +45,7 @@ fun CommonGeneratingBubble(
         Surface(
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
             shape = RoundedCornerShape(4.dp, 16.dp, 16.dp, 16.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder)
         ) {
             Column(modifier = Modifier.padding(spacing.medium)) {
                 if (streamingText.isNotBlank()) {

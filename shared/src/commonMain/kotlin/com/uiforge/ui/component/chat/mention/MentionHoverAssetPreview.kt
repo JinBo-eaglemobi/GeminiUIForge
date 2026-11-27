@@ -30,6 +30,9 @@ import org.jetbrains.compose.resources.stringResource
 import com.uiforge.data.TemplateFile
 import com.uiforge.model.chat.MentionItem
 import com.uiforge.model.chat.MentionPayload
+import com.uiforge.ui.theme.badgeBackground
+import com.uiforge.ui.theme.badgeContent
+import com.uiforge.ui.theme.canvasBackground
 import com.uiforge.utils.readLocalFileBytes
 import com.uiforge.utils.toImageBitmap
 
@@ -71,7 +74,7 @@ fun MentionHoverAssetPreview(
     ) {
         // 1. 深色视口
         Surface(
-            color = Color(0xFF0F172A),
+            color = MaterialTheme.colorScheme.canvasBackground,
             shape = RoundedCornerShape(8.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
             modifier = Modifier
@@ -117,7 +120,7 @@ fun MentionHoverAssetPreview(
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     bitmap != null -> {
@@ -187,7 +190,7 @@ fun MentionHoverAssetPreview(
                 if (payload != null && payload.width > 0 && payload.height > 0) {
                     Surface(
                         shape = RoundedCornerShape(4.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
+                        color = MaterialTheme.colorScheme.badgeBackground
                     ) {
                         Text(
                             text = "${payload.width} × ${payload.height} px",
@@ -195,7 +198,7 @@ fun MentionHoverAssetPreview(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.sp
                             ),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = MaterialTheme.colorScheme.badgeContent,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                         )
                     }

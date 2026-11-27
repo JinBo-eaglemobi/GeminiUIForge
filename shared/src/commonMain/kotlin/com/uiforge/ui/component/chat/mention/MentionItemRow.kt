@@ -33,6 +33,8 @@ import org.jetbrains.compose.resources.stringResource
 import com.uiforge.model.chat.MentionCategory
 import com.uiforge.model.chat.MentionItem
 import com.uiforge.ui.component.tip
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.utils.MentionFuzzyMatcher
 
 /**
@@ -49,7 +51,7 @@ fun MentionItemRow(
     onHoverEvent: ((Boolean) -> Unit)? = null
 ) {
     val bgColor = if (isFocused) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+        MaterialTheme.colorScheme.selectedBackground
     } else {
         Color.Transparent
     }
@@ -57,7 +59,7 @@ fun MentionItemRow(
     val borderModifier = if (isFocused) {
         Modifier.border(
             width = 1.dp,
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+            color = MaterialTheme.colorScheme.selectedBorder,
             shape = RoundedCornerShape(6.dp)
         )
     } else {
@@ -100,14 +102,14 @@ fun MentionItemRow(
             Icon(
                 imageVector = item.icon,
                 contentDescription = null,
-                tint = if (isFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (isFocused) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(Modifier.width(8.dp))
         }
 
         // 2. 中段标题与副标题
-        val primaryColor = MaterialTheme.colorScheme.primary
+        val primaryColor = MaterialTheme.colorScheme.onSurface
         val annotatedTitle = remember(item.title, highlightTokens, primaryColor) {
             if (highlightTokens.isEmpty()) {
                 AnnotatedString(item.title)
@@ -139,7 +141,7 @@ fun MentionItemRow(
             Text(
                 text = annotatedTitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (isFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -181,7 +183,7 @@ fun MentionItemRow(
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardReturn,
                 contentDescription = enterTip,
-                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 modifier = Modifier.size(14.dp)
             )
         }

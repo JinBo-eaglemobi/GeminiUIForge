@@ -8,6 +8,7 @@ import com.uiforge.model.ui.UIBlock
 import com.uiforge.model.ui.UIBlockType
 import com.uiforge.model.ui.UIPage
 import com.uiforge.model.ui.UIStudioPage
+import com.uiforge.model.ui.UIViewFolder
 
 /**
  * 顶级数据模型：应用模板工程 (ProjectState)
@@ -30,8 +31,12 @@ data class ProjectState(
     val pages: List<UIPage> = emptyList(),
     /** UI Studio 独立工作台的视图界面集合（图元模型为 UIStudioBlock，不含任何路径引用属性；传统 Slots 工程恒为空） */
     val studioPages: List<UIStudioPage> = emptyList(),
+    /** UI Studio 视图界面逻辑文件夹集合（仅用于 UI 面板功能分组与导出合并，磁盘页面仍位于同一目录） */
+    val studioViewFolders: List<UIViewFolder> = emptyList(),
     /** 模板创建时间戳（毫秒） */
     val createdAt: Long = 0L,
+    /** 模板最后修改时间戳（毫秒） */
+    val updatedAt: Long = 0L,
     /** 绑定的外部游戏工程物理根目录（为 UI Studio 提供游戏运行预览与代码生成对接） */
     val gameProjectPath: String? = null,
     /** UI Studio 专属资源导出配置（定制格式模式、路径等，首次弹窗配置并持久化） */

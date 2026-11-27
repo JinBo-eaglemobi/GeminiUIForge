@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
@@ -37,6 +36,9 @@ import com.uiforge.model.app.UIModule
 import com.uiforge.service.mcp.UiRoadmapRegistry
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.badgeBackground
+import com.uiforge.ui.theme.canvasBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.utils.Toast
 import com.uiforge.ui.component.ToastType
 
@@ -112,7 +114,7 @@ fun ModuleCard(
                             contentDescription = "Cover for $rawTitle",
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(Color.LightGray),
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                             contentScale = ContentScale.Crop
                         )
                     }
@@ -122,7 +124,7 @@ fun ModuleCard(
                                 .fillMaxSize()
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(Color(0xFF1E1B4B), Color(0xFF0F172A))
+                                        listOf(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.canvasBackground)
                                     )
                                 ),
                             contentAlignment = Alignment.Center
@@ -144,7 +146,7 @@ fun ModuleCard(
                                 .fillMaxSize()
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(Color(0xFF1E1B4B), Color(0xFF0F172A))
+                                        listOf(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.canvasBackground)
                                     )
                                 ),
                             contentAlignment = Alignment.Center
@@ -155,8 +157,8 @@ fun ModuleCard(
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                                    color = MaterialTheme.colorScheme.badgeBackground,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder),
                                     modifier = Modifier.size(56.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
@@ -164,7 +166,7 @@ fun ModuleCard(
                                             imageVector = Icons.Default.Layers,
                                             contentDescription = null,
                                             modifier = Modifier.size(28.dp),
-                                            tint = MaterialTheme.colorScheme.primary
+                                            tint = MaterialTheme.colorScheme.onSurface
                                         )
                                     }
                                 }
@@ -176,13 +178,13 @@ fun ModuleCard(
                                 }
                                 Surface(
                                     shape = RoundedCornerShape(9999.dp),
-                                    color = Color.White.copy(alpha = 0.08f),
-                                    border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.15f))
+                                    color = MaterialTheme.colorScheme.badgeBackground,
+                                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.selectedBorder)
                                 ) {
                                     Text(
                                         text = resolutionText,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White.copy(alpha = 0.75f),
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                     )
                                 }
@@ -195,8 +197,8 @@ fun ModuleCard(
                 if (module.projectState?.isUiStudioProject == true) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = Color.Black.copy(alpha = 0.65f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                        color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.65f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder),
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(8.dp)
@@ -210,13 +212,13 @@ fun ModuleCard(
                                 imageVector = Icons.Default.AutoAwesome,
                                 contentDescription = null,
                                 modifier = Modifier.size(11.dp),
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "UI Studio",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -227,7 +229,7 @@ fun ModuleCard(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.65f)),
+                            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.65f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(
@@ -236,14 +238,14 @@ fun ModuleCard(
                         ) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(36.dp),
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 strokeWidth = 3.dp
                             )
                             Spacer(modifier = Modifier.height(spacing.small))
                             Text(
                                 text = generatingStatus,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(horizontal = spacing.small)
                             )

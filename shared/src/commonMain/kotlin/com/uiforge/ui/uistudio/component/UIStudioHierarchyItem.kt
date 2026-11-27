@@ -46,6 +46,9 @@ import com.uiforge.model.ui.BlockProperties
 import com.uiforge.model.ui.DropPosition
 import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.model.ui.UIBlockType
+import com.uiforge.ui.component.AppMenu
+import com.uiforge.ui.component.AppMenuItemRow
+import com.uiforge.ui.component.AppMenuTier
 import com.uiforge.ui.component.getIcon
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
@@ -95,7 +98,6 @@ fun UIStudioHierarchyItem(
 ) {
     val spacing = LocalAppSpacing.current
     val dynamicBodyStyle = if (spacing.isCompact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium
-    val dynamicMenuStyle = if (spacing.isCompact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge
     val state = viewModel.state
     val copy = rememberClipboardAction()
     val isSelected = state.selectedBlockId == block.id
@@ -139,11 +141,7 @@ fun UIStudioHierarchyItem(
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val hostWidth = maxWidth
-            val minMenuWidth = maxOf(190.dp, hostWidth * 0.85f)
-            val maxMenuWidth = maxOf(250.dp, hostWidth)
-
+        Box(modifier = Modifier.fillMaxWidth()) {
             val itemBorder = when {
                 isHovered && dropPosition == DropPosition.INSIDE -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.selectedBorder)
                 isSelected -> BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder)
@@ -353,48 +351,38 @@ fun UIStudioHierarchyItem(
             }
 
             // 右键 / 更多操作上下文菜单 (纯中文)
-            DropdownMenu(
+            AppMenu(
                 expanded = showContextMenu,
                 onDismissRequest = { showContextMenu = false },
-                modifier = Modifier
-                    .widthIn(min = minMenuWidth, max = maxMenuWidth)
-                    .shadow(elevation = 10.dp, shape = RoundedCornerShape(10.dp))
-                    .border(
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                        RoundedCornerShape(10.dp)
-                    )
-                    .background(
-                        MaterialTheme.colorScheme.surfaceContainerHigh,
-                        RoundedCornerShape(10.dp)
-                    )
+                tier = AppMenuTier.COMPACT
             ) {
-                DropdownMenuItem(
-                    text = { Text("上移一层", style = dynamicMenuStyle) },
-                    leadingIcon = { Icon(Icons.Default.KeyboardArrowUp, null, modifier = Modifier.size(spacing.iconCompactSize)) },
+                AppMenuItemRow(
+                    title = "上移一层",
+                    icon = Icons.Default.KeyboardArrowUp,
                     onClick = {
                         viewModel.canvasEditor.moveBlockUp(block.id, templateRepo)
                         showContextMenu = false
                     }
                 )
-                DropdownMenuItem(
-                    text = { Text("下移一层", style = dynamicMenuStyle) },
-                    leadingIcon = { Icon(Icons.Default.KeyboardArrowDown, null, modifier = Modifier.size(spacing.iconCompactSize)) },
+                AppMenuItemRow(
+                    title = "下移一层",
+                    icon = Icons.Default.KeyboardArrowDown,
                     onClick = {
                         viewModel.canvasEditor.moveBlockDown(block.id, templateRepo)
                         showContextMenu = false
                     }
                 )
-                DropdownMenuItem(
-                    text = { Text("置于顶层", style = dynamicMenuStyle) },
-                    leadingIcon = { Icon(Icons.Default.VerticalAlignTop, null, modifier = Modifier.size(spacing.iconCompactSize)) },
+                AppMenuItemRow(
+                    title = "置于顶层",
+                    icon = Icons.Default.VerticalAlignTop,
                     onClick = {
                         viewModel.canvasEditor.bringBlockToFront(block.id, templateRepo)
                         showContextMenu = false
                     }
                 )
-                DropdownMenuItem(
-                    text = { Text("置于底层", style = dynamicMenuStyle) },
-                    leadingIcon = { Icon(Icons.Default.VerticalAlignBottom, null, modifier = Modifier.size(spacing.iconCompactSize)) },
+                AppMenuItemRow(
+                    title = "置于底层",
+                    icon = Icons.Default.VerticalAlignBottom,
                     onClick = {
                         viewModel.canvasEditor.sendBlockToBack(block.id, templateRepo)
                         showContextMenu = false
@@ -407,15 +395,9 @@ fun UIStudioHierarchyItem(
                 )
 
                 // 锁定/解锁组件
-                DropdownMenuItem(
-                    text = { Text(if (block.isLocked) "解除锁定" else "锁定组件", style = dynamicMenuStyle) },
-                    leadingIcon = {
-                        Icon(
-                            if (block.isLocked) Icons.Default.LockOpen else Icons.Default.Lock,
-                            null,
-                            modifier = Modifier.size(spacing.iconCompactSize)
-                        )
-                    },
+                AppMenuItemRow(
+                    title = if (block.isLocked) "解除锁定" else "锁定组件",
+                    icon = if (block.isLocked) Icons.Default.LockOpen else Icons.Default.Lock,
                     onClick = {
                         viewModel.canvasEditor.toggleBlockLock(block.id, templateRepo)
                         showContextMenu = false
@@ -428,9 +410,9 @@ fun UIStudioHierarchyItem(
                 } else null
                 val openablePageId = block.targetPageId?.takeIf { it.isNotBlank() } ?: listDefaultItem
                 if (openablePageId != null && state.project?.studioPages?.any { it.id == openablePageId } == true) {
-                    DropdownMenuItem(
-                        text = { Text(if (block.type == UIBlockType.LIST) "打开子项单页 ($openablePageId)" else "打开独立页面视图", style = dynamicMenuStyle) },
-                        leadingIcon = { Icon(Icons.Default.Layers, null, modifier = Modifier.size(spacing.iconCompactSize)) },
+                    AppMenuItemRow(
+                        title = if (block.type == UIBlockType.LIST) "打开子项单页 ($openablePageId)" else "打开独立页面视图",
+                        icon = Icons.Default.Layers,
                         onClick = {
                             viewModel.pageManager.openContainerTab(block.id)
                             showContextMenu = false
@@ -439,9 +421,9 @@ fun UIStudioHierarchyItem(
                 }
 
                 if (isContainer && block.targetPageId.isNullOrBlank()) {
-                    DropdownMenuItem(
-                        text = { Text("解散父容器", style = dynamicMenuStyle) },
-                        leadingIcon = { Icon(Icons.Default.LayersClear, null, modifier = Modifier.size(spacing.iconCompactSize)) },
+                    AppMenuItemRow(
+                        title = "解散父容器",
+                        icon = Icons.Default.LayersClear,
                         onClick = {
                             viewModel.canvasEditor.ungroupContainer(block.id, templateRepo)
                             showContextMenu = false
@@ -456,9 +438,9 @@ fun UIStudioHierarchyItem(
 
                 if (!block.assetHash.isNullOrBlank()) {
                     val shortHash = block.assetHash.toShortHash()
-                    DropdownMenuItem(
-                        text = { Text("复制资源哈希 (Hash)", style = dynamicMenuStyle) },
-                        leadingIcon = { Icon(Icons.Default.ContentCopy, null, modifier = Modifier.size(spacing.iconCompactSize)) },
+                    AppMenuItemRow(
+                        title = "复制资源哈希 (Hash)",
+                        icon = Icons.Default.ContentCopy,
                         onClick = {
                             copy(shortHash, "已复制资源哈希: $shortHash")
                             showContextMenu = false
@@ -466,27 +448,29 @@ fun UIStudioHierarchyItem(
                     )
                 }
 
-                DropdownMenuItem(
-                    text = { Text("复制图元 ID", style = dynamicMenuStyle) },
-                    leadingIcon = { Icon(Icons.Default.ContentCopy, null, modifier = Modifier.size(spacing.iconCompactSize)) },
+                AppMenuItemRow(
+                    title = "复制图元 ID",
+                    icon = Icons.Default.ContentCopy,
                     onClick = {
                         copy(block.id, "已复制图元 ID: ${block.id}")
                         showContextMenu = false
                     }
                 )
 
-                DropdownMenuItem(
-                    text = { Text("重命名", style = dynamicMenuStyle) },
-                    leadingIcon = { Icon(Icons.Default.Edit, null, modifier = Modifier.size(spacing.iconCompactSize)) },
+                AppMenuItemRow(
+                    title = "重命名",
+                    icon = Icons.Default.Edit,
                     onClick = {
                         viewModel.canvasEditor.startRenameBlock(block.id)
                         showContextMenu = false
                     }
                 )
 
-                DropdownMenuItem(
-                    text = { Text("删除组件", style = dynamicMenuStyle, color = MaterialTheme.colorScheme.error) },
-                    leadingIcon = { Icon(Icons.Default.DeleteOutline, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(spacing.iconCompactSize)) },
+                AppMenuItemRow(
+                    title = "删除组件",
+                    icon = Icons.Default.DeleteOutline,
+                    iconTint = MaterialTheme.colorScheme.error,
+                    textColor = MaterialTheme.colorScheme.error,
                     onClick = {
                         viewModel.canvasEditor.requestDeleteBlock(block.id, templateRepo)
                         showContextMenu = false

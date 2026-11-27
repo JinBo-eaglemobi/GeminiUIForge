@@ -1,243 +1,164 @@
 package com.uiforge.ui.component
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import uiforge.composeapp.generated.resources.Res
-import uiforge.composeapp.generated.resources.*
-import org.jetbrains.compose.resources.stringResource
-
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Help
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Hub
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.Color
-import com.uiforge.service.mcp.McpController
-import androidx.compose.ui.text.font.FontWeight
-
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import com.uiforge.model.app.AppScreen
-import com.uiforge.state.app.AppGlobalState
-import com.uiforge.ui.component.tip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.uiforge.service.mcp.McpController
 import com.uiforge.ui.component.topbar.LocalTopBarContainer
 import com.uiforge.ui.component.topbar.LocalTopBarTransformer
 import com.uiforge.ui.component.topbar.TopBarItem
 import com.uiforge.ui.theme.AppShapes
-import com.uiforge.viewmodel.AppViewModel
+import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.badgeBackground
+import com.uiforge.ui.theme.badgeContent
+import com.uiforge.ui.theme.success
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.app_name
+import uiforge.composeapp.generated.resources.back_to_home
+import uiforge.composeapp.generated.resources.menu_help
+import uiforge.composeapp.generated.resources.menu_settings
+import uiforge.composeapp.generated.resources.topbar_back_cd
+import uiforge.composeapp.generated.resources.topbar_help_tip
+import uiforge.composeapp.generated.resources.topbar_mcp_cd
+import uiforge.composeapp.generated.resources.topbar_mcp_config_tip
+import uiforge.composeapp.generated.resources.topbar_mcp_running_tip
+import uiforge.composeapp.generated.resources.topbar_settings_tip
 
 /**
- * 应用顶部导航栏组件。
- * 提供返回、标题显示、当前模式标识以及核心功能按钮（保存、云资产、帮助、设置）。
+ * 全局统一顶部导航栏组件。
+ * 收口全应用（大厅、模板工作区、游戏工程、UI Studio）公共视觉骨架、面包屑插槽、
+ * 业务右侧工具管线及系统级通用入口（MCP 服务中心、帮助、设置与桌面端窗口控制）。
  *
- * @param viewModel 全局主控视图模型
- * @param globalState 全局主控状态机
- * @param onNavigateHome 点击返回首页的回调
- * @param onCloudAssetManagerClicked 点击云端资产管理的回调
- * @param onCompileClicked 点击编译配置的回调
- * @param onSettingsClicked 点击应用设置的回调
- * @param onHelpClicked 点击帮助的回调
+ * @param modeBadge 当前模式标识徽章文本
+ * @param showBackButton 是否显示返回按钮
+ * @param onNavigateBack 点击返回按钮回调
+ * @param backTooltip 返回按钮悬浮提示文案
+ * @param showBreadcrumbSlash 是否在品牌名称与模式徽章之间显示面包屑斜杠
+ * @param leftTrailingContent 左侧模式徽章后的扩展插槽（如工程名称与分辨率药丸）
+ * @param leadingRightItems 当前页面专属的右侧操作项列表
+ * @param onMcpClicked 点击 MCP 服务中心的回调
+ * @param onHelpClicked 点击帮助按钮的回调
+ * @param onSettingsClicked 点击设置按钮的回调
+ * @param modifier 外部修饰符
  */
 @Composable
 fun AppTopBar(
-    viewModel: AppViewModel,
-    globalState: AppGlobalState,
-    onNavigateHome: () -> Unit,
-    onCloudAssetManagerClicked: () -> Unit = {},
-    onCompileClicked: () -> Unit = {},
-    onGlobalStyleClicked: () -> Unit = {},
-    onLiveOverlayPreviewClicked: () -> Unit = {},
-    onSettingsClicked: () -> Unit = {},
+    modeBadge: String,
+    showBackButton: Boolean,
+    onNavigateBack: () -> Unit,
+    backTooltip: String = stringResource(Res.string.back_to_home),
+    showBreadcrumbSlash: Boolean = false,
+    leftTrailingContent: (@Composable RowScope.() -> Unit)? = null,
+    leadingRightItems: List<TopBarItem> = emptyList(),
     onMcpClicked: () -> Unit = {},
-    onHelpClicked: () -> Unit = {}
+    onHelpClicked: () -> Unit = {},
+    onSettingsClicked: () -> Unit = {},
+    modifier: Modifier = Modifier
 ) {
-    val currentScreen = globalState.currentScreen
-    val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+    val spacing = LocalAppSpacing.current
+    val dynamicTitleStyle = if (spacing.isCompact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge
+    val dynamicBadgeStyle = if (spacing.isCompact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
+    val borderColor = MaterialTheme.colorScheme.outlineVariant
     val containerWrapper = LocalTopBarContainer.current
     val transformer = LocalTopBarTransformer.current
     val isMcpRunning by McpController.isRunning.collectAsState()
 
-    val rightItems = mutableListOf<TopBarItem>()
-
-    if (currentScreen == AppScreen.HOME) {
-        rightItems.add(
-            TopBarItem("refresh") {
-                IconButton(
-                    onClick = { viewModel.dispatchRefreshHomeEvent() },
-                    modifier = Modifier.tip(stringResource(Res.string.home_refresh_tip))
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = stringResource(Res.string.home_refresh_tip),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        )
-        rightItems.add(
-            TopBarItem("cloud_assets") {
-                TextButton(
-                    onClick = onCloudAssetManagerClicked,
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                    shape = AppShapes.medium,
-                    modifier = Modifier.tip("管理已上传至云端的媒体资产")
-                ) {
-                    Icon(Icons.Default.Cloud, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(Res.string.menu_cloud_assets), style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        )
-    } else if (currentScreen == AppScreen.PROJECT_WORKSPACE) {
-        val playErrorStr = stringResource(Res.string.play_error_no_root)
-        rightItems.add(
-            TopBarItem("play") {
-                IconButton(
-                    onClick = { viewModel.playProject(playErrorStr) },
-                    modifier = Modifier.tip(stringResource(Res.string.play_tip))
-                ) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = stringResource(Res.string.menu_play))
-                }
-            }
-        )
-        rightItems.add(
-            TopBarItem("compile") {
-                IconButton(
-                    onClick = onCompileClicked,
-                    modifier = Modifier.tip(stringResource(Res.string.compile_tip))
-                ) {
-                    Icon(Icons.Default.Build, contentDescription = stringResource(Res.string.menu_compile))
-                }
-            }
-        )
-        rightItems.add(
-            TopBarItem("save") {
-                IconButton(
-                    onClick = { viewModel.dispatchSaveEvent() },
-                    modifier = Modifier.tip("保存当前项目修改 (Ctrl+S)")
-                ) {
-                    Icon(Icons.Default.Save, contentDescription = "Save Layout", tint = MaterialTheme.colorScheme.primary)
-                }
-            }
-        )
-        rightItems.add(
-            TopBarItem("global_style") {
-                IconButton(
-                    onClick = onGlobalStyleClicked,
-                    modifier = Modifier.tip("全局风格与图像参数设置")
-                ) {
-                    Icon(Icons.Default.Palette, contentDescription = "Global Style Settings", tint = MaterialTheme.colorScheme.primary)
-                }
-            }
-        )
-        rightItems.add(
-            TopBarItem("project_settings") {
-                IconButton(
-                    onClick = { viewModel.dispatchProjectSettingsEvent() },
-                    modifier = Modifier.tip("项目资源配置设置")
-                ) {
-                    Icon(Icons.Default.Tune, contentDescription = "Project Settings", tint = MaterialTheme.colorScheme.secondary)
-                }
-            }
-        )
-        rightItems.add(
-            TopBarItem("calibrate_split") {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    VerticalDivider(
-                        modifier = Modifier.height(20.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
-                    CalibrateSplitButton()
-                    IconButton(
-                        onClick = onLiveOverlayPreviewClicked,
-                        modifier = Modifier.tip(stringResource(Res.string.overlay_preview_tip))
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Layers,
-                            contentDescription = stringResource(Res.string.overlay_preview_title),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            }
-        )
-    }
-
-    // MCP 服务中心入口
-    rightItems.add(
+    val systemRightItems = listOf(
+        // MCP 服务中心入口（图标本体保持前景色，运行态仅通过右上角绿点指示）
         TopBarItem("mcp") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 VerticalDivider(
-                    modifier = Modifier.height(20.dp),
+                    modifier = Modifier.height(spacing.iconLargeSize),
                     color = MaterialTheme.colorScheme.outlineVariant
                 )
-                Spacer(Modifier.width(8.dp))
-                IconButton(
+                Spacer(Modifier.width(spacing.small))
+                AppIconButton(
                     onClick = onMcpClicked,
-                    modifier = Modifier.tip(if (isMcpRunning) "MCP 服务运行中 (点击管理)" else "MCP 服务与客户端配置")
+                    tier = AppIconButtonTier.LARGE,
+                    tooltip = if (isMcpRunning) stringResource(Res.string.topbar_mcp_running_tip) else stringResource(Res.string.topbar_mcp_config_tip)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Hub,
-                            contentDescription = "MCP Service",
-                            tint = if (isMcpRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            contentDescription = stringResource(Res.string.topbar_mcp_cd),
+                            tint = if (isMcpRunning) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(spacing.iconLargeSize)
                         )
                         if (isMcpRunning) {
                             Box(
                                 modifier = Modifier
-                                    .size(7.dp)
+                                    .size(spacing.small)
                                     .align(Alignment.TopEnd)
-                                    .background(Color(0xFF4CAF50), shape = CircleShape)
+                                    .background(MaterialTheme.colorScheme.success, shape = CircleShape)
                             )
                         }
                     }
                 }
             }
-        }
-    )
-
-    // 帮助按钮
-    rightItems.add(
+        },
+        // 帮助按钮
         TopBarItem("help") {
-            IconButton(onClick = onHelpClicked, modifier = Modifier.tip("查看使用说明")) {
-                Icon(Icons.AutoMirrored.Filled.Help, contentDescription = stringResource(Res.string.menu_help))
-            }
-        }
-    )
-
-    // 设置按钮
-    rightItems.add(
+            AppIconButton(
+                imageVector = Icons.AutoMirrored.Filled.Help,
+                contentDescription = stringResource(Res.string.menu_help),
+                onClick = onHelpClicked,
+                tier = AppIconButtonTier.LARGE,
+                tooltip = stringResource(Res.string.topbar_help_tip)
+            )
+        },
+        // 设置按钮
         TopBarItem("settings") {
-            IconButton(onClick = onSettingsClicked, modifier = Modifier.tip("应用全局设置")) {
-                Icon(Icons.Default.Settings, contentDescription = stringResource(Res.string.menu_settings))
-            }
+            AppIconButton(
+                imageVector = Icons.Default.Settings,
+                contentDescription = stringResource(Res.string.menu_settings),
+                onClick = onSettingsClicked,
+                tier = AppIconButtonTier.LARGE,
+                tooltip = stringResource(Res.string.topbar_settings_tip)
+            )
         }
     )
 
-    val finalItems = transformer(rightItems)
+    val finalItems = transformer(leadingRightItems + systemRightItems)
 
     containerWrapper.Wrap {
         Surface(
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
+            tonalElevation = spacing.extraSmall,
+            shadowElevation = spacing.small,
+            modifier = modifier
                 .fillMaxWidth()
-                .height(52.dp)
+                .height(spacing.topBarHeight)
                 .drawBehind {
                     drawLine(
                         color = borderColor,
@@ -249,56 +170,68 @@ fun AppTopBar(
         ) {
             val hasWindowControls = finalItems.any { it.id == "desktop_window_controls" }
             Row(
-                modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = if (hasWindowControls) 0.dp else 16.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        start = spacing.medium,
+                        end = if (hasWindowControls) 0.dp else spacing.medium
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // 左侧：返回按钮 + 标题
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (currentScreen != AppScreen.HOME) {
-                        IconButton(
-                            onClick = onNavigateHome, 
-                            modifier = Modifier.size(32.dp).tip("返回首页")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back"
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
+                // 左侧：返回按钮 + 品牌标题 + 模式徽章 + 可选扩展面包屑
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.small)
+                ) {
+                    if (showBackButton) {
+                        AppIconButton(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(Res.string.topbar_back_cd),
+                            onClick = onNavigateBack,
+                            tier = AppIconButtonTier.LARGE,
+                            tooltip = backTooltip
+                        )
                     }
+
                     Text(
                         text = stringResource(Res.string.app_name),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = dynamicTitleStyle,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
-                    // 当前模式标识
-                    val modeNameRes = when (currentScreen) {
-                        AppScreen.PROJECT_WORKSPACE -> Res.string.screen_project_workspace
-                        AppScreen.GAME_PROJECT_MANAGER -> Res.string.screen_game_project_manager
-                        AppScreen.GAME_PROJECT_WORKSPACE -> Res.string.screen_game_project_workspace
-                        else -> Res.string.screen_home
+                    if (showBreadcrumbSlash) {
+                        Text(
+                            text = "/",
+                            style = dynamicTitleStyle,
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                            modifier = Modifier.padding(horizontal = spacing.extraSmall / 2)
+                        )
                     }
-                    
+
                     Surface(
-                        modifier = Modifier.padding(start = 12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                        color = MaterialTheme.colorScheme.badgeBackground,
                         shape = AppShapes.small
                     ) {
                         Text(
-                            text = stringResource(modeNameRes),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            text = modeBadge,
+                            style = dynamicBadgeStyle.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.badgeContent,
+                            modifier = Modifier.padding(
+                                horizontal = spacing.small,
+                                vertical = spacing.extraSmall
+                            )
                         )
                     }
+
+                    leftTrailingContent?.invoke(this)
                 }
 
-                // 右侧功能按钮 (通过 Pipeline 输出)
+                // 右侧：业务专属操作 + 系统级入口 + 桌面窗口控制 (通过 Pipeline 输出)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(spacing.small)
                 ) {
                     finalItems.forEach { item ->
                         item.content()

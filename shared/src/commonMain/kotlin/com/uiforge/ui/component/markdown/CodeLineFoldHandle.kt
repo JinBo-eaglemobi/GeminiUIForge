@@ -3,12 +3,13 @@ package com.uiforge.ui.component.markdown
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.component.AppIconButtonVariant
+import com.uiforge.ui.theme.codeAccent
 
 /**
  * 代码行号旁微型折叠/展开触发手柄（一文件一 Composable）。
@@ -30,7 +31,7 @@ fun CodeLineFoldHandle(
         tooltip = tooltip,
         tier = AppIconButtonTier.MICRO,
         variant = AppIconButtonVariant.GHOST,
-        tint = if (isFolded) Color(0xFF61AFEF) else Color(0xFF5C6370),
+        tint = if (isFolded) MaterialTheme.colorScheme.codeAccent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
         modifier = modifier
     )
 }

@@ -51,6 +51,9 @@ import com.uiforge.viewmodel.ProjectWorkspaceViewModel
 import com.uiforge.model.ui.UIBlock
 import com.uiforge.utils.geometry.RectTransformHelper
 import com.uiforge.utils.geometry.TransformHandle
+import com.uiforge.ui.theme.canvasBackground
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.utils.*
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
@@ -93,13 +96,14 @@ fun CanvasArea(
         runCatching { focusRequester.requestFocus() }
     }
 
-    val stageColor = remember(stageBackgroundColor) {
+    val defaultStageColor = MaterialTheme.colorScheme.canvasBackground
+    val stageColor = remember(stageBackgroundColor, defaultStageColor) {
         try {
             val colorStr = stageBackgroundColor.removePrefix("#")
             val colorLong = colorStr.toLong(16)
             if (colorStr.length <= 6) Color(colorLong or 0xFF000000L) else Color(colorLong)
         } catch (_: Exception) {
-            Color(0xFF2D2D2D)
+            defaultStageColor
         }
     }
 
@@ -158,7 +162,7 @@ fun CanvasArea(
             if (referenceMode == ReferenceDisplayMode.SPLIT && refBitmap != null) {
                 Surface(
                     modifier = Modifier.weight(splitWeight).fillMaxWidth().padding(8.dp),
-                    color = Color.Black,
+                    color = MaterialTheme.colorScheme.canvasBackground,
                     shape = RoundedCornerShape(8.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
@@ -602,7 +606,8 @@ fun CanvasArea(
             Surface(
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 68.dp),
                 shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.selectedBackground,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder),
                 shadowElevation = 4.dp
             ) {
                 Row(
@@ -613,13 +618,13 @@ fun CanvasArea(
                         Icons.Default.Layers,
                         null,
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onPrimary
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = "${stringResource(Res.string.group_editing_indicator_prefix)} $editingGroupId",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.width(8.dp))
                     IconButton(
@@ -630,20 +635,20 @@ fun CanvasArea(
                             Icons.Default.CropFree,
                             null,
                             modifier = Modifier.size(15.dp),
-                            tint = MaterialTheme.colorScheme.onPrimary
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Spacer(Modifier.width(4.dp))
                     VerticalDivider(
                         modifier = Modifier.height(16.dp),
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.3f)
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = stringResource(Res.string.action_exit),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.clickable { viewModel.exitGroupEdit() }.padding(4.dp)
                     )
                 }

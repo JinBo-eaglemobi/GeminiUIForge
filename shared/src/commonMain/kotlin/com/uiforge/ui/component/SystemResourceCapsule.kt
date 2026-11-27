@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import com.uiforge.model.formatBytes
 import com.uiforge.service.SystemPerformanceMonitor
 import com.uiforge.ui.theme.AppShapes
+import com.uiforge.ui.theme.selectedBorder
 import kotlin.math.roundToInt
 
 /**
@@ -136,7 +137,7 @@ fun SystemResourceCapsule(
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             border = BorderStroke(
                 width = 1.dp,
-                color = if (isPopupVisible || isPinned) MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                color = if (isPopupVisible || isPinned) MaterialTheme.colorScheme.selectedBorder
                 else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
             ),
             modifier = Modifier

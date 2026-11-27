@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import uiforge.composeapp.generated.resources.*
@@ -22,6 +21,7 @@ import com.uiforge.ui.component.AppButtonVariant
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.success
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -69,7 +69,7 @@ fun EnvironmentCoreItemCard(
                 Icon(
                     imageVector = if (item.isInstalled) Icons.Default.CheckCircle else Icons.Default.Error,
                     contentDescription = null,
-                    tint = if (item.isInstalled) Color(0xFF4CAF50) else MaterialTheme.colorScheme.error,
+                    tint = if (item.isInstalled) MaterialTheme.colorScheme.success else MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(spacing.medium))
@@ -116,7 +116,7 @@ fun EnvironmentCoreItemCard(
                                 }
                                 val statusColor = when {
                                     item.isInstalling -> MaterialTheme.colorScheme.primary
-                                    item.isSuccess == true -> Color(0xFF4CAF50)
+                                    item.isSuccess == true -> MaterialTheme.colorScheme.success
                                     item.isSuccess == false -> MaterialTheme.colorScheme.error
                                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                                 }

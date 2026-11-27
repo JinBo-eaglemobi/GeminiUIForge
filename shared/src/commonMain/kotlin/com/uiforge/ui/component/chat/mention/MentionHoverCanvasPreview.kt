@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.uiforge.model.ui.UIStudioBlock
+import com.uiforge.ui.theme.canvasBackground
 import com.uiforge.ui.uistudio.component.UIStudioChildPreviewThumbnail
 
 /**
@@ -60,7 +61,7 @@ fun MentionHoverCanvasPreview(
                 Box(
                     modifier = Modifier
                         .size((safeWidth * scale).dp, (safeHeight * scale).dp)
-                        .background(Color(0xFF0F172A).copy(alpha = 0.75f))
+                        .background(MaterialTheme.colorScheme.canvasBackground.copy(alpha = 0.75f))
                         .border(1.dp, Color(0xFF818CF8).copy(alpha = 0.35f), RoundedCornerShape(2.dp))
                 ) {
                     blocks.forEach { child ->

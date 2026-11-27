@@ -11,6 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * 独立的技能工作模式单选卡片组件 (一文件一 Composable)
@@ -27,9 +29,9 @@ fun SkillModeItemCard(
 ) {
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = if (isSelected && enabled) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+        color = if (isSelected && enabled) MaterialTheme.colorScheme.selectedBackground
                 else MaterialTheme.colorScheme.surface,
-        border = if (isSelected && enabled) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+        border = if (isSelected && enabled) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder)
                  else null,
         modifier = modifier
             .fillMaxWidth()
@@ -46,8 +48,7 @@ fun SkillModeItemCard(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isSelected && enabled) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -61,7 +62,7 @@ fun SkillModeItemCard(
                 Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(18.dp)
                 )
             }

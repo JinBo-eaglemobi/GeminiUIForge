@@ -49,7 +49,7 @@ fun HistoryPanelDialog(
             Column(Modifier.fillMaxSize().padding(16.dp)) {
                 // 1. 头部标题栏
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.History, null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Default.History, null, tint = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.width(12.dp))
                     Text(
                         text = "操作历史记录",

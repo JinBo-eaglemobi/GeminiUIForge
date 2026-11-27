@@ -75,7 +75,7 @@ fun HelpDialog(onDismiss: () -> Unit) {
                     Icon(
                         Icons.AutoMirrored.Filled.HelpCenter,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(28.dp)
                     )
                     Spacer(Modifier.width(12.dp))

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrokenImage
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -160,7 +159,9 @@ fun UIStudioBlockItem(
                                 onDragStart = { onClick() },
                                 onDrag = { change, dragAmount ->
                                     change.consume()
-                                    onDragDelta(dragAmount.x / currentDensity, dragAmount.y / currentDensity)
+                                    if (dragAmount.x != 0f || dragAmount.y != 0f) {
+                                        onDragDelta(dragAmount.x / currentDensity, dragAmount.y / currentDensity)
+                                    }
                                 },
                                 onDragEnd = onDragEnd,
                                 onDragCancel = onDragEnd
@@ -298,22 +299,6 @@ fun UIStudioBlockItem(
                     .background(Color(0xFFFF9100))
                     .border(0.5.dp, Color.White)
             )
-        }
-
-        // 锁定态右上角挂锁标记
-        if (block.isLocked) {
-            Surface(
-                color = Color.Black.copy(alpha = 0.65f),
-                shape = RoundedCornerShape(bottomStart = 4.dp),
-                modifier = Modifier.align(Alignment.TopEnd)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Lock,
-                    contentDescription = "已锁定",
-                    tint = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.padding(2.dp).size(10.dp)
-                )
-            }
         }
     }
 }

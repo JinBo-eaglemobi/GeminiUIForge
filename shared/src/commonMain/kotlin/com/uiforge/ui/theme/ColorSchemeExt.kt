@@ -1,6 +1,9 @@
 package com.uiforge.ui.theme
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.SwitchColors
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 /**
@@ -93,3 +96,70 @@ val ColorScheme.info: Color
  */
 val ColorScheme.infoContainer: Color
     get() = primaryContainer
+
+/**
+ * 画布与预览底板的纯粹深炭黑背景（替代历史硬编码 0xFF0F172A 深海军蓝）
+ */
+val ColorScheme.canvasBackground: Color
+    get() = surfaceContainerLowest
+
+/**
+ * 画布图元选中与区域框选的中性冷白高光（替代历史电光青 0xFF00E5FF / Color.Cyan）
+ */
+val ColorScheme.canvasSelection: Color
+    get() = Color(0xFFECEFF4)
+
+/**
+ * 画布辅助参考线与层级树拖拽插入指示线（琥珀高光，替代 0xFF03A9F4）
+ */
+val ColorScheme.canvasGuideLine: Color
+    get() = warning
+
+/**
+ * 代码折叠高亮与语法辅助中性银灰（替代 0xFF61AFEF）
+ */
+val ColorScheme.codeAccent: Color
+    get() = onSurfaceVariant
+
+/**
+ * MCP 流量入站指示色（语义绿）
+ */
+val ColorScheme.inboundBadge: Color
+    get() = success
+
+/**
+ * MCP 流量出站指示色（中性冷灰）
+ */
+val ColorScheme.outboundBadge: Color
+    get() = tertiary
+
+/**
+ * 中性冷银灰品牌指示色（替代蓝色品牌光）
+ */
+val ColorScheme.brandNeutral: Color
+    get() = Color(0xFF9AA2B1)
+
+/**
+ * 图片灯箱涂鸦画笔调色板（统一收拢至主题扩展，避免业务层硬编码 Color）
+ */
+val ColorScheme.lightboxBrushPalette: List<Color>
+    get() = listOf(
+        Color(0xFFFF1744),
+        Color(0xFFFFEA00),
+        Color(0xFF00E676),
+        Color(0xFF9AA2B1),
+        Color(0xFFFFFFFF)
+    )
+
+/**
+ * 全局统一 Switch 开关配色：开启态采用科技蓝轨道与纯白滑块，关闭态采用深炭灰轨道
+ */
+@Composable
+fun ColorScheme.appSwitchColors(): SwitchColors = SwitchDefaults.colors(
+    checkedThumbColor = onPrimary,
+    checkedTrackColor = primary,
+    checkedBorderColor = primary,
+    uncheckedThumbColor = outline,
+    uncheckedTrackColor = surfaceVariant,
+    uncheckedBorderColor = outlineVariant
+)

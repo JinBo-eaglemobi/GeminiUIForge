@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import uiforge.composeapp.generated.resources.Res
@@ -34,6 +33,11 @@ import com.uiforge.ui.component.dialog.draggableDialogHandle
 import com.uiforge.ui.component.dialog.rememberDraggableDialogState
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.cardBackground
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
+import com.uiforge.ui.theme.success
+import com.uiforge.ui.theme.successContainer
 
 /**
  * AI 生成界面排版应用确认弹窗
@@ -113,13 +117,13 @@ fun ApplyLayoutConfirmDialog(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer),
+                            .background(MaterialTheme.colorScheme.cardBackground),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             Icons.Default.AutoAwesome,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -170,14 +174,14 @@ fun ApplyLayoutConfirmDialog(
                             // 拼装切片素材成功率徽章
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
-                                color = if (matchedAssetCount > 0) Color(0xFF1B5E20).copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(1.dp, if (matchedAssetCount > 0) Color(0xFF4CAF50).copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant)
+                                color = if (matchedAssetCount > 0) MaterialTheme.colorScheme.successContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                border = BorderStroke(1.dp, if (matchedAssetCount > 0) MaterialTheme.colorScheme.success.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant)
                             ) {
                                 Text(
                                     text = stringResource(Res.string.apply_layout_stats_assets, matchedAssetCount, blockCount),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                    style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (matchedAssetCount > 0) Color(0xFF81C784) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (matchedAssetCount > 0) MaterialTheme.colorScheme.success else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                 )
                             }
@@ -195,18 +199,18 @@ fun ApplyLayoutConfirmDialog(
                     text = "应用目标选择",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 // 选项 A: 替换当前视图
                 val replaceBorder = if (replaceCurrent) {
-                    BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                    BorderStroke(1.5.dp, MaterialTheme.colorScheme.selectedBorder)
                 } else {
                     BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 }
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = if (replaceCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surface,
+                    color = if (replaceCurrent) MaterialTheme.colorScheme.selectedBackground else MaterialTheme.colorScheme.surface,
                     border = replaceBorder,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -219,7 +223,7 @@ fun ApplyLayoutConfirmDialog(
                         RadioButton(
                             selected = replaceCurrent,
                             onClick = { replaceCurrent = true },
-                            colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.primary)
+                            colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.onSurface)
                         )
                         Spacer(Modifier.width(spacing.small))
                         Column(modifier = Modifier.weight(1f)) {
@@ -240,13 +244,13 @@ fun ApplyLayoutConfirmDialog(
 
                 // 选项 B: 作为新视图创建
                 val newBorder = if (!replaceCurrent) {
-                    BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                    BorderStroke(1.5.dp, MaterialTheme.colorScheme.selectedBorder)
                 } else {
                     BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                 }
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = if (!replaceCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surface,
+                    color = if (!replaceCurrent) MaterialTheme.colorScheme.selectedBackground else MaterialTheme.colorScheme.surface,
                     border = newBorder,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -260,7 +264,7 @@ fun ApplyLayoutConfirmDialog(
                             RadioButton(
                                 selected = !replaceCurrent,
                                 onClick = { replaceCurrent = false },
-                                colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.primary)
+                                colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.onSurface)
                             )
                             Spacer(Modifier.width(spacing.small))
                             Column(modifier = Modifier.weight(1f)) {
@@ -343,8 +347,8 @@ fun ApplyLayoutConfirmDialog(
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.height(40.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
+                            containerColor = MaterialTheme.colorScheme.onSurface,
+                            contentColor = MaterialTheme.colorScheme.surface
                         )
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))

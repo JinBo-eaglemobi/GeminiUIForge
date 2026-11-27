@@ -38,7 +38,9 @@ import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.canvasBackground
 import com.uiforge.ui.theme.success
+import com.uiforge.ui.theme.warning
 import com.uiforge.utils.EnvCliPromptCoordinator
 import org.jetbrains.compose.resources.stringResource
 
@@ -83,7 +85,7 @@ fun EnvironmentItemLogPanel(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(12.dp),
                                 strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(Modifier.width(spacing.small))
                             Text(
@@ -92,7 +94,7 @@ fun EnvironmentItemLogPanel(
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         item.isSuccess == true -> {
@@ -198,7 +200,8 @@ fun EnvironmentItemLogPanel(
             if (item.installLogs.isNotEmpty()) {
                 Spacer(Modifier.height(spacing.extraSmall))
                 val logScroll = rememberScrollState()
-                val annotatedLogs = remember(item.installLogs) {
+                val linkColor = MaterialTheme.colorScheme.onSurfaceVariant
+                val annotatedLogs = remember(item.installLogs, linkColor) {
                     val urlRegex = Regex("""https?://[^\s)\]]+""")
                     val fullText = item.installLogs.joinToString("\n")
                     buildAnnotatedString {
@@ -213,7 +216,7 @@ fun EnvironmentItemLogPanel(
                                     url = url,
                                     styles = TextLinkStyles(
                                         style = SpanStyle(
-                                            color = Color(0xFF8BE9FD),
+                                            color = linkColor,
                                             textDecoration = TextDecoration.Underline,
                                             fontWeight = FontWeight.SemiBold
                                         )
@@ -240,14 +243,14 @@ fun EnvironmentItemLogPanel(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = minLogPanelHeight, max = maxLogPanelHeight)
-                        .background(Color.Black, AppShapes.small)
+                        .background(MaterialTheme.colorScheme.canvasBackground, AppShapes.small)
                         .padding(spacing.small)
                 ) {
                     Text(
                         text = annotatedLogs,
                         style = MaterialTheme.typography.labelSmall,
                         fontFamily = FontFamily.Monospace,
-                        color = Color(0xFF50FA7B),
+                        color = MaterialTheme.colorScheme.success,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(end = spacing.medium)
@@ -270,8 +273,8 @@ fun EnvironmentItemLogPanel(
                 Spacer(Modifier.height(spacing.extraSmall))
                 Surface(
                     shape = AppShapes.small,
-                    color = Color(0xFF282A36),
-                    border = BorderStroke(1.dp, Color(0xFFFFB86C)),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.warning),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -287,7 +290,7 @@ fun EnvironmentItemLogPanel(
                                 imageVector = Icons.Default.HelpOutline,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
-                                tint = Color(0xFFFFB86C)
+                                tint = MaterialTheme.colorScheme.warning
                             )
                             Spacer(Modifier.width(spacing.small))
                             Text(
@@ -295,15 +298,15 @@ fun EnvironmentItemLogPanel(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFFFB86C)
+                                color = MaterialTheme.colorScheme.warning
                             )
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Button(
                                 onClick = { EnvCliPromptCoordinator.respond(item.name, true) },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF50FA7B),
-                                    contentColor = Color.Black
+                                    containerColor = MaterialTheme.colorScheme.success,
+                                    contentColor = MaterialTheme.colorScheme.canvasBackground
                                 ),
                                 contentPadding = PaddingValues(horizontal = spacing.small, vertical = 2.dp),
                                 modifier = Modifier.height(28.dp),
@@ -319,9 +322,9 @@ fun EnvironmentItemLogPanel(
                             OutlinedButton(
                                 onClick = { EnvCliPromptCoordinator.respond(item.name, false) },
                                 colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = Color(0xFFFF5555)
+                                    contentColor = MaterialTheme.colorScheme.error
                                 ),
-                                border = BorderStroke(1.dp, Color(0xFFFF5555)),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                                 contentPadding = PaddingValues(horizontal = spacing.small, vertical = 2.dp),
                                 modifier = Modifier.height(28.dp),
                                 shape = AppShapes.small

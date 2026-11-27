@@ -14,6 +14,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.uiforge.model.app.ReferenceDisplayMode
 import com.uiforge.state.ProjectWorkspaceState
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.viewmodel.ProjectWorkspaceViewModel
 import kotlin.math.roundToInt
 
@@ -76,7 +77,7 @@ fun CanvasFloatingControlBar(
                     imageVector = if (isCodeMode) Icons.Default.Dashboard else Icons.Default.Code,
                     contentDescription = "视图切换",
                     modifier = Modifier.size(18.dp),
-                    tint = if (isCodeMode) MaterialTheme.colorScheme.primary else LocalContentColor.current
+                    tint = if (isCodeMode) MaterialTheme.colorScheme.onSurface else LocalContentColor.current
                 )
             }
 
@@ -150,7 +151,7 @@ fun CanvasFloatingControlBar(
                     imageVector = if (isWireframeOn) Icons.Default.GridOn else Icons.Default.GridOff,
                     contentDescription = "骨架网格与辅助线",
                     modifier = Modifier.size(18.dp),
-                    tint = if (!isCodeMode && isWireframeOn) MaterialTheme.colorScheme.primary 
+                    tint = if (!isCodeMode && isWireframeOn) MaterialTheme.colorScheme.onSurface 
                            else if (!isCodeMode) LocalContentColor.current
                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                 )
@@ -174,7 +175,7 @@ fun CanvasFloatingControlBar(
                     imageVector = if (isSliceVisible) Icons.Default.ContentCut else Icons.Default.HideImage,
                     contentDescription = "参考图切割切片开关",
                     modifier = Modifier.size(18.dp),
-                    tint = if (!isCodeMode && isSliceVisible) MaterialTheme.colorScheme.primary
+                    tint = if (!isCodeMode && isSliceVisible) MaterialTheme.colorScheme.onSurface
                            else if (!isCodeMode) LocalContentColor.current
                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                 )
@@ -206,7 +207,7 @@ fun CanvasFloatingControlBar(
                         imageVector = if (isRefEnabled) Icons.Default.Map else Icons.Default.ImageSearch,
                         contentDescription = "切换参考底图对比",
                         modifier = Modifier.size(18.dp),
-                        tint = if (!isCodeMode && isRefEnabled) MaterialTheme.colorScheme.primary 
+                        tint = if (!isCodeMode && isRefEnabled) MaterialTheme.colorScheme.onSurface 
                                else if (!isCodeMode) MaterialTheme.colorScheme.onSurfaceVariant
                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                     )
@@ -217,7 +218,7 @@ fun CanvasFloatingControlBar(
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder),
                         modifier = Modifier.padding(start = 2.dp)
                     ) {
                         Row(
@@ -235,7 +236,7 @@ fun CanvasFloatingControlBar(
                                     imageVector = Icons.Default.VerticalSplit,
                                     contentDescription = "分屏模式",
                                     modifier = Modifier.size(16.dp),
-                                    tint = if (state.referenceMode == ReferenceDisplayMode.SPLIT) MaterialTheme.colorScheme.primary else LocalContentColor.current
+                                    tint = if (state.referenceMode == ReferenceDisplayMode.SPLIT) MaterialTheme.colorScheme.onSurface else LocalContentColor.current
                                 )
                             }
 
@@ -249,7 +250,7 @@ fun CanvasFloatingControlBar(
                                     imageVector = Icons.Default.Layers,
                                     contentDescription = "叠加模式",
                                     modifier = Modifier.size(16.dp),
-                                    tint = if (state.referenceMode == ReferenceDisplayMode.OVERLAY) MaterialTheme.colorScheme.primary else LocalContentColor.current
+                                    tint = if (state.referenceMode == ReferenceDisplayMode.OVERLAY) MaterialTheme.colorScheme.onSurface else LocalContentColor.current
                                 )
                             }
 

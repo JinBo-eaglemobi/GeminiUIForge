@@ -58,6 +58,7 @@ import com.uiforge.extend.rememberClipboardAction
 import com.uiforge.ui.common.HorizontalScrollbarAdapter
 import com.uiforge.ui.common.VerticalScrollbarAdapter
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.codeAccent
 import com.uiforge.utils.code.CodeScopeFoldingEngine
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
@@ -108,9 +109,18 @@ fun AppMarkdownCodeBlock(
     }
     val foldedSetSnapshot = foldedStartLines.toSet()
 
+    val foldAccentColor = MaterialTheme.colorScheme.codeAccent
+    val foldBgColor = MaterialTheme.colorScheme.surfaceContainerHighest
+
     // 3. 构建单节点合并渲染投影
-    val projection = remember(lines, scopesByStartLine, foldedSetSnapshot) {
-        CodeScopeFoldingEngine.buildProjection(lines, scopesByStartLine, foldedSetSnapshot)
+    val projection = remember(lines, scopesByStartLine, foldedSetSnapshot, foldAccentColor, foldBgColor) {
+        CodeScopeFoldingEngine.buildProjection(
+            lines = lines,
+            scopesByStartLine = scopesByStartLine,
+            foldedStartLines = foldedSetSnapshot,
+            foldAccentColor = foldAccentColor,
+            foldBgColor = foldBgColor
+        )
     }
 
     val hasFoldableScopes = scopesByStartLine.isNotEmpty()

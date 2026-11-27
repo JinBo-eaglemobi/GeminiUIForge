@@ -38,6 +38,8 @@ import androidx.compose.ui.window.DialogProperties
 import uiforge.composeapp.generated.resources.*
 import kotlinx.coroutines.launch
 import com.uiforge.extend.rememberClipboardAction
+import com.uiforge.ui.theme.badgeBackground
+import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.manager.ConfigManager
 import com.uiforge.service.mcp.ClientAppConfigStatus
 import com.uiforge.service.mcp.McpClientConfigManager
@@ -54,6 +56,9 @@ import com.uiforge.ui.dialog.mcp.component.ClientBentoCard
 import com.uiforge.ui.dialog.mcp.component.CollapsibleSectionCard
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.appSwitchColors
+import com.uiforge.ui.theme.success
+import com.uiforge.ui.theme.successContainer
 import com.uiforge.userHomePath
 import com.uiforge.utils.Toast
 import org.jetbrains.compose.resources.stringResource
@@ -175,14 +180,14 @@ fun McpServerDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(
                             shape = AppShapes.medium,
-                            color = MaterialTheme.colorScheme.primaryContainer,
+                            color = MaterialTheme.colorScheme.badgeBackground,
                             modifier = Modifier.size(40.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.Hub,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -268,7 +273,7 @@ fun McpServerDialog(
                                     modifier = Modifier
                                         .size(8.dp)
                                         .background(
-                                            color = if (isRunning) Color(0xFF4CAF50) else Color(0xFF9E9E9E),
+                                            color = if (isRunning) MaterialTheme.colorScheme.success else MaterialTheme.colorScheme.onSurfaceVariant,
                                             shape = CircleShape
                                         )
                                 )
@@ -276,7 +281,7 @@ fun McpServerDialog(
                                 Text(
                                     text = if (isRunning) "运行中 :$portInput" else "未启动",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (isRunning) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (isRunning) MaterialTheme.colorScheme.success else MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -286,9 +291,14 @@ fun McpServerDialog(
                             if (!isServerConsoleExpanded) {
                                 Button(
                                     onClick = { toggleMcpServer() },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (isRunning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                                    ),
+                                    colors = if (isRunning) {
+                                        ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                                    } else {
+                                        ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.onSurface,
+                                            contentColor = MaterialTheme.colorScheme.surface
+                                        )
+                                    },
                                     shape = AppShapes.small,
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                                     modifier = Modifier.height(28.dp)
@@ -310,7 +320,7 @@ fun McpServerDialog(
                                 shape = AppShapes.medium,
                                 colors = CardDefaults.cardColors(
                                     containerColor = if (isRunning) {
-                                        Color(0xFF4CAF50).copy(alpha = 0.1f)
+                                        MaterialTheme.colorScheme.successContainer
                                     } else {
                                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                                     }
@@ -330,7 +340,7 @@ fun McpServerDialog(
                                             modifier = Modifier
                                                 .size(12.dp)
                                                 .background(
-                                                    color = if (isRunning) Color(0xFF4CAF50) else Color(0xFF9E9E9E),
+                                                    color = if (isRunning) MaterialTheme.colorScheme.success else MaterialTheme.colorScheme.onSurfaceVariant,
                                                     shape = CircleShape
                                                 )
                                         )
@@ -345,7 +355,7 @@ fun McpServerDialog(
                                                 text = currentUrl,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 fontFamily = FontFamily.Monospace,
-                                                color = if (isRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = if (isRunning) MaterialTheme.colorScheme.success else MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                     }
@@ -362,9 +372,14 @@ fun McpServerDialog(
 
                                         Button(
                                             onClick = { toggleMcpServer() },
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = if (isRunning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                                            ),
+                                            colors = if (isRunning) {
+                                                ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                                            } else {
+                                                ButtonDefaults.buttonColors(
+                                                    containerColor = MaterialTheme.colorScheme.onSurface,
+                                                    contentColor = MaterialTheme.colorScheme.surface
+                                                )
+                                            },
                                             shape = AppShapes.small,
                                             modifier = Modifier.tip(if (isRunning) "停止本地 MCP 服务" else "启动本地 MCP 服务")
                                         ) {
@@ -417,7 +432,7 @@ fun McpServerDialog(
                                 shape = AppShapes.medium,
                                 colors = CardDefaults.cardColors(
                                     containerColor = if (isUiFollowEnabled) {
-                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+                                        MaterialTheme.colorScheme.selectedBackground
                                     } else {
                                         MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
                                     }
@@ -438,7 +453,7 @@ fun McpServerDialog(
                                         Icon(
                                             imageVector = Icons.Default.Visibility,
                                             contentDescription = null,
-                                            tint = if (isUiFollowEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            tint = if (isUiFollowEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(20.dp)
                                         )
                                         Spacer(Modifier.width(spacing.small))
@@ -465,6 +480,7 @@ fun McpServerDialog(
                                                 configManager.saveKey("MCP_UI_FOLLOW_ENABLED", isChecked.toString())
                                             }
                                         },
+                                        colors = MaterialTheme.colorScheme.appSwitchColors(),
                                         modifier = Modifier.tip(
                                             if (isUiFollowEnabled) "已开启前台视觉跟随：AI 操作将在当前界面实时展现"
                                             else "已关闭前台视觉跟随：AI 任务将在后台静默执行"
@@ -486,12 +502,12 @@ fun McpServerDialog(
                         badge = {
                             Surface(
                                 shape = AppShapes.small,
-                                color = if (connectedClientsCount > 0) Color(0xFF4CAF50).copy(alpha = 0.15f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                color = if (connectedClientsCount > 0) MaterialTheme.colorScheme.successContainer else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
                             ) {
                                 Text(
                                     text = "已接入 $connectedClientsCount / ${clientsStatus.size}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (connectedClientsCount > 0) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (connectedClientsCount > 0) MaterialTheme.colorScheme.success else MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )

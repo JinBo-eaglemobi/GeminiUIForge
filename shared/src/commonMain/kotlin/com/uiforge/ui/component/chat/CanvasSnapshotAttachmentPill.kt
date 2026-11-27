@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.uiforge.ui.component.tip
+import com.uiforge.ui.theme.canvasBackground
 import com.uiforge.utils.toImageBitmap
 
 /**
@@ -74,7 +75,7 @@ fun CanvasSnapshotAttachmentPill(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF0F172A))
+                    .background(MaterialTheme.colorScheme.canvasBackground)
                     .clickable(onClick = onPreview)
                     .tip("点击放大预览画布快照")
             ) {
@@ -90,7 +91,7 @@ fun CanvasSnapshotAttachmentPill(
                         Icons.Default.Fullscreen,
                         contentDescription = "查看大图",
                         modifier = Modifier.size(16.dp).align(Alignment.Center),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -114,7 +115,7 @@ fun CanvasSnapshotAttachmentPill(
                     text = "多模态视觉上下文 · 已就绪",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     ),
                     maxLines = 1
                 )

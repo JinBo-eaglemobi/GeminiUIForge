@@ -53,8 +53,11 @@ import com.uiforge.ui.dialog.mcp.component.CommandDictionaryDialog
 import com.uiforge.ui.dialog.mcp.component.TrafficRecordItem
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.inboundBadge
 import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.ui.theme.selectedBorder
+import com.uiforge.ui.theme.success
+import com.uiforge.ui.theme.successContainer
 import com.uiforge.utils.Toast
 import com.uiforge.utils.looseJson
 import kotlin.time.Instant
@@ -133,14 +136,14 @@ fun McpTrafficInspectorDialog(
                     ) {
                         Surface(
                             shape = AppShapes.medium,
-                            color = Color(0xFF00ACC1).copy(alpha = 0.15f),
+                            color = MaterialTheme.colorScheme.inboundBadge.copy(alpha = 0.15f),
                             modifier = Modifier.size(38.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.Terminal,
                                     contentDescription = null,
-                                    tint = Color(0xFF00ACC1),
+                                    tint = MaterialTheme.colorScheme.inboundBadge,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -159,7 +162,7 @@ fun McpTrafficInspectorDialog(
                                 Spacer(Modifier.width(spacing.small))
                                 Surface(
                                     shape = AppShapes.small,
-                                    color = if (isRunning) Color(0xFF4CAF50).copy(alpha = 0.15f) else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
+                                    color = if (isRunning) MaterialTheme.colorScheme.successContainer else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -169,7 +172,7 @@ fun McpTrafficInspectorDialog(
                                             modifier = Modifier
                                                 .size(6.dp)
                                                 .background(
-                                                    color = if (isRunning) Color(0xFF4CAF50) else MaterialTheme.colorScheme.error,
+                                                    color = if (isRunning) MaterialTheme.colorScheme.success else MaterialTheme.colorScheme.error,
                                                     shape = CircleShape
                                                 )
                                         )
@@ -177,7 +180,7 @@ fun McpTrafficInspectorDialog(
                                         Text(
                                             text = if (isRunning) "服务监听中" else "服务未启动",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = if (isRunning) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error,
+                                            color = if (isRunning) MaterialTheme.colorScheme.success else MaterialTheme.colorScheme.error,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -383,14 +386,14 @@ fun McpTrafficInspectorDialog(
                                     Surface(
                                         shape = AppShapes.small,
                                         color = when {
-                                            isSelected -> MaterialTheme.colorScheme.primaryContainer
+                                            isSelected -> MaterialTheme.colorScheme.selectedBackground
                                             !node.isActive -> MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
                                             else -> MaterialTheme.colorScheme.surface
                                         },
                                         border = BorderStroke(
                                             width = if (isSelected) 1.5.dp else 1.dp,
                                             color = when {
-                                                isSelected -> MaterialTheme.colorScheme.primary
+                                                isSelected -> MaterialTheme.colorScheme.selectedBorder
                                                 !node.isActive -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
                                                 else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                             }
@@ -418,7 +421,7 @@ fun McpTrafficInspectorDialog(
                                                         modifier = Modifier
                                                             .size(8.dp)
                                                             .background(
-                                                                color = if (node.isActive) Color(0xFF4CAF50) else Color(0xFF9E9E9E),
+                                                                color = if (node.isActive) MaterialTheme.colorScheme.success else MaterialTheme.colorScheme.onSurfaceVariant,
                                                                 shape = CircleShape
                                                             )
                                                     )
@@ -458,7 +461,6 @@ fun McpTrafficInspectorDialog(
                                                             text = "已断开",
                                                             style = MaterialTheme.typography.labelSmall,
                                                             color = MaterialTheme.colorScheme.error,
-                                                            fontSize = 10.sp,
                                                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                                                         )
                                                     }
@@ -476,9 +478,8 @@ fun McpTrafficInspectorDialog(
                                                 Spacer(Modifier.width(4.dp))
                                                 Text(
                                                     text = node.ip,
-                                                    style = MaterialTheme.typography.labelSmall,
+                                                    style = MaterialTheme.typography.labelMedium,
                                                     fontFamily = FontFamily.Monospace,
-                                                    fontSize = 11.sp,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
@@ -496,7 +497,6 @@ fun McpTrafficInspectorDialog(
                                                     Text(
                                                         text = "${node.requestCount} 次心跳",
                                                         style = MaterialTheme.typography.labelSmall,
-                                                        fontSize = 10.sp,
                                                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
@@ -504,16 +504,15 @@ fun McpTrafficInspectorDialog(
 
                                                 Surface(
                                                     shape = AppShapes.small,
-                                                    color = if (nodeLogCount > 0) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                                    color = if (nodeLogCount > 0) MaterialTheme.colorScheme.selectedBackground else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                                                 ) {
                                                     Text(
                                                         text = "$nodeLogCount 条流水",
                                                         style = MaterialTheme.typography.labelSmall,
-                                                        fontSize = 10.sp,
                                                         fontFamily = FontFamily.Monospace,
                                                         fontWeight = if (nodeLogCount > 0) FontWeight.Bold else FontWeight.Normal,
                                                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                                                        color = if (nodeLogCount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                        color = if (nodeLogCount > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
                                                 }
                                             }

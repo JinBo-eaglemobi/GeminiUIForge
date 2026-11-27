@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.uiforge.model.gameproject.DebugTreeNode
+import com.uiforge.ui.theme.selectedBackground
 
 /**
  * 调试树节点行组件。
@@ -33,7 +34,7 @@ fun DebugTreeRow(
             .clickable { onSelect(); if (node.item.isNotEmpty()) onToggle() }
             .background(
                 if (selected) {
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                    MaterialTheme.colorScheme.selectedBackground
                 } else {
                     Color.Transparent
                 }
@@ -46,11 +47,7 @@ fun DebugTreeRow(
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            }
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }

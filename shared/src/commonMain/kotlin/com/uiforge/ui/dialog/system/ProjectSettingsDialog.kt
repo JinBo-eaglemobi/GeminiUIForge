@@ -151,7 +151,7 @@ fun ProjectSettingsDialog(
                                 enabled = !isValidating,
                                 isLoading = isValidating,
                                 tier = AppIconButtonTier.COMPACT,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 tooltip = "验证配置表语法并刷新"
                             )
 
@@ -160,7 +160,7 @@ fun ProjectSettingsDialog(
                                 contentDescription = "选择配置文件",
                                 onClick = filePicker,
                                 tier = AppIconButtonTier.COMPACT,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 tooltip = "浏览本地磁盘选择 JSON 文件"
                             )
                         }

@@ -64,6 +64,10 @@ import androidx.compose.ui.window.DialogProperties
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.component.SelectAllOutlinedTextField
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.appSwitchColors
+import com.uiforge.ui.theme.cardBackground
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.ui.uistudio.UIStudioViewModel
 import com.uiforge.utils.rememberFilePicker
 
@@ -135,13 +139,13 @@ fun ImportAssetSheetDialog(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.primaryContainer),
+                                .background(MaterialTheme.colorScheme.cardBackground),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Description,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -211,7 +215,7 @@ fun ImportAssetSheetDialog(
                                 Icon(
                                     imageVector = Icons.Default.Image,
                                     contentDescription = null,
-                                    tint = if (isImageError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                    tint = if (isImageError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -226,7 +230,7 @@ fun ImportAssetSheetDialog(
                                         Icon(
                                             imageVector = Icons.Default.CheckCircle,
                                             contentDescription = "文件存在",
-                                            tint = MaterialTheme.colorScheme.primary,
+                                            tint = MaterialTheme.colorScheme.onSurface,
                                             modifier = Modifier.size(18.dp)
                                         )
                                     } else if (isImageError) {
@@ -328,7 +332,7 @@ fun ImportAssetSheetDialog(
                             Text(
                                 text = if (isManualTextMode) "选择文件模式" else "手动粘贴 JSON",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -393,7 +397,7 @@ fun ImportAssetSheetDialog(
                                             Icon(
                                                 imageVector = Icons.Default.CheckCircle,
                                                 contentDescription = "文件存在",
-                                                tint = MaterialTheme.colorScheme.primary,
+                                                tint = MaterialTheme.colorScheme.onSurface,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         } else if (isJsonError) {
@@ -465,8 +469,8 @@ fun ImportAssetSheetDialog(
                             .fillMaxWidth()
                             .height(140.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
-                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.selectedBackground)
+                            .border(1.dp, MaterialTheme.colorScheme.selectedBorder, RoundedCornerShape(8.dp))
                             .padding(spacing.medium),
                         contentAlignment = Alignment.Center
                     ) {
@@ -477,7 +481,7 @@ fun ImportAssetSheetDialog(
                                 text = state.aiDetectStatusText.ifBlank { "Gemini 视觉大模型正在反向提取图元..." },
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -519,7 +523,7 @@ fun ImportAssetSheetDialog(
                                 Icon(
                                     imageVector = Icons.Default.CheckCircle,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(spacing.extraSmall))
@@ -527,7 +531,7 @@ fun ImportAssetSheetDialog(
                                     text = "已识别 ${result.items.size} 个图元组件",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
 
@@ -622,15 +626,15 @@ fun ImportAssetSheetDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
-                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.selectedBackground)
+                            .border(1.dp, MaterialTheme.colorScheme.selectedBorder, RoundedCornerShape(8.dp))
                             .padding(spacing.small),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(spacing.small))
@@ -662,7 +666,7 @@ fun ImportAssetSheetDialog(
                             Icon(
                                 imageVector = Icons.Default.AutoAwesome,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(18.dp)
                             )
                             Column {
@@ -681,6 +685,7 @@ fun ImportAssetSheetDialog(
                         Switch(
                             checked = state.autoRemoveBgOnSlice,
                             onCheckedChange = { viewModel.assetLibrary.updateAutoRemoveBgOnSlice(it) },
+                            colors = MaterialTheme.colorScheme.appSwitchColors(),
                             modifier = Modifier.scale(0.85f)
                         )
                     }

@@ -1,6 +1,10 @@
 package com.uiforge.service.game
 
+import com.uiforge.model.export.UIExportConfig
 import com.uiforge.model.gameproject.ForgeGameProjectConfig
+import com.uiforge.model.ui.UIStudioPage
+import com.uiforge.model.ui.UIViewFolder
+import com.uiforge.ui.uistudio.model.UIAssetLibrary
 
 actual fun createGameScaffoldBridge(): GameScaffoldBridge = IosGameScaffoldBridge
 
@@ -30,6 +34,8 @@ private object IosGameScaffoldBridge : GameScaffoldBridge {
         projectName: String,
         canvasWidth: Int,
         canvasHeight: Int,
+        resBasePath: String,
+        subPageKeys: List<String>,
         onProgress: (step: Int, total: Int, message: String) -> Unit,
         onLog: (String) -> Unit
     ): Result<ForgeGameProjectConfig> =
@@ -39,10 +45,11 @@ private object IosGameScaffoldBridge : GameScaffoldBridge {
 
     override suspend fun exportCurrentPageToGame(
         gameRootDirPath: String,
-        page: com.uiforge.model.ui.UIStudioPage,
-        assetLibrary: com.uiforge.ui.uistudio.model.UIAssetLibrary?,
-        allPages: List<com.uiforge.model.ui.UIStudioPage>,
-        exportConfig: com.uiforge.model.export.UIExportConfig,
+        page: UIStudioPage,
+        assetLibrary: UIAssetLibrary?,
+        allPages: List<UIStudioPage>,
+        viewFolders: List<UIViewFolder>,
+        exportConfig: UIExportConfig,
         onLog: (String) -> Unit
     ): Result<Unit> =
         Result.failure(UnsupportedOperationException("iOS does not support game scaffold activation"))

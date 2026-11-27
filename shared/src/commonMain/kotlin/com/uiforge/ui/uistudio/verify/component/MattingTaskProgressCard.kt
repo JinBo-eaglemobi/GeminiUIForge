@@ -13,7 +13,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.uistudio.verify.model.MattingStepItem
 
@@ -55,13 +54,13 @@ fun MattingTaskProgressCard(
                         modifier = Modifier
                             .size(38.dp)
                             .background(
-                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
                                 shape = RoundedCornerShape(10.dp)
                             ),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             strokeWidth = 2.5.dp,
                             modifier = Modifier.size(20.dp)
                         )
@@ -76,7 +75,7 @@ fun MattingTaskProgressCard(
                         )
                         Text(
                             text = "正在执行多阶段高精度图元解耦与 Alpha 计算",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.outline,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -87,16 +86,15 @@ fun MattingTaskProgressCard(
                 // 总耗时统计胶囊 (保持纯粹单行不折行)
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                 ) {
                     Text(
                         text = "总计 ⏱️ ${((totalElapsedSeconds * 10).toInt() / 10f)}s",
-                        style = MaterialTheme.typography.labelSmall.copy(
+                        style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp
+                            fontFamily = FontFamily.Monospace
                         ),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
@@ -121,7 +119,7 @@ fun MattingTaskProgressCard(
                 if (overallProgressRatio != null) {
                     LinearProgressIndicator(
                         progress = { overallProgressRatio },
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -130,7 +128,7 @@ fun MattingTaskProgressCard(
                     )
                 } else {
                     LinearProgressIndicator(
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -141,7 +139,7 @@ fun MattingTaskProgressCard(
 
                 Text(
                     text = "去背完成后切片将直接输出高品质透明 PNG 素材",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.75f)
                 )
             }

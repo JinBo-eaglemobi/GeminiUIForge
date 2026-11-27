@@ -86,7 +86,7 @@ fun AppIconButton(
     }
 
     val effectiveTint = tint ?: when (variant) {
-        AppIconButtonVariant.FILLED -> MaterialTheme.colorScheme.onPrimary
+        AppIconButtonVariant.FILLED -> MaterialTheme.colorScheme.surface
         AppIconButtonVariant.FILLED_TONAL -> MaterialTheme.colorScheme.onSecondaryContainer
         AppIconButtonVariant.GHOST, AppIconButtonVariant.OUTLINED -> MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -163,8 +163,8 @@ private fun resolveIconButtonColors(
         }
         AppIconButtonVariant.FILLED -> {
             IconButtonDefaults.filledIconButtonColors(
-                containerColor = colorScheme.primary,
-                contentColor = tint ?: colorScheme.onPrimary,
+                containerColor = colorScheme.onSurface,
+                contentColor = tint ?: colorScheme.surface,
                 disabledContainerColor = colorScheme.onSurface.copy(alpha = 0.12f),
                 disabledContentColor = colorScheme.onSurface.copy(alpha = 0.38f)
             )

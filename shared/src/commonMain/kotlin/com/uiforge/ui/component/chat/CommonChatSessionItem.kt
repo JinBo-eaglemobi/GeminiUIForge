@@ -37,6 +37,8 @@ import com.uiforge.formatTimestamp
 import com.uiforge.model.chat.VisualChatSession
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * 通用 AI 会话历史单个卡片项组件
@@ -70,12 +72,12 @@ fun CommonChatSessionItem(
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = when {
-            isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+            isSelected -> MaterialTheme.colorScheme.selectedBackground
             isHovered -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
             else -> MaterialTheme.colorScheme.surface.copy(alpha = 0.15f)
         },
         border = when {
-            isSelected -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+            isSelected -> BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder)
             isHovered -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
             else -> BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f))
         },
@@ -118,7 +120,7 @@ fun CommonChatSessionItem(
                         text = "${session.messages.size} 条对话",
                         style = MaterialTheme.typography.labelSmall,
                         fontSize = 11.sp,
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
 
                     if (timeLabel.isNotBlank()) {

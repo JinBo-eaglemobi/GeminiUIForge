@@ -14,13 +14,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.uiforge.extend.rememberClipboardAction
 import com.uiforge.ui.component.markdown.AppMarkdownCodeBlock
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.badgeBackground
+import com.uiforge.ui.theme.selectedBorder
+import com.uiforge.ui.theme.success
+import com.uiforge.ui.theme.successContainer
 
 /**
  * 界面排版装配方案工坊卡片数据载荷
@@ -61,7 +64,7 @@ fun UiLayoutArtifactCard(
     val copy = rememberClipboardAction()
     var isRawJsonExpanded by remember { mutableStateOf(false) }
 
-    val cardBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+    val cardBorderColor = MaterialTheme.colorScheme.selectedBorder
     val cardBgColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
 
     Surface(
@@ -83,14 +86,14 @@ fun UiLayoutArtifactCard(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        color = MaterialTheme.colorScheme.badgeBackground,
                         modifier = Modifier.size(32.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ViewQuilt,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -113,14 +116,14 @@ fun UiLayoutArtifactCard(
 
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = Color(0xFF4CAF50).copy(alpha = 0.15f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF4CAF50).copy(alpha = 0.4f))
+                    color = MaterialTheme.colorScheme.successContainer,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.success.copy(alpha = 0.4f))
                 ) {
                     Text(
                         text = "✓ 已就绪",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF4CAF50),
+                        color = MaterialTheme.colorScheme.success,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
@@ -131,7 +134,7 @@ fun UiLayoutArtifactCard(
             // 2. 目标视图药丸
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                color = MaterialTheme.colorScheme.badgeBackground,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -142,14 +145,14 @@ fun UiLayoutArtifactCard(
                     Text(
                         text = "🗖 目标视图:",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
                         text = artifact.viewName,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -203,7 +206,7 @@ fun UiLayoutArtifactCard(
                                         mod.typeName.contains("NAV") || mod.typeName.contains("TOP") -> "🔝"
                                         else -> "❖"
                                     }
-                                    Text(text = icon, fontSize = 12.sp)
+                                    Text(text = icon, style = MaterialTheme.typography.titleSmall)
                                     Text(
                                         text = mod.title,
                                         style = MaterialTheme.typography.labelMedium,
@@ -223,7 +226,7 @@ fun UiLayoutArtifactCard(
                                     Text(
                                         text = mod.detailCount,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -245,8 +248,8 @@ fun UiLayoutArtifactCard(
                         onClick = { onOpenViewRequested?.invoke(artifact.viewName) },
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
+                            containerColor = MaterialTheme.colorScheme.onSurface,
+                            contentColor = MaterialTheme.colorScheme.surface
                         ),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         modifier = Modifier.height(34.dp)

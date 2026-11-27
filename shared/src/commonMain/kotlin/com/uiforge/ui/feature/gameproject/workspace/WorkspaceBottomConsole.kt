@@ -96,7 +96,7 @@ fun BottomConsolePanel(
                         imageVector = Icons.Default.Terminal,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(

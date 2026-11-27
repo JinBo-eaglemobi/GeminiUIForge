@@ -37,6 +37,7 @@ import com.uiforge.ui.dialog.layer.AddLayerDialog
 import com.uiforge.ui.dialog.layer.RenameLayerDialog
 import kotlin.time.Duration.Companion.milliseconds
 import com.uiforge.state.ProjectWorkspaceState
+import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.viewmodel.ProjectWorkspaceViewModel
 
 /**
@@ -217,7 +218,7 @@ fun HierarchySidebar(
                     Icons.Default.Layers,
                     null,
                     modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.width(8.dp))
                 Text("图层层级", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -231,7 +232,7 @@ fun HierarchySidebar(
                         imageVector = if (isAutoTrackEnabled) Icons.Default.MyLocation else Icons.Default.LocationDisabled,
                         contentDescription = "Auto Track",
                         modifier = Modifier.size(18.dp),
-                        tint = if (isAutoTrackEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (isAutoTrackEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Spacer(Modifier.width(4.dp))
@@ -272,7 +273,7 @@ fun HierarchySidebar(
                             Icons.Default.DriveFileRenameOutline,
                             contentDescription = "Rename",
                             modifier = Modifier.size(18.dp),
-                            tint = if (selectedBlockId != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                            tint = if (selectedBlockId != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(
                                 alpha = 0.4f
                             )
                         )
@@ -292,19 +293,19 @@ fun HierarchySidebar(
                         imageVector = if (allVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,       
                         contentDescription = "All Vis",
                         modifier = Modifier.size(18.dp),
-                        tint = if (allVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (allVisible) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
             if (!isReadOnly && draggedBlockId != null && hoveredBlockId == null) {
                 Box(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)).padding(8.dp),      
+                        .background(MaterialTheme.colorScheme.selectedBackground.copy(alpha = 0.6f)).padding(8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         stringResource(Res.string.hierarchy_move_to_top),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
@@ -360,7 +361,7 @@ fun HierarchySidebar(
                     )
                 }.alpha(0.85f),
                 shape = RoundedCornerShape(6.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = MaterialTheme.colorScheme.selectedBackground,
                 shadowElevation = 8.dp
             ) {
                 Row(
@@ -372,14 +373,14 @@ fun HierarchySidebar(
                             imageVector = it,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Spacer(Modifier.width(6.6.dp))
                     Text(
                         text = dragShadowLabel!!,
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }

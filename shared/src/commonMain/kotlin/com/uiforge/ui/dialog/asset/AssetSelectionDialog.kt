@@ -24,7 +24,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.uiforge.ui.component.dialog.AppDraggableDialog
 import com.uiforge.ui.component.dialog.draggableDialogHandle
 import coil3.compose.AsyncImage
@@ -34,6 +33,10 @@ import com.uiforge.ui.component.tip
 import com.uiforge.ui.dialog.system.AppConfirmDialog
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.badgeBackground
+import com.uiforge.ui.theme.badgeContent
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.utils.getImageSize
 
 /**
@@ -331,10 +334,10 @@ private fun AssetBentoCard(
             .clickable(onClick = onClick)
             .tip("名称: $fileName\n路径: ${file.getAbsolutePath()}"),
         shape = AppShapes.medium,
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        color = if (isSelected) MaterialTheme.colorScheme.selectedBackground else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
         border = androidx.compose.foundation.BorderStroke(
             width = if (isSelected) 2.dp else 1.dp,
-            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+            color = if (isSelected) MaterialTheme.colorScheme.selectedBorder else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
         )
     ) {
         Column(modifier = Modifier.padding(6.dp)) {
@@ -344,7 +347,7 @@ private fun AssetBentoCard(
                     .fillMaxWidth()
                     .height(115.dp)
                     .clip(AppShapes.small)
-                    .background(Color.Black.copy(alpha = 0.08f)),
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.08f)),
                 contentAlignment = Alignment.Center
             ) {
                 AsyncImage(
@@ -365,7 +368,6 @@ private fun AssetBentoCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = modelBadge.textColor,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 9.sp,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                     )
                 }
@@ -373,7 +375,7 @@ private fun AssetBentoCard(
                 // 选中对勾状态（右上角）
                 if (isSelected) {
                     Surface(
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         shape = AppShapes.extraSmall,
                         modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
                     ) {
@@ -400,15 +402,13 @@ private fun AssetBentoCard(
                     text = if (isPng) "PNG" else "JPG",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = if (isPng) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
-                    fontSize = 10.sp
+                    color = if (isPng) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.secondary
                 )
                 if (sizeText.isNotBlank()) {
                     Text(
                         text = sizeText,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                        fontSize = 10.sp,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -419,10 +419,9 @@ private fun AssetBentoCard(
             // 第 2 行：物理分辨率独占整行（核心视觉，100% 完整显示无截断）
             Text(
                 text = if (dimText.isNotBlank()) "$dimText px" else "分辨率未知",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 11.sp,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
@@ -434,9 +433,8 @@ private fun AssetBentoCard(
             // 第 3 行：文件名截短展示 (固定 1 行，带 Tooltip)
             Text(
                 text = fileName,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                fontSize = 9.sp,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
@@ -449,33 +447,34 @@ private fun AssetBentoCard(
 /** 模型来源徽章数据类 */
 private data class ModelSourceBadge(val label: String, val bgColor: Color, val textColor: Color)
 
+@Composable
 private fun getModelSourceBadge(fileName: String): ModelSourceBadge {
     val lower = fileName.lowercase()
     return when {
         lower.startsWith("chat_gen_") || lower.startsWith("gen_") -> ModelSourceBadge(
             label = "Nano Banana",
-            bgColor = Color(0xFF1B5E20),
-            textColor = Color(0xFFA5D6A7)
+            bgColor = MaterialTheme.colorScheme.badgeBackground,
+            textColor = MaterialTheme.colorScheme.badgeContent
         )
         lower.startsWith("nobg_") -> ModelSourceBadge(
             label = "本地去背",
-            bgColor = Color(0xFF4A148C),
-            textColor = Color(0xFFE1BEE7)
+            bgColor = MaterialTheme.colorScheme.badgeBackground,
+            textColor = MaterialTheme.colorScheme.badgeContent
         )
         lower.startsWith("baked_") -> ModelSourceBadge(
             label = "烘焙切图",
-            bgColor = Color(0xFFE65100),
-            textColor = Color(0xFFFFE0B2)
+            bgColor = MaterialTheme.colorScheme.badgeBackground,
+            textColor = MaterialTheme.colorScheme.badgeContent
         )
         lower.startsWith("crop_ref_") || lower.startsWith("ref_") -> ModelSourceBadge(
             label = "参考切片",
-            bgColor = Color(0xFF37474F),
-            textColor = Color(0xFFCFD8DC)
+            bgColor = MaterialTheme.colorScheme.badgeBackground,
+            textColor = MaterialTheme.colorScheme.badgeContent
         )
         else -> ModelSourceBadge(
             label = "独立资产",
-            bgColor = Color(0xFF0D47A1),
-            textColor = Color(0xFFBBDEFB)
+            bgColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            textColor = MaterialTheme.colorScheme.onSurface
         )
     }
 }

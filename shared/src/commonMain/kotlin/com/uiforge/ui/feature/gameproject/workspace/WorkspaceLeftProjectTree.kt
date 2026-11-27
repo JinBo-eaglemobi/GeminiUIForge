@@ -144,7 +144,7 @@ private fun TreeRow(
             contentDescription = null,
             modifier = Modifier.size(18.dp),
             tint = if (node.isDirectory) {
-                MaterialTheme.colorScheme.primary
+                MaterialTheme.colorScheme.onSurface
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             }
@@ -156,7 +156,7 @@ private fun TreeRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             color = if (isHtml) {
-                MaterialTheme.colorScheme.primary
+                MaterialTheme.colorScheme.onSurface
             } else {
                 MaterialTheme.colorScheme.onSurface
             }

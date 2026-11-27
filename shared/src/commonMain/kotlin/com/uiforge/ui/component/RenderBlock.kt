@@ -37,13 +37,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import com.uiforge.model.ui.BlockProperties
 import com.uiforge.model.ui.TextStyled
 import com.uiforge.model.ui.NinePatchConfig
 import com.uiforge.model.ui.UIBlock
 import com.uiforge.model.ui.UIBlockType
 import com.uiforge.state.ProjectWorkspaceState
+import com.uiforge.ui.theme.canvasSelection
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.utils.decodeToBitmap
 import com.uiforge.utils.shouldDim
 import com.uiforge.utils.containsBlock
@@ -105,14 +109,37 @@ fun RenderStyledText(
     modifier: Modifier = Modifier
 ) {
     val color = parseHexColor(textProperties.textColor).copy(alpha = alpha)
-    val fontSize = (textProperties.textSize * baseScale).sp
-    val letterSpacing = (textProperties.letterSpacing * baseScale).sp
+    val density = LocalDensity.current
+    val effectiveTextSize = textProperties.textSize.coerceAtLeast(10)
+    val leading = (textProperties as? BlockProperties.TextProperties)?.leading?.coerceAtLeast(0) ?: 4
+    val isSingleLine = when (textProperties) {
+        is BlockProperties.TextProperties -> textProperties.singleLine
+        is BlockProperties.InputProperties -> textProperties.singleLine
+        else -> true
+    }
+
+    // 统一将设计逻辑像素 (.dp) 换算为 .sp，消除系统 fontScale 引起的画布文本与图元边界比例失真
+    val fontSize = with(density) { (effectiveTextSize * baseScale).dp.toSp() }
+    val letterSpacing = with(density) { (textProperties.letterSpacing * baseScale).dp.toSp() }
+    val lineHeight = with(density) { ((effectiveTextSize + leading) * baseScale).dp.toSp() }
+
     val fontWeight = if (textProperties.isBold) FontWeight.Bold else FontWeight.Normal
     val fontStyle = if (textProperties.isItalic) FontStyle.Italic else FontStyle.Normal
     val textAlign = parseTextAlign(textProperties.horizontalAlign)
 
+    // 显式锁定 fontFamily、lineHeight 与 LineHeightStyle，切断外层 LocalTextStyle 继承污染
     val baseStyle = TextStyle(
-        letterSpacing = letterSpacing
+        fontFamily = FontFamily.Default,
+        fontSize = fontSize,
+        lineHeight = lineHeight,
+        letterSpacing = letterSpacing,
+        fontWeight = fontWeight,
+        fontStyle = fontStyle,
+        textAlign = textAlign,
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.None
+        )
     )
 
     Box(modifier = modifier) {
@@ -121,13 +148,8 @@ fun RenderStyledText(
             Text(
                 text = textProperties.text,
                 color = sColor,
-                fontSize = fontSize,
-                letterSpacing = letterSpacing,
-                fontWeight = fontWeight,
-                fontStyle = fontStyle,
-                textAlign = textAlign,
-                softWrap = false,
-                maxLines = 1,
+                softWrap = !isSingleLine,
+                maxLines = if (isSingleLine) 1 else Int.MAX_VALUE,
                 style = baseStyle.copy(
                     drawStyle = Stroke(miter = 10f, width = textProperties.strokeWidth * baseScale)
                 )
@@ -137,13 +159,8 @@ fun RenderStyledText(
         Text(
             text = textProperties.text,
             color = color,
-            fontSize = fontSize,
-            letterSpacing = letterSpacing,
-            fontWeight = fontWeight,
-            fontStyle = fontStyle,
-            textAlign = textAlign,
-            softWrap = false,
-            maxLines = 1,
+            softWrap = !isSingleLine,
+            maxLines = if (isSingleLine) 1 else Int.MAX_VALUE,
             style = baseStyle
         )
     }
@@ -230,7 +247,7 @@ fun RenderBlock(
     // 6. 视觉状态判断
     val hasVisualImage = !isPureContainer && (imageBitmap != null || customRefBitmap != null || hasRefSlice)
     val hidePlaceholder = isVisualMode && hasVisualImage
-    val selectionColor = Color(0xFF00E5FF) // 高亮鲜明电光蓝，深浅背景均 100% 夺目
+    val selectionColor = MaterialTheme.colorScheme.canvasSelection
 
     // 解析 VIEW 类型的自定义背景色
     val viewBgColor = if (block.type == UIBlockType.COMPONENT) {
@@ -244,8 +261,8 @@ fun RenderBlock(
         hidePlaceholder -> Color.Transparent
         hasRefSlice || customRefBitmap != null -> Color.Transparent // 图片存在时透明背景，满格渲染
         isSelected -> selectionColor.copy(alpha = 0.22f)
-        isDimmed -> Color.Black.copy(alpha = 0.4f)
-        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+        isDimmed -> MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f)
+        else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.1f)
     }
 
     // 6. 渲染模块容器：处理位移、大小、背景和边框
@@ -270,7 +287,7 @@ fun RenderBlock(
                 if (isSelected || isHideOutlines || hidePlaceholder || viewBgColor != null) Modifier
                 else Modifier.border(
                     width = outlineStrokeWidth,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                    color = MaterialTheme.colorScheme.selectedBorder.copy(alpha = 0.5f)
                 )
             ),
         contentAlignment = Alignment.Center
@@ -390,7 +407,7 @@ fun RenderBlock(
                                     val item = randomItems[r * cols + c]
                                     Box(
                                         modifier = Modifier.weight(1f).fillMaxHeight()
-                                            .border(0.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = if (hasReelBackground) 0.15f else 0.3f)),
+                                            .border(0.5.dp, MaterialTheme.colorScheme.selectedBorder.copy(alpha = if (hasReelBackground) 0.2f else 0.4f)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         if (item.currentImageUri != null) {
@@ -419,7 +436,7 @@ fun RenderBlock(
                         }
                     }
                 } else {
-                    val gridColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                    val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
                     val colRowCounts = reelProperties.columnRowCounts
                     Canvas(Modifier.fillMaxSize()) {
                         val sw = (1.dp).toPx() / zoom
@@ -476,7 +493,7 @@ fun RenderBlock(
             Text(
                 text = stringResource(block.type.getDisplayNameRes()),
                 style = MaterialTheme.typography.labelSmall,
-                color = if (isDimmed) Color.White.copy(alpha = 0.2f) else MaterialTheme.colorScheme.primary,
+                color = if (isDimmed) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f) else MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
         }

@@ -2,11 +2,7 @@ package com.uiforge.ui.uistudio
 
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
-import com.uiforge.ui.component.dialog.AppDraggableAlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -17,22 +13,20 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.model.app.AppScreen
 import com.uiforge.model.app.ShortcutAction
-import com.uiforge.model.assetsheet.NormalizedAssetItem
+import com.uiforge.ui.component.AppTopBar
 import com.uiforge.ui.component.VerticalSplitter
 import com.uiforge.ui.theme.LocalAppSpacing
-import com.uiforge.ui.uistudio.chat.UIProjectAiStudioDialog
 import com.uiforge.ui.uistudio.component.*
-import com.uiforge.ui.uistudio.dialog.*
-import com.uiforge.ui.uistudio.verify.AssetSliceVerifyDialog
+import com.uiforge.ui.uistudio.model.UIStudioFocusArea
 import com.uiforge.viewmodel.AppViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.skiko.OS
 import org.jetbrains.skiko.hostOs
-import uiforge.composeapp.generated.resources.*
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.screen_ui_studio
 
 /**
  * 全新独立的 UI Studio 主工作台容器界面。
@@ -61,18 +55,6 @@ fun UIStudioScreen(
     val state = viewModel.state
     var containerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val focusRequester = remember { FocusRequester() }
-    var pendingSliceItems by remember { mutableStateOf<List<NormalizedAssetItem>?>(null) }
-    var isSaveLocationDialogOpen by remember { mutableStateOf(false) }
-    var customSliceSubPath by remember { mutableStateOf("") }
-
-    val currentTargetFolderDisplayName = remember(customSliceSubPath, state.selectedFolderId, state.assetLibrary.folders) {
-        if (customSliceSubPath.isNotBlank()) {
-            customSliceSubPath
-        } else {
-            val f = state.assetLibrary.folders.find { it.id == state.selectedFolderId }
-            f?.name ?: "根目录"
-        }
-    }
 
     DisposableEffect(viewModel) {
         com.uiforge.service.mcp.McpUiActionPipeline.registerActiveUiStudioViewModel(viewModel)
@@ -100,8 +82,22 @@ fun UIStudioScreen(
                 ShortcutAction.PASTE -> viewModel.canvasEditor.pasteBlock(templateRepository)
                 ShortcutAction.CUT -> viewModel.canvasEditor.cutSelectedBlock(templateRepository)
                 ShortcutAction.DELETE -> {
-                    val selId = viewModel.state.selectedBlockId
-                    if (selId != null) viewModel.canvasEditor.deleteSelectedBlock(selId, templateRepository)
+                    val s = viewModel.state
+                    val isSafe = s.renamingBlockId == null && s.renamingView == null && s.renamingViewFolder == null &&
+                        s.deletingView == null && s.deletingViewFolder == null
+                    if (isSafe) {
+                        when (s.activeFocusArea) {
+                            UIStudioFocusArea.VIEWS_PANEL -> {
+                                s.currentView?.let { viewModel.pageManager.requestDeleteView(it) }
+                            }
+                            UIStudioFocusArea.CANVAS_OR_HIERARCHY -> {
+                                s.selectedBlockId?.let { viewModel.canvasEditor.deleteSelectedBlock(it, templateRepository) }
+                            }
+                            UIStudioFocusArea.ASSET_PANEL -> {
+                                // 素材面板由其自身 Key.Delete 监听或批量删除逻辑处理
+                            }
+                        }
+                    }
                 }
                 ShortcutAction.MOVE_UP -> viewModel.canvasEditor.nudgeSelectedBlock(0f, -1f)
                 ShortcutAction.MOVE_UP_FAST -> viewModel.canvasEditor.nudgeSelectedBlock(0f, -10f)
@@ -121,14 +117,22 @@ fun UIStudioScreen(
 
     Scaffold(
         topBar = {
-            UIStudioTopBar(
-                viewModel = viewModel,
-                templateRepo = templateRepository,
-                onBackToHome = {
+            AppTopBar(
+                modeBadge = stringResource(Res.string.screen_ui_studio),
+                showBackButton = true,
+                onNavigateBack = {
                     viewModel.requestExit(onDirectExit = {
                         appViewModel.navigateTo(AppScreen.HOME)
                     })
                 },
+                showBreadcrumbSlash = true,
+                leftTrailingContent = {
+                    UIStudioTopBarBreadcrumb(state = state)
+                },
+                leadingRightItems = uiStudioTopBarItems(
+                    viewModel = viewModel,
+                    templateRepo = templateRepository
+                ),
                 onMcpClicked = onMcpClicked,
                 onHelpClicked = onHelpClicked,
                 onSettingsClicked = onSettingsClicked
@@ -189,13 +193,30 @@ fun UIStudioScreen(
                             true
                         } else false
                     }
-                    // Delete: 删除图元（冒泡到此处说明无文本输入框消费此按键）
+                    // Delete: 删除图元或视图（冒泡到此处说明无文本输入框消费此按键）
                     isDeleteKey && !isCtrl -> {
-                        val selId = viewModel.state.selectedBlockId
-                        if (selId != null && viewModel.state.renamingBlockId == null && viewModel.state.renamingView == null) {
-                            viewModel.canvasEditor.deleteSelectedBlock(selId, templateRepository)
-                            true
-                        } else false
+                        val s = viewModel.state
+                        val isSafe = s.renamingBlockId == null && s.renamingView == null && s.renamingViewFolder == null &&
+                            s.deletingView == null && s.deletingViewFolder == null
+                        if (!isSafe) {
+                            false
+                        } else when (s.activeFocusArea) {
+                            UIStudioFocusArea.VIEWS_PANEL -> {
+                                val cv = s.currentView
+                                if (cv != null) {
+                                    viewModel.pageManager.requestDeleteView(cv)
+                                    true
+                                } else false
+                            }
+                            UIStudioFocusArea.CANVAS_OR_HIERARCHY -> {
+                                val selId = s.selectedBlockId
+                                if (selId != null) {
+                                    viewModel.canvasEditor.deleteSelectedBlock(selId, templateRepository)
+                                    true
+                                } else false
+                            }
+                            UIStudioFocusArea.ASSET_PANEL -> false
+                        }
                     }
                     // 方向键平移组件
                     event.key == Key.DirectionUp -> {
@@ -314,218 +335,10 @@ fun UIStudioScreen(
             }
         }
 
-        // 挂载新建视图界面弹窗
-        if (state.isNewViewDialogVisible) {
-            NewViewDialog(
-                defaultWidth = state.canvasWidth,
-                defaultHeight = state.canvasHeight,
-                onDismiss = { viewModel.pageManager.closeNewViewDialog() },
-                onConfirm = { name, w, h ->
-                    viewModel.pageManager.createView(name, w, h, templateRepository)
-                }
-            )
-        }
-
-        // 挂载新建素材文件夹弹窗
-        if (state.isNewFolderDialogVisible) {
-            NewFolderDialog(
-                onDismiss = { viewModel.assetLibrary.closeNewFolderDialog() },
-                onConfirm = { name ->
-                    viewModel.assetLibrary.createAssetFolder(name)
-                }
-            )
-        }
-
-        // 挂载项目级 AI Studio 智能工作台全景弹窗 (0.92f 视口规格)
-        if (state.isAiChatDialogVisible) {
-            UIProjectAiStudioDialog(
-                viewModel = viewModel,
-                onDismiss = { viewModel.pageManager.closeAiChatDialog() }
-            )
-        }
-
-        // 挂载未完成切片草稿恢复对话框
-        if (state.isDraftPromptVisible) {
-            val draft = state.importDraft
-            if (draft != null) {
-                AssetImportDraftDialog(
-                    draft = draft,
-                    onResume = { viewModel.resumeDraft() },
-                    onDiscard = { viewModel.discardDraft() }
-                )
-            }
-        }
-
-        // 挂载导入图集配置与解析预览弹窗 (阶段二)
-        if (state.isImportSheetDialogVisible) {
-            ImportAssetSheetDialog(
-                viewModel = viewModel,
-                onProceedToVerify = {
-                    viewModel.sliceImport.proceedToVerifyDialog()
-                }
-            )
-        }
-
-        // 挂载切图前交互式预审与微调弹窗 (阶段三)
-        if (state.isVerifySliceDialogVisible) {
-            AssetSliceVerifyDialog(
-                visible = state.isVerifySliceDialogVisible,
-                imagePath = state.sourceImagePath,
-                initialItems = state.verifySliceItems,
-                autoRemoveBg = state.autoRemoveBgOnSlice,
-                onToggleAutoRemoveBg = { viewModel.assetLibrary.updateAutoRemoveBgOnSlice(it) },
-                onDismiss = { viewModel.sliceImport.closeVerifySliceDialog() },
-                onConfirmSlice = { items ->
-                    pendingSliceItems = items
-                },
-                onSaveDraft = { items -> viewModel.saveDraft(items) },
-                mattingSourceImage = { bytes, onProgress -> viewModel.sliceImport.mattingSourceImage(bytes, onProgress) },
-                targetFolderDisplayName = currentTargetFolderDisplayName,
-                onSelectTargetFolder = { isSaveLocationDialogOpen = true }
-            )
-        }
-
-        // 挂载确认切片前置保存位置弹窗 (v2：支持顶栏随时点击修改与确认时二次弹窗)
-        if (isSaveLocationDialogOpen || pendingSliceItems != null) {
-            SaveChatImageToAssetDialog(
-                isOpen = true,
-                initialFileName = "",
-                folders = state.assetLibrary.folders,
-                showFileNameField = false,
-                titleText = stringResource(Res.string.slice_save_dialog_title),
-                showRemoveBgOption = !viewModel.sliceImport.isPreMattingApplied,
-                initialRemoveBgChecked = true,
-                onDismissRequest = {
-                    isSaveLocationDialogOpen = false
-                    pendingSliceItems = null
-                },
-                onConfirmSaveWithOptions = { _, subPath, removeBgAfterSlice ->
-                    customSliceSubPath = subPath
-                    val selectedFolderId = if (subPath.isNotBlank()) {
-                        state.assetLibrary.folders.find { it.name.equals(subPath, ignoreCase = true) }?.id
-                    } else null
-
-                    val pending = pendingSliceItems
-                    if (pending != null) {
-                        viewModel.sliceImport.onConfirmSlice(
-                            items = pending,
-                            repo = templateRepository,
-                            onProjectUpdated = { updatedProject ->
-                                appViewModel.loadProject(updatedProject.projectId, updatedProject)
-                            },
-                            targetSubPath = subPath,
-                            targetFolderId = selectedFolderId,
-                            removeBgAfterSlice = removeBgAfterSlice
-                        )
-                        pendingSliceItems = null
-                    }
-                    isSaveLocationDialogOpen = false
-                }
-            )
-        }
-
-        // 挂载切片中全景进度遮罩 (阶段四)
-        if (state.isSlicingAssets) {
-            AssetSlicingProgressOverlay(
-                progress = state.sliceProgress,
-                statusText = state.sliceStatusText,
-                stage = state.sliceCurrentStage,
-                taskItems = state.sliceTaskItems,
-                currentItemName = state.sliceCurrentItemName,
-                startTimeMillis = state.sliceStartTimeMillis
-            )
-        }
-
-        // 顶层全局悬浮拖拽光标跟随镜像 (Drag Ghost Badge)
-        val draggedAsset = remember(state.draggedAssetHash, state.assetLibrary.items) {
-            state.assetLibrary.items.find { it.hash == state.draggedAssetHash }
-        }
-        UIStudioDragGhostBadge(
-            asset = draggedAsset,
-            cursorPos = state.dragCursorPosition
+        UIStudioDialogHost(
+            viewModel = viewModel,
+            appViewModel = appViewModel,
+            templateRepository = templateRepository
         )
-
-        // 顶层全局悬浮页面拖拽光标跟随胶囊 (Page Drag Ghost Badge)
-        UIStudioPageDragGhostBadge(
-            pageId = state.draggedPageId,
-            cursorPos = state.dragCursorPosition
-        )
-
-        // 挂载最大工具轮询续轮确认弹窗
-        if (state.showMaxToolRoundsContinueDialog) {
-            AppDraggableAlertDialog(
-                onDismissRequest = { viewModel.aiAgent.cancelToolLoop() },
-                modifier = Modifier.width(LocalAppSpacing.current.dialogAlertWidth),
-                title = { Text("工具轮询上限提醒") },
-                text = {
-                    Text(
-                        "AI Agent 已达到当前单次最大轮询上限（${state.currentToolLoopRound} 轮），当前仍在全力推演中。\n\n是否继续追加 ${state.maxToolLoopRoundLimit} 轮继续推演？"
-                    )
-                },
-                confirmButton = {
-                    Button(onClick = { viewModel.aiAgent.continueToolLoop() }) {
-                        Text("继续执行 (+${state.maxToolLoopRoundLimit}轮)")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { viewModel.aiAgent.cancelToolLoop() }) {
-                        Text("停止推演")
-                    }
-                }
-            )
-        }
-
-        // 挂载退出未保存确认弹窗 (三选：保存并退出 / 不保存退出 / 取消)
-        if (state.showExitConfirmDialog) {
-            AppDraggableAlertDialog(
-                onDismissRequest = { viewModel.dismissExitDialog() },
-                modifier = Modifier.width(LocalAppSpacing.current.dialogConfigWidth),
-                title = { Text("提醒") },
-                text = { Text("项目有未保存的修改或视口调整，是否保存后退出？") },
-                confirmButton = {
-                    Button(onClick = {
-                        viewModel.saveProject(templateRepository)
-                        viewModel.dismissExitDialog()
-                        appViewModel.navigateTo(AppScreen.HOME)
-                    }) {
-                        Text("保存并退出")
-                    }
-                },
-                dismissButton = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = {
-                            viewModel.dismissExitDialog()
-                            appViewModel.navigateTo(AppScreen.HOME)
-                        }) {
-                            Text("不保存退出")
-                        }
-                        TextButton(onClick = { viewModel.dismissExitDialog() }) {
-                            Text("取消")
-                        }
-                    }
-                }
-            )
-        }
-
-        // 挂载 AI 生成界面排版应用确认弹窗 (当 AI 全景弹窗关闭时的全局宿主兜底)
-        val pendingLayout = state.pendingLayoutResult
-        if (pendingLayout != null && !state.isAiChatDialogVisible) {
-            ApplyLayoutConfirmDialog(
-                layoutResult = pendingLayout,
-                currentViewName = state.currentView?.id ?: "当前视图",
-                existingViewNames = state.project?.studioPages?.map { it.id } ?: emptyList(),
-                onDismiss = { viewModel.aiLayout.cancelApplyLayout() },
-                onConfirm = { replaceCurrent, customName ->
-                    viewModel.aiLayout.confirmApplyLayout(replaceCurrent, customName)
-                }
-            )
-        }
-
-        if (state.isGameActivationDialogVisible) {
-            GameProjectActivationDialog(
-                viewModel = viewModel,
-                templateRepo = templateRepository
-            )
-        }
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.uiforge.model.ui.BlockProperties
 import com.uiforge.ui.component.*
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * 列表组件 (LIST) 专属属性配置面板。
@@ -251,7 +252,7 @@ fun ListPropertiesSection(
                     .then(
                         if (isDropHovered) {
                             Modifier
-                                .border(BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary), dropShape)
+                                .border(BorderStroke(1.5.dp, MaterialTheme.colorScheme.selectedBorder), dropShape)
                                 .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f), dropShape)
                         } else Modifier
                     )

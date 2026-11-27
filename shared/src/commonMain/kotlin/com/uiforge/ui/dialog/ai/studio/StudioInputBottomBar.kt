@@ -36,6 +36,7 @@ import com.uiforge.ui.dialog.ai.studio.component.StudioPresetDropdownMenu
 import com.uiforge.ui.dialog.ai.studio.component.StudioSessionConfigRow
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.utils.LocalFileStorage
 import com.uiforge.utils.Toast
 import com.uiforge.utils.rememberFilePicker
@@ -151,12 +152,6 @@ fun StudioInputBottomBar(
     val hasPendingImage = pendingImageBytes != null || !pendingImageUri.isNullOrBlank()
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val containerWidth = maxWidth
-        val effectiveDialogWidth = dialogWidth ?: containerWidth
-        // ★ 核心动态响应式视口：浮层菜单（预设菜单与模型选择菜单）统一严格按视口宽度的 85% 计算，最大高度占视口高度的 70%
-        val adaptiveMenuWidth = effectiveDialogWidth * 0.85f
-        val dynamicMenuMaxHeight = dialogHeight?.let { it * 0.70f }
-
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
@@ -226,13 +221,13 @@ fun StudioInputBottomBar(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Surface(
                                             shape = AppShapes.small,
-                                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                                            color = MaterialTheme.colorScheme.selectedBackground
                                         ) {
                                             Text(
                                                 text = pendingSource?.label ?: "图片附件",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                color = MaterialTheme.colorScheme.onSurface,
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                             )
                                         }
@@ -240,7 +235,7 @@ fun StudioInputBottomBar(
                                         Text(
                                             text = "多模态改图模式",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
 
@@ -306,7 +301,7 @@ fun StudioInputBottomBar(
                     exit = shrinkVertically() + fadeOut()
                 ) {
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                        color = MaterialTheme.colorScheme.selectedBackground,
                         shape = AppShapes.small,
                         modifier = Modifier.fillMaxWidth().padding(bottom = spacing.extraSmall)
                     ) {
@@ -317,13 +312,13 @@ fun StudioInputBottomBar(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(13.dp),
                                 strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(Modifier.width(spacing.small))
                             Text(
                                 text = "AI 正在润色并扩展提示词细节，请稍候...",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -391,7 +386,7 @@ fun StudioInputBottomBar(
                             Icon(
                                 imageVector = Icons.Default.AttachFile,
                                 contentDescription = "Add Image",
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -406,7 +401,7 @@ fun StudioInputBottomBar(
                                 Icon(
                                     imageVector = Icons.Default.Crop,
                                     contentDescription = "Crop from Page",
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -451,8 +446,6 @@ fun StudioInputBottomBar(
                             StudioPresetDropdownMenu(
                                 presets = presets,
                                 selectedPresetId = selectedPresetId,
-                                maxMenuWidth = adaptiveMenuWidth,
-                                maxMenuHeight = dynamicMenuMaxHeight,
                                 onPresetSelected = { preset ->
                                     selectedPresetId = preset.id
                                     textZh = preset.promptZh
@@ -497,7 +490,7 @@ fun StudioInputBottomBar(
                                 imageVector = Icons.Default.PhotoLibrary,
                                 contentDescription = "Asset Gallery",
                                 modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -518,7 +511,7 @@ fun StudioInputBottomBar(
                                 Box(
                                     modifier = Modifier
                                         .clip(AppShapes.small)
-                                        .background(if (activeLang == PromptLanguage.ZH) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                        .background(if (activeLang == PromptLanguage.ZH) MaterialTheme.colorScheme.selectedBackground else Color.Transparent)
                                         .clickable { activeLang = PromptLanguage.ZH }
                                         .padding(horizontal = 8.dp, vertical = 4.dp)
                                 ) {
@@ -526,13 +519,13 @@ fun StudioInputBottomBar(
                                         text = "ZH",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (activeLang == PromptLanguage.ZH) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (activeLang == PromptLanguage.ZH) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 Box(
                                     modifier = Modifier
                                         .clip(AppShapes.small)
-                                        .background(if (activeLang == PromptLanguage.EN) MaterialTheme.colorScheme.primary else Color.Transparent)
+                                        .background(if (activeLang == PromptLanguage.EN) MaterialTheme.colorScheme.selectedBackground else Color.Transparent)
                                         .clickable { activeLang = PromptLanguage.EN }
                                         .padding(horizontal = 8.dp, vertical = 4.dp)
                                 ) {
@@ -540,7 +533,7 @@ fun StudioInputBottomBar(
                                         text = "EN",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (activeLang == PromptLanguage.EN) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (activeLang == PromptLanguage.EN) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -553,9 +546,7 @@ fun StudioInputBottomBar(
                             generationCount = generationCount,
                             onCountSelected = onCountSelected,
                             currentThinkingLevel = currentThinkingLevel,
-                            onThinkingLevelSelected = onThinkingLevelSelected,
-                            maxMenuWidth = adaptiveMenuWidth,
-                            maxMenuHeight = dynamicMenuMaxHeight
+                            onThinkingLevelSelected = onThinkingLevelSelected
                         )
 
                         // ⚡ 提示词优化按钮
@@ -583,7 +574,7 @@ fun StudioInputBottomBar(
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(16.dp),
                                     strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             } else {
                                 Icon(
@@ -614,14 +605,14 @@ fun StudioInputBottomBar(
                                 modifier = Modifier.height(38.dp),
                                 shape = AppShapes.medium,
                                 colors = ButtonDefaults.buttonColors(
-                                    disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                                    disabledContentColor = MaterialTheme.colorScheme.onPrimary
+                                    disabledContainerColor = MaterialTheme.colorScheme.selectedBackground,
+                                    disabledContentColor = MaterialTheme.colorScheme.onSurface
                                 )
                             ) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(14.dp),
                                     strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text("优化中...", style = MaterialTheme.typography.labelMedium)
@@ -644,7 +635,10 @@ fun StudioInputBottomBar(
                                 enabled = currentDisplayPrompt.isNotBlank() || hasPendingImage,
                                 modifier = Modifier.height(38.dp).tip("发送当前文案给 AI 开始生成"),
                                 shape = AppShapes.medium,
-                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.onSurface,
+                                    contentColor = MaterialTheme.colorScheme.surface
+                                )
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.Send, null, modifier = Modifier.size(15.dp))
                                 Spacer(Modifier.width(spacing.extraSmall))

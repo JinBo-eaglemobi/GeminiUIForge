@@ -106,7 +106,7 @@ fun BlockRefinementDialog(
                     Icon(
                         imageVector = if (isReferenceAreaOnly) Icons.Default.CropRotate else Icons.Default.Tune,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(22.dp)
                     )
                     Spacer(Modifier.width(spacing.small))
@@ -285,7 +285,10 @@ fun BlockRefinementDialog(
                             }
                             onConfirm(updatedBlock)
                         },
-                        colors = if (isModified) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        colors = if (isModified) ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.onSurface,
+                            contentColor = MaterialTheme.colorScheme.surface
+                        )
                         else ButtonDefaults.buttonColors(),
                         shape = AppShapes.medium,
                         modifier = Modifier.tip(

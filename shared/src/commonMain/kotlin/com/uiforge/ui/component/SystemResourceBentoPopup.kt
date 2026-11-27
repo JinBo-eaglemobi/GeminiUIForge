@@ -241,7 +241,7 @@ fun SystemResourceBentoPopup(
                     color = when {
                         sysMemRatio > 0.85f -> MaterialTheme.colorScheme.error
                         sysMemRatio > 0.70f -> MaterialTheme.colorScheme.warning
-                        else -> MaterialTheme.colorScheme.primary
+                        else -> MaterialTheme.colorScheme.onSurface
                     },
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )

@@ -416,10 +416,14 @@ fun UIStudioPropertyPanel(
 
                                 // 第 1 行：位置
                                 var posXText by remember(selectedBlock.id, selectedBlock.bounds.left) {
-                                    mutableStateOf(selectedBlock.bounds.left.toInt().toString())
+                                    val v = selectedBlock.bounds.left
+                                    val r = kotlin.math.round(v * 100f) / 100f
+                                    mutableStateOf(if (r % 1f == 0f) r.toInt().toString() else r.toString())
                                 }
                                 var posYText by remember(selectedBlock.id, selectedBlock.bounds.top) {
-                                    mutableStateOf(selectedBlock.bounds.top.toInt().toString())
+                                    val v = selectedBlock.bounds.top
+                                    val r = kotlin.math.round(v * 100f) / 100f
+                                    mutableStateOf(if (r % 1f == 0f) r.toInt().toString() else r.toString())
                                 }
                                 InspectorPropRow(label = "位置") {
                                     NumberOutlinedTextField(
@@ -466,10 +470,14 @@ fun UIStudioPropertyPanel(
 
                                 // 第 2 行：尺寸
                                 var widthText by remember(selectedBlock.id, selectedBlock.bounds.width) {
-                                    mutableStateOf(selectedBlock.bounds.width.toInt().toString())
+                                    val v = selectedBlock.bounds.width
+                                    val r = kotlin.math.round(v * 100f) / 100f
+                                    mutableStateOf(if (r % 1f == 0f) r.toInt().toString() else r.toString())
                                 }
                                 var heightText by remember(selectedBlock.id, selectedBlock.bounds.height) {
-                                    mutableStateOf(selectedBlock.bounds.height.toInt().toString())
+                                    val v = selectedBlock.bounds.height
+                                    val r = kotlin.math.round(v * 100f) / 100f
+                                    mutableStateOf(if (r % 1f == 0f) r.toInt().toString() else r.toString())
                                 }
                                 InspectorPropRow(label = "尺寸") {
                                     NumberOutlinedTextField(

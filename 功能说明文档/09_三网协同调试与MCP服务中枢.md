@@ -61,7 +61,7 @@
     - 关闭时：后台静默模式，AI 调度 MCP 工具链时全程在后台离屏/无感执行，零干扰前台用户当前的编辑操作；
     - 开启时：视觉跟随模式，AI 检索、点选或重塑图元时，桌面端前台画布自动协同聚焦、高亮对应图元并呈现拟人化交互动效；
   - **主流 AI 客户端一键配置向导**：
-    - 自动感知系统安装环境，支持一键无损热注入 5 大主流 AI 研发客户端配置文件：`OpenCode`、`Claude Code`、`Claude Desktop`、`Gemini CLI` 与 `Cursor`；
+    - 自动感知系统安装环境，支持一键无损热注入 6 大主流 AI 研发客户端配置文件：`OpenCode`、`Claude Code`、`Claude Desktop`、`Gemini CLI`、`Cursor` 与 `Antigravity`；
     - 每个客户端提供专属卡片与独立 Toggle 开关，一键开启即自动将端口与协议注入对应配置 JSON，杜绝人工修改语法的踩坑风险；
   - **手动高级配置代码区块**：提供标准 `mcpServers` JSON 片段一键拷贝，供自研客户端或定制代理快速接入。
 - **运行态工作区实时感知 (`get_runtime_status`)**：

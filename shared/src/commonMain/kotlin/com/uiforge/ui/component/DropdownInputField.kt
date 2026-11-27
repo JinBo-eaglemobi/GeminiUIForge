@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * 全项目统一封装下拉选择器/下拉输入框组件 (DropdownInputField)。
@@ -92,7 +93,7 @@ fun <T> DropdownInputField(
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f))
                     .border(
                         width = if (expanded) 1.dp else 0.8.dp,
-                        color = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                        color = if (expanded) MaterialTheme.colorScheme.selectedBorder else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                         shape = capsuleShape
                     )
                     .clickable(enabled = enabled && hasMenu) { expanded = !expanded }
@@ -108,7 +109,7 @@ fun <T> DropdownInputField(
                         Icon(
                             imageVector = leadingIcon,
                             contentDescription = null,
-                            tint = if (value.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            tint = if (value.isNotBlank()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(spacing.inspectorInlineIconSize)
                         )
                     }
@@ -169,7 +170,7 @@ fun <T> DropdownInputField(
                         Icon(
                             imageVector = leadingIcon,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(spacing.inspectorInlineIconSize)
                         )
                     }
@@ -235,8 +236,6 @@ fun <T> DropdownInputField(
                 onDismissRequest = { expanded = false },
                 modifier = Modifier.matchParentSize(),
                 tier = AppMenuTier.COMPACT,
-                minMenuWidth = safeAnchorWidth,
-                maxMenuWidth = maxOf(safeAnchorWidth, spacing.dialogAlertWidth * 0.7f),
                 anchorWidth = safeAnchorWidth,
                 offset = DpOffset(0.dp, spacing.extraSmall),
                 isUpwardExplicit = false

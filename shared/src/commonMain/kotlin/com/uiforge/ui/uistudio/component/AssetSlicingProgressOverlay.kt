@@ -21,16 +21,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import com.uiforge.getCurrentTimeMillis
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.success
 import com.uiforge.ui.uistudio.SliceItemStatus
 import com.uiforge.ui.uistudio.SliceStage
 import com.uiforge.ui.uistudio.SliceTaskItemState
@@ -132,7 +131,7 @@ fun AssetSlicingProgressOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.75f)),
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.75f)),
         contentAlignment = Alignment.Center
     ) {
         Surface(
@@ -163,8 +162,7 @@ fun AssetSlicingProgressOverlay(
                         ) {
                             Text(
                                 text = "图集切片与智能入库",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontSize = 18.sp,
+                                style = MaterialTheme.typography.titleLarge.copy(
                                     fontWeight = FontWeight.Bold
                                 ),
                                 color = colorScheme.onSurface
@@ -174,9 +172,9 @@ fun AssetSlicingProgressOverlay(
                             val (stageLabel, stageIcon, stageColor) = when (stage) {
                                 SliceStage.PREPARING -> Triple("准备图集", Icons.Default.Schedule, colorScheme.outline)
                                 SliceStage.SLICING -> Triple("极速切片中", Icons.Default.ContentCut, colorScheme.secondary)
-                                SliceStage.MATTING -> Triple("AI 批量去背", Icons.Default.AutoAwesome, colorScheme.primary)
+                                SliceStage.MATTING -> Triple("AI 批量去背", Icons.Default.AutoAwesome, colorScheme.onSurface)
                                 SliceStage.REGISTERING -> Triple("登记入库", Icons.Default.Schedule, colorScheme.tertiary)
-                                SliceStage.FINISHED -> Triple("完成", Icons.Default.DoneAll, Color(0xFF4CAF50))
+                                SliceStage.FINISHED -> Triple("完成", Icons.Default.DoneAll, colorScheme.success)
                             }
 
                             Surface(
@@ -197,8 +195,7 @@ fun AssetSlicingProgressOverlay(
                                     )
                                     Text(
                                         text = stageLabel,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 11.sp,
+                                        style = MaterialTheme.typography.labelMedium.copy(
                                             fontWeight = FontWeight.SemiBold
                                         ),
                                         color = stageColor
@@ -217,7 +214,7 @@ fun AssetSlicingProgressOverlay(
 
                         Text(
                             text = subTitleText,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                            style = MaterialTheme.typography.labelLarge,
                             color = colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )
                     }
@@ -236,7 +233,7 @@ fun AssetSlicingProgressOverlay(
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
                                     text = "已用时间",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = colorScheme.onSurfaceVariant
                                 )
                                 Text(
@@ -245,7 +242,7 @@ fun AssetSlicingProgressOverlay(
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = FontFamily.Monospace
                                     ),
-                                    color = colorScheme.primary
+                                    color = colorScheme.onSurface
                                 )
                             }
 
@@ -259,7 +256,7 @@ fun AssetSlicingProgressOverlay(
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
                                     text = "预估剩余",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = colorScheme.onSurfaceVariant
                                 )
                                 Text(
@@ -286,7 +283,7 @@ fun AssetSlicingProgressOverlay(
                             .fillMaxWidth()
                             .height(8.dp)
                             .clip(RoundedCornerShape(4.dp)),
-                        color = colorScheme.primary,
+                        color = colorScheme.onSurface,
                         trackColor = colorScheme.surfaceVariant
                     )
 
@@ -301,11 +298,10 @@ fun AssetSlicingProgressOverlay(
                         ) {
                             Text(
                                 text = "${(animatedProgress * 100).toInt()}%",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.Bold
                                 ),
-                                color = colorScheme.primary
+                                color = colorScheme.onSurface
                             )
 
                             Text(
@@ -382,12 +378,12 @@ fun AssetSlicingProgressOverlay(
                         CircularProgressIndicator(
                             modifier = Modifier.size(14.dp),
                             strokeWidth = 2.dp,
-                            color = colorScheme.primary
+                            color = colorScheme.onSurfaceVariant
                         )
 
                         Text(
                             text = statusText.ifBlank { "正在全力处理中..." },
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                            style = MaterialTheme.typography.labelLarge,
                             color = colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

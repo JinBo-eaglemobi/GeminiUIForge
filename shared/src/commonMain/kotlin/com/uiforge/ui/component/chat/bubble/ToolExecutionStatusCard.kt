@@ -94,7 +94,7 @@ fun ToolExecutionStatusCard(
                         imageVector = Icons.Default.Handyman,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Text(

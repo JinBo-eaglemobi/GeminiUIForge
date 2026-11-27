@@ -10,7 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.uiforge.model.assetsheet.AssetImportDraft
@@ -63,14 +62,14 @@ fun AssetImportDraftDialog(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         modifier = Modifier.size(44.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.Restore,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -79,7 +78,7 @@ fun AssetImportDraftDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "发现未完成的切片草稿",
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
+                            style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
@@ -109,7 +108,7 @@ fun AssetImportDraftDialog(
                         )
                         Text(
                             text = "已校对图元数量: 共 ${draft.items.size} 个图元",
-                            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.primary),
+                            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
                         )
                         Text(
@@ -137,7 +136,10 @@ fun AssetImportDraftDialog(
                     Button(
                         onClick = onResume,
                         shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.onSurface,
+                            contentColor = MaterialTheme.colorScheme.surface
+                        )
                     ) {
                         Text(text = "继续校对 (恢复)")
                     }

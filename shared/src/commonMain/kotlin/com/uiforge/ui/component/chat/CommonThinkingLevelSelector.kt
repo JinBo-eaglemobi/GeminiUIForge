@@ -18,7 +18,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.PopupProperties
 import uiforge.composeapp.generated.resources.Res
 import uiforge.composeapp.generated.resources.chat_thinking_level_menu_title
 import uiforge.composeapp.generated.resources.chat_thinking_level_tip
@@ -34,10 +33,9 @@ import org.jetbrains.compose.resources.stringResource
  * 通用思考等级选择器组件（底栏药丸 + 卡片化下拉菜单）
  *
  * 遵循一文件一 Composable 铁律，供 UI Studio 对话输入栏与 Slots 工作台配置行统一复用。
- * 严格遵循【响应式动态宽度计算规范】：
- * - 动态测量触发按钮宽度并实现最小宽度支撑锚定（effectiveMinWidth = maxOf(320.dp, minMenuWidth, anchorWidthDp)）；
+ * 严格遵循【AppMenu 统一尺寸体系】：
+ * - 动态测量触发按钮宽度并通过 anchorWidth = anchorWidthDp 透传给 AppMenu（tier = AppMenuTier.COMPACT）；
  * - 默认向上偏移安全展开（offset = DpOffset(0.dp, (-8).dp)），杜绝冲出视口截断；
- * - 内容区支持垂直平滑滚动，并支持外部注入自适应响应式宽高夹具；
  * - 仅当 [selectedModel].supportsThinking 为 true 时渲染，专属生图模型自动隐藏。
  */
 @Composable
@@ -48,9 +46,6 @@ fun CommonThinkingLevelSelector(
     modifier: Modifier = Modifier,
     useShortLabel: Boolean = true,
     isIconOnly: Boolean = false,
-    minMenuWidth: Dp = 0.dp,
-    maxMenuWidth: Dp = 440.dp,
-    maxMenuHeight: Dp = 520.dp,
     offset: DpOffset = DpOffset(0.dp, (-8).dp)
 ) {
     if (!selectedModel.supportsThinking) return
@@ -60,7 +55,6 @@ fun CommonThinkingLevelSelector(
     var anchorWidthPx by remember { mutableStateOf(0) }
     val density = LocalDensity.current
     val anchorWidthDp = with(density) { anchorWidthPx.toDp() }
-    val effectiveMinWidth = maxOf(320.dp, minMenuWidth, anchorWidthDp)
 
     Box(modifier = modifier) {
         val isNonDefault = currentLevel != ThinkingLevel.DEFAULT
@@ -147,7 +141,6 @@ fun CommonThinkingLevelSelector(
             anchorWidth = anchorWidthDp,
             title = stringResource(Res.string.chat_thinking_level_menu_title),
             offset = offset,
-            maxMenuHeight = maxMenuHeight,
             itemContent = { level ->
                 CommonThinkingLevelCard(
                     level = level,

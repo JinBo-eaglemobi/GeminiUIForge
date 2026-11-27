@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * 视图页面拖拽过程中跟随鼠标指针实时移动的浮动胶囊徽标 (Page Drag Ghost Badge)。
@@ -35,7 +36,7 @@ fun UIStudioPageDragGhostBadge(
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         shape = RoundedCornerShape(spacing.inspectorFieldCornerRadius),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder),
         shadowElevation = 8.dp,
         modifier = modifier
             .offset {
@@ -56,7 +57,7 @@ fun UIStudioPageDragGhostBadge(
                 imageVector = Icons.Default.Layers,
                 contentDescription = null,
                 modifier = Modifier.size(spacing.inspectorInlineIconSize),
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = pageId,

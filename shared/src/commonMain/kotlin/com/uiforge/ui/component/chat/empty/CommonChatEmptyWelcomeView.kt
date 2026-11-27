@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * 纯前端居中欢迎与排版意图引导卡片（零持久化、零历史污染）
@@ -73,18 +75,18 @@ fun CommonChatEmptyWelcomeView(
                     .background(
                         Brush.radialGradient(
                             colors = listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.05f)
+                                MaterialTheme.colorScheme.selectedBackground,
+                                MaterialTheme.colorScheme.selectedBackground.copy(alpha = 0.2f)
                             )
                         )
                     )
-                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), CircleShape),
+                    .border(1.dp, MaterialTheme.colorScheme.selectedBorder, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.AutoAwesome,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -120,7 +122,7 @@ fun CommonChatEmptyWelcomeView(
                             Icons.Default.Dashboard,
                             contentDescription = null,
                             modifier = Modifier.size(12.dp),
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "当前视图: $viewName${if (viewSizeText.isNotBlank()) " ($viewSizeText)" else ""} · 素材库就绪: $readyAssetCount",
@@ -176,7 +178,7 @@ fun CommonChatEmptyWelcomeView(
                                 Icons.Default.Lightbulb,
                                 contentDescription = null,
                                 modifier = Modifier.size(15.dp),
-                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                             )
                             Text(
                                 text = suggestion,

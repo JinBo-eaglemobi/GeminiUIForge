@@ -106,7 +106,7 @@ fun CustomAnswerOptionCard(
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                         disabledIndicatorColor = Color.Transparent,
-                        cursorColor = MaterialTheme.colorScheme.primary
+                        cursorColor = MaterialTheme.colorScheme.onSurface
                     ),
                     singleLine = false,
                     maxLines = 3

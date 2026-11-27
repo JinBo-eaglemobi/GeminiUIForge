@@ -37,6 +37,9 @@ import com.uiforge.ui.common.VerticalScrollbarAdapter
 import kotlinx.coroutines.launch
 import com.uiforge.model.ui.*
 import com.uiforge.ui.theme.AppShapes
+import com.uiforge.ui.theme.canvasBackground
+import com.uiforge.ui.theme.canvasSelection
+import com.uiforge.ui.theme.success
 import com.uiforge.utils.*
 import org.jetbrains.skia.EncodedImageFormat
 import kotlin.math.abs
@@ -255,7 +258,7 @@ fun ImageEditorDialog(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .background(Color(0xFF151515))
+                            .background(MaterialTheme.colorScheme.canvasBackground)
                             .clipToBounds()
                             .onGloballyPositioned { containerSize = it.size.toSize() },
                         contentAlignment = Alignment.Center
@@ -290,8 +293,8 @@ fun ImageEditorDialog(
                                                 width = with(density) { cropSize.width.toDp() },
                                                 height = with(density) { cropSize.height.toDp() }
                                             )
-                                            .border(2.dp, Color.Cyan, RoundedCornerShape(2.dp))
-                                            .background(Color.Cyan.copy(alpha = 0.15f))
+                                            .border(2.dp, MaterialTheme.colorScheme.canvasSelection, RoundedCornerShape(2.dp))
+                                            .background(MaterialTheme.colorScheme.canvasSelection.copy(alpha = 0.15f))
                                             .pointerInput(imageDisplayRect) {
                                                 detectDragGestures { change, dragAmount ->
                                                     change.consume()
@@ -313,7 +316,7 @@ fun ImageEditorDialog(
                                             modifier = Modifier
                                                 .align(Alignment.BottomEnd)
                                                 .size(32.dp)
-                                                .background(Color.Cyan, RoundedCornerShape(topStart = 8.dp))
+                                                .background(MaterialTheme.colorScheme.canvasSelection, RoundedCornerShape(topStart = 8.dp))
                                                 .pointerInput(imageDisplayRect) {
                                                     awaitPointerEventScope {
                                                         while (true) {
@@ -383,7 +386,7 @@ fun ImageEditorDialog(
                                                 Icons.Default.AspectRatio,
                                                 null,
                                                 Modifier.size(16.dp).align(Alignment.Center),
-                                                tint = Color.Black
+                                                tint = MaterialTheme.colorScheme.scrim
                                             )
                                         }
                                     }
@@ -395,7 +398,7 @@ fun ImageEditorDialog(
                                 modifier = Modifier
                                     .align(Alignment.TopStart)
                                     .padding(16.dp)
-                                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
                             ) {
                                 Column {
@@ -405,7 +408,7 @@ fun ImageEditorDialog(
                                         imageBitmap!!.width,
                                         imageBitmap!!.height
                                     )
-                                    Text(blockNameStr + sizeText, color = Color.White, style = MaterialTheme.typography.labelSmall)
+                                    Text(blockNameStr + sizeText, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelSmall)
                                     
                                     if (selectedTab == EditorTab.CROP && cropSize.width > 0 && cropSize.height > 0 && imageDisplayRect.width > 0) {
                                         val img = imageBitmap
@@ -414,18 +417,18 @@ fun ImageEditorDialog(
                                             val scaleY = img.height / imageDisplayRect.height
                                             val actW = (cropSize.width * scaleX).roundToInt()
                                             val actH = (cropSize.height * scaleY).roundToInt()
-                                            Text("当前裁剪尺寸: $actW x $actH", color = Color.Green, style = MaterialTheme.typography.labelSmall)
+                                            Text("当前裁剪尺寸: $actW x $actH", color = MaterialTheme.colorScheme.success, style = MaterialTheme.typography.labelSmall)
                                         }
                                     }
                                 }
                             }
                         } else {
-                            Text(stringResource(Res.string.editor_no_image), color = Color.Gray)
+                            Text(stringResource(Res.string.editor_no_image), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
 
                         if (isProcessing) {
                             Box(
-                                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)),
+                                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 CircularProgressIndicator()
@@ -489,7 +492,7 @@ fun ImageEditorDialog(
                                         Text(
                                             stringResource(Res.string.editor_crop_options),
                                             style = MaterialTheme.typography.titleSmall,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Spacer(Modifier.height(16.dp))
                                         Text(
@@ -607,7 +610,7 @@ fun ImageEditorDialog(
                                         Text(
                                             stringResource(Res.string.editor_bake_mode_title),
                                             style = MaterialTheme.typography.titleSmall,
-                                            color = MaterialTheme.colorScheme.primary
+                                            color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Spacer(Modifier.height(16.dp))
                                         ImageResizeMode.entries.forEach { mode ->
@@ -793,6 +796,11 @@ private fun EditorStage(
     val currentContentH by rememberUpdatedState(contentH)
 
     var isRightMouseDragging by remember { mutableStateOf(false) }
+    val canvasSelectionColor = MaterialTheme.colorScheme.canvasSelection
+    val successColor = MaterialTheme.colorScheme.success
+    val scrimColor = MaterialTheme.colorScheme.scrim
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val outlineVariantColor = MaterialTheme.colorScheme.outlineVariant
 
     Canvas(
         modifier = Modifier.fillMaxSize().onGloballyPositioned {
@@ -883,9 +891,9 @@ private fun EditorStage(
         if (!isInitialized) return@Canvas
         val dCanW = canvasW * viewZoom
         val dCanH = canvasH * viewZoom
-        drawRect(Color.Black.copy(alpha = 0.5f), viewOffset, Size(dCanW, dCanH))
+        drawRect(scrimColor.copy(alpha = 0.5f), viewOffset, Size(dCanW, dCanH))
         clipRect(viewOffset.x, viewOffset.y, viewOffset.x + dCanW, viewOffset.y + dCanH) {
-            drawCheckerboard(Rect(viewOffset, Size(dCanW, dCanH)))
+            drawCheckerboard(Rect(viewOffset, Size(dCanW, dCanH)), outlineVariantColor)
             val dConW = contentW * viewZoom
             val dConH = contentH * viewZoom
             val cX = viewOffset.x + (dCanW - dConW) / 2f
@@ -897,14 +905,14 @@ private fun EditorStage(
                 val lT = cY + config.top * viewZoom
                 val lB = cY + (contentH - config.bottom) * viewZoom
                 fun dG(s: Offset, e: Offset, a: Boolean) =
-                    drawLine(if (a) Color.Cyan else Color.Green, s, e, if (a) 3.dp.toPx() else 1.dp.toPx())
+                    drawLine(if (a) canvasSelectionColor else successColor, s, e, if (a) 3.dp.toPx() else 1.dp.toPx())
                 dG(Offset(lL, cY), Offset(lL, cY + dConH), activeLine == DragTarget.LEFT)
                 dG(Offset(lR, cY), Offset(lR, cY + dConH), activeLine == DragTarget.RIGHT)
                 dG(Offset(cX, lT), Offset(cX + dConW, lT), activeLine == DragTarget.TOP)
                 dG(Offset(cX, lB), Offset(cX + dConW, lB), activeLine == DragTarget.BOTTOM)
             }
         }
-        drawRect(Color.White.copy(alpha = 0.3f), viewOffset, Size(dCanW, dCanH), style = Stroke(1.dp.toPx()))
+        drawRect(onSurfaceColor.copy(alpha = 0.3f), viewOffset, Size(dCanW, dCanH), style = Stroke(1.dp.toPx()))
     }
 }
 
@@ -978,7 +986,7 @@ private fun DrawScope.drawNP(img: ImageBitmap, c: NinePatchConfig, dx: Float, dy
     dP(sw - r, sh - b, r, b, dw - r, dh - b, r.toFloat(), b.toFloat())
 }
 
-private fun DrawScope.drawCheckerboard(rect: Rect) {
+private fun DrawScope.drawCheckerboard(rect: Rect, checkerColor: Color) {
     clipRect(rect.left, rect.top, rect.right, rect.bottom) {
         val s = 12.dp.toPx()
         val cols = ceil(rect.width / s).toInt() + 1
@@ -986,7 +994,7 @@ private fun DrawScope.drawCheckerboard(rect: Rect) {
         for (i in 0 until rows) {
             for (j in 0 until cols) {
                 if ((i + j) % 2 == 0) drawRect(
-                    Color.LightGray.copy(alpha = 0.3f),
+                    checkerColor.copy(alpha = 0.3f),
                     Offset(rect.left + j * s, rect.top + i * s),
                     Size(s, s)
                 )

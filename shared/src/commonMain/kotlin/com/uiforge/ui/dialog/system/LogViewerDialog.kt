@@ -138,7 +138,7 @@ fun LogViewerDialog(
                         Text("系统日志", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         if (isLoading) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                            Text("正在流式加载...", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                            Text("正在流式加载...", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -183,7 +183,7 @@ fun LogViewerDialog(
                                         // 根据日志标签着色增强可读性 (100% 走 M3 颜色系统)
                                         val color = when {
                                             line.contains("[ERROR]") -> MaterialTheme.colorScheme.error
-                                            line.contains("[INFO]") -> MaterialTheme.colorScheme.primary
+                                            line.contains("[INFO]") -> MaterialTheme.colorScheme.onSurface
                                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                                         }
                                         Text(

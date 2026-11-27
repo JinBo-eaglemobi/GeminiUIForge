@@ -10,6 +10,10 @@ import com.uiforge.utils.AppLogger
 import com.uiforge.utils.looseJson
 import org.jetbrains.skiko.hostOs
 import java.io.File
+import java.io.FileInputStream
+import java.io.InputStream
+import java.net.JarURLConnection
+import java.util.jar.JarFile
 
 /**
  * UI Studio 游戏项目脚手架与全自动构建服务 (JVM 平台)。
@@ -19,6 +23,7 @@ object GameScaffoldService {
 
     private const val TAG = "GameScaffoldService"
     const val FORGE_GAME_CONFIG_FILE = "forge-game.json"
+    private val PLACEHOLDER_REGEX = Regex("\\{\\{([A-Z0-9_]+)\\}\\}")
 
     /**
      * 校验游戏保存目录是否合法。
@@ -214,6 +219,8 @@ object GameScaffoldService {
         projectName: String,
         canvasWidth: Int,
         canvasHeight: Int,
+        resBasePath: String = "res/gameui/",
+        subPageKeys: List<String> = emptyList(),
         onProgress: (step: Int, total: Int, message: String) -> Unit = { _, _, _ -> },
         onLog: (String) -> Unit
     ): Result<ForgeGameProjectConfig> = withContext(Dispatchers.IO) {
@@ -244,7 +251,14 @@ object GameScaffoldService {
         onProgress(2, 6, "写入游戏脚手架、配置文件与嵌入式模板...")
         onLog("\n[步骤 2/6] 写入游戏脚手架、配置文件与嵌入式模板...")
         try {
-            writeScaffoldFiles(gameRootDir, projectName, canvasWidth, canvasHeight)
+            writeScaffoldFiles(
+                gameRootDir = gameRootDir,
+                projectName = projectName,
+                canvasWidth = canvasWidth,
+                canvasHeight = canvasHeight,
+                resBasePath = resBasePath,
+                subPageKeys = subPageKeys
+            )
             onLog("✅ 脚手架核心文件与源码模板写入完成")
         } catch (e: Exception) {
             val msg = "写入脚手架文件失败: ${e.message}"
@@ -364,24 +378,145 @@ object GameScaffoldService {
     }
 
     /**
-     * 安全读取 resources/templates/game_scaffold/ 目录下的模板文件
+     * 检查外部游戏工程源码库是否有更新变化，若有变化（或产物缺失）则执行代码编译生成运行 JS 库。
+     *
+     * @return Result<Boolean> true=检测到源码变化并完成编译；false=源码无变化，无需编译
      */
-    private fun loadTemplate(relativePath: String): String {
-        val resourcePath = "/templates/game_scaffold/$relativePath"
-        val stream = GameScaffoldService::class.java.getResourceAsStream(resourcePath)
-            ?: error("脚手架模板资源缺失: $resourcePath")
-        return stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+    suspend fun compileGameSourceIfNeeded(
+        gameRootDir: File,
+        onLog: (String) -> Unit = {}
+    ): Result<Boolean> = withContext(Dispatchers.IO) {
+        if (!gameRootDir.exists() || !gameRootDir.isDirectory) {
+            return@withContext Result.failure(IllegalStateException("游戏工程目录不存在: ${gameRootDir.absolutePath}"))
+        }
+
+        val config = readForgeGameConfig(gameRootDir)
+        val sourceDirRel = config?.sourceDir?.takeIf { it.isNotBlank() }
+            ?: if (File(gameRootDir, "game/src").isDirectory) "game/src" else "src"
+        val sourceDir = File(gameRootDir, sourceDirRel)
+        val mainBundleRel = config?.mainBundle?.takeIf { it.isNotBlank() } ?: "build/main.min.js"
+        val mainBundleFile = File(gameRootDir, mainBundleRel)
+
+        // 计算源码库与关键构建配置的最大最后修改时间
+        var latestSourceTime = 0L
+        if (sourceDir.isDirectory) {
+            sourceDir.walkTopDown()
+                .filter { it.isFile }
+                .forEach { file ->
+                    val ext = file.extension.lowercase()
+                    if (ext in setOf("ts", "tsx", "js", "jsx", "json")) {
+                        latestSourceTime = maxOf(latestSourceTime, file.lastModified())
+                    }
+                }
+        }
+        val tsconfigFile = File(gameRootDir, "tsconfig.json")
+        if (tsconfigFile.isFile) {
+            latestSourceTime = maxOf(latestSourceTime, tsconfigFile.lastModified())
+        }
+        val buildScriptFile = File(gameRootDir, "game/build.js")
+        if (buildScriptFile.isFile) {
+            latestSourceTime = maxOf(latestSourceTime, buildScriptFile.lastModified())
+        }
+
+        // 检查各子游戏模块产物 (build/assets/js/{gameName}.min.js) 是否齐全且不早于对应源码
+        var allGameBundlesUpToDate = true
+        if (sourceDir.isDirectory) {
+            val subGameDirs = sourceDir.listFiles()?.filter { it.isDirectory && it.name != "main" } ?: emptyList()
+            for (subDir in subGameDirs) {
+                val bundleFile = File(gameRootDir, "build/assets/js/${subDir.name}.min.js")
+                if (!bundleFile.exists() || !bundleFile.isFile || bundleFile.length() <= 0L) {
+                    allGameBundlesUpToDate = false
+                    break
+                }
+                var subLatest = 0L
+                subDir.walkTopDown().filter { it.isFile }.forEach { f ->
+                    val ext = f.extension.lowercase()
+                    if (ext in setOf("ts", "tsx", "js", "jsx", "json")) {
+                        subLatest = maxOf(subLatest, f.lastModified())
+                    }
+                }
+                if (subLatest > bundleFile.lastModified()) {
+                    allGameBundlesUpToDate = false
+                    break
+                }
+            }
+        }
+
+        // 若主包与全部子游戏运行 JS 库均已存在且时间不早于最新源码修改时间，则无需编译
+        if (allGameBundlesUpToDate && mainBundleFile.exists() && mainBundleFile.isFile && mainBundleFile.length() > 0L && latestSourceTime <= mainBundleFile.lastModified()) {
+            onLog("ℹ️ 源码库无更新变化，跳过编译，直接打开预览")
+            return@withContext Result.success(false)
+        }
+
+        onLog("🔨 检测到源码库有更新或运行产物缺失，开始编译运行 JS 库...")
+        val envReady = GameEnvironmentManager.ensureEnvironment(onLog)
+        if (!envReady) {
+            return@withContext Result.failure(IllegalStateException("Node.js 运行环境未就绪，无法编译源码"))
+        }
+
+        val compileCmd = if (buildScriptFile.isFile) {
+            if (hostOs.isWindows) listOf("cmd", "/c", "node", "game/build.js")
+            else listOf("node", "game/build.js")
+        } else {
+            if (hostOs.isWindows) listOf("cmd", "/c", "pnpm", "run", "build")
+            else listOf("pnpm", "run", "build")
+        }
+
+        val (ok, msg) = GameEnvironmentManager.runProcess(
+            workDir = gameRootDir,
+            command = compileCmd,
+            timeoutMinutes = 10,
+            onLog = onLog
+        )
+        if (!ok) {
+            return@withContext Result.failure(IllegalStateException("源码编译失败: $msg"))
+        }
+        if (!mainBundleFile.exists() || mainBundleFile.length() <= 0L) {
+            return@withContext Result.failure(IllegalStateException("编译完成但运行 JS 库产物缺失: $mainBundleRel"))
+        }
+
+        onLog("✅ 源码编译完成: $mainBundleRel")
+        Result.success(true)
     }
 
     /**
-     * 安全拷贝 resources/templates/game_scaffold/ 目录下的二进制/库资源
+     * 实时打开脚手架模板输入流（严禁内存缓存，零 ClassLoader 缓存）：
+     * 1. 优先直接从开发期工程物理磁盘资源目录读取最新模板源码；
+     * 2. 打包运行环境下回退到 ClassLoader 并显式禁用 URLConnection 缓存实时读取。
+     */
+    private fun openTemplateStream(relativePath: String): InputStream {
+        val cleanRel = relativePath.trimStart('/')
+        val diskCandidates = listOf(
+            File("shared/src/commonMain/resources/templates/game_scaffold/$cleanRel"),
+            File("../shared/src/commonMain/resources/templates/game_scaffold/$cleanRel")
+        )
+        for (candidate in diskCandidates) {
+            if (candidate.isFile && candidate.canRead()) {
+                return FileInputStream(candidate)
+            }
+        }
+
+        val resourcePath = "/templates/game_scaffold/$cleanRel"
+        val url = GameScaffoldService::class.java.getResource(resourcePath)
+            ?: error("脚手架模板资源缺失: $resourcePath")
+        val conn = url.openConnection()
+        conn.useCaches = false
+        return conn.getInputStream()
+    }
+
+    /**
+     * 实时读取 resources/templates/game_scaffold/ 目录下的模板文件
+     */
+    private fun loadTemplate(relativePath: String): String {
+        return openTemplateStream(relativePath).bufferedReader(Charsets.UTF_8).use { it.readText() }
+    }
+
+    /**
+     * 实时拷贝 resources/templates/game_scaffold/ 目录下的二进制/库资源
      */
     private fun copyTemplateBinary(relativePath: String, targetFile: File) {
-        val resourcePath = "/templates/game_scaffold/$relativePath"
-        val stream = GameScaffoldService::class.java.getResourceAsStream(resourcePath)
-            ?: error("脚手架二进制资源缺失: $resourcePath")
         targetFile.parentFile?.mkdirs()
-        stream.use { input ->
+        openTemplateStream(relativePath).use { input ->
             targetFile.outputStream().use { output ->
                 input.copyTo(output)
             }
@@ -389,68 +524,163 @@ object GameScaffoldService {
     }
 
     /**
-     * 写入全套脚手架文件与嵌入式模板（从资源目录动态读取与变量注入）。
+     * 实时枚举 resources/templates/game_scaffold/ 目录下的所有模板相对路径（优先读取磁盘源码目录，零缓存；打包态自动回退 JAR/Classpath 枚举）
+     */
+    private fun listScaffoldTemplateEntries(): List<String> {
+        val diskRoots = listOf(
+            File("shared/src/commonMain/resources/templates/game_scaffold"),
+            File("../shared/src/commonMain/resources/templates/game_scaffold")
+        )
+        for (root in diskRoots) {
+            if (root.isDirectory) {
+                return root.walkTopDown()
+                    .filter { it.isFile }
+                    .map { it.relativeTo(root).invariantSeparatorsPath }
+                    .sorted()
+                    .toList()
+            }
+        }
+
+        val prefix = "templates/game_scaffold/"
+        val dirUrl = GameScaffoldService::class.java.getResource("/$prefix")
+            ?: error("脚手架模板根目录缺失: /$prefix")
+        return when (dirUrl.protocol) {
+            "file" -> {
+                val root = File(dirUrl.toURI())
+                root.walkTopDown()
+                    .filter { it.isFile }
+                    .map { it.relativeTo(root).invariantSeparatorsPath }
+                    .sorted()
+                    .toList()
+            }
+            "jar" -> {
+                val jarConn = dirUrl.openConnection().apply { useCaches = false } as JarURLConnection
+                JarFile(jarConn.jarFileURL.toURI().path).use { jar ->
+                    jar.entries().asSequence()
+                        .filter { !it.isDirectory && it.name.startsWith(prefix) }
+                        .map { it.name.removePrefix(prefix) }
+                        .sorted()
+                        .toList()
+                }
+            }
+            else -> error("不支持的脚手架模板资源协议: ${dirUrl.protocol}")
+        }
+    }
+
+    /**
+     * 统一替换模板文本中的 {{PLACEHOLDER}} 占位符
+     */
+    private fun applyPlaceholders(content: String, placeholders: Map<String, String>): String {
+        return PLACEHOLDER_REGEX.replace(content) { match ->
+            val key = match.groupValues[1]
+            placeholders[key] ?: match.value
+        }
+    }
+
+    /**
+     * 将模板相对路径映射为目标工程相对路径：
+     * - 目录段 game_entry -> {gameDirName}
+     * - 入口类文件名（如 GameStarter.ts.tpl / GameScene.ts.tpl，保留 GameData.ts）-> {gameClassPrefix}*.ts
+     * - 剥离 .tpl 后缀
+     */
+    private fun resolveScaffoldTargetRelativePath(
+        templateRelPath: String,
+        gameDirName: String,
+        gameClassPrefix: String
+    ): String {
+        val segments = templateRelPath.split('/').toMutableList()
+        for (i in segments.indices) {
+            if (segments[i] == "game_entry") {
+                segments[i] = gameDirName
+            }
+        }
+        val lastIdx = segments.lastIndex
+        val rawFileName = segments[lastIdx].removeSuffix(".tpl")
+        segments[lastIdx] = if (
+            rawFileName.startsWith("Game") &&
+            rawFileName.endsWith(".ts") &&
+            rawFileName != "GameData.ts"
+        ) {
+            "$gameClassPrefix${rawFileName.removePrefix("Game")}"
+        } else {
+            rawFileName
+        }
+        return segments.joinToString("/")
+    }
+
+    /**
+     * 写入全套脚手架文件与嵌入式模板（自动扫描模板目录并统一替换占位符，新增模板无需改动代码）。
      * 铁律：对目标目录下已存在的任何文件执行绝对保护，严禁覆写用户既有代码与配置！
      */
     private fun writeScaffoldFiles(
         gameRootDir: File,
         projectName: String,
         canvasWidth: Int,
-        canvasHeight: Int
+        canvasHeight: Int,
+        resBasePath: String = "res/gameui/",
+        subPageKeys: List<String> = emptyList()
     ) {
-        val gameDir = File(gameRootDir, "game").apply { mkdirs() }
-        val gameSrcDir = File(gameDir, "src").apply { mkdirs() }
-        val buildDir = File(gameRootDir, "build").apply { mkdirs() }
+        val gameDirName = toCamelCaseIdentifier(projectName, lowerFirst = true)
+        val gameClassPrefix = toCamelCaseIdentifier(projectName, lowerFirst = false)
+        val screenOrientation = if (canvasWidth >= canvasHeight) "landscape" else "portrait"
+        val normalizedResBasePath = resBasePath.trim().trimEnd('/').let { if (it.isEmpty()) "res/gameui/" else "$it/" }
+        val resBasePathLiteral = looseJson.encodeToString(normalizedResBasePath)
+        val defaultGameId = "1001"
+        val npmPackageName = toNpmPackageName(projectName)
 
-        fun safeWrite(file: File, tplName: String, transform: (String) -> String = { it }) {
-            if (file.exists()) return // 严禁覆写用户既有文件
-            val content = transform(loadTemplate(tplName))
-            file.writeText(content, Charsets.UTF_8)
+        val placeholders = mapOf(
+            "PROJECT_NAME" to projectName,
+            "NPM_PACKAGE_NAME" to npmPackageName,
+            "GAME_DIR" to gameDirName,
+            "GAME_PASCAL" to gameClassPrefix,
+            "GAME_DISPLAY_NAME" to gameClassPrefix,
+            "CANVAS_WIDTH" to canvasWidth.toString(),
+            "CANVAS_HEIGHT" to canvasHeight.toString(),
+            "DEFAULT_GAME_ID" to defaultGameId,
+            "SCREEN_ORIENTATION" to screenOrientation,
+            "RES_BASE_PATH" to resBasePathLiteral,
+            "RES_ARRAY" to "[]"
+        )
+
+        for (templateRelPath in listScaffoldTemplateEntries()) {
+            val targetRelPath = resolveScaffoldTargetRelativePath(templateRelPath, gameDirName, gameClassPrefix)
+            val targetFile = File(gameRootDir, targetRelPath)
+            if (targetFile.exists()) continue // 严禁覆写用户既有文件
+
+            targetFile.parentFile?.mkdirs()
+            if (templateRelPath.endsWith(".tpl")) {
+                val rendered = applyPlaceholders(loadTemplate(templateRelPath), placeholders)
+                targetFile.writeText(rendered, Charsets.UTF_8)
+            } else {
+                copyTemplateBinary(templateRelPath, targetFile)
+            }
         }
+    }
 
-        fun safeCopy(relPath: String, targetFile: File) {
-            if (targetFile.exists()) return // 严禁覆写
-            copyTemplateBinary(relPath, targetFile)
+    /**
+     * 将工程名称转换为符合 npm / pnpm 规范的全小写无空格包名
+     */
+    private fun toNpmPackageName(rawName: String): String {
+        val normalized = rawName.trim()
+            .lowercase()
+            .replace(Regex("[^a-z0-9._-]+"), "-")
+            .replace(Regex("-+"), "-")
+            .trim('-', '.', '_')
+        return normalized.ifBlank { "uiforge-game" }
+    }
+
+    /**
+     * 将工程名称转换为合法的驼峰标识符（用于生成游戏目录名与 Starter/Scene 类名）
+     */
+    private fun toCamelCaseIdentifier(rawName: String, lowerFirst: Boolean): String {
+        val parts = rawName.trim()
+            .split(Regex("[^A-Za-z0-9]+"))
+            .filter { it.isNotBlank() }
+        if (parts.isEmpty()) return if (lowerFirst) "gameApp" else "GameApp"
+        val joined = parts.joinToString("") { part ->
+            part.lowercase().replaceFirstChar { ch -> ch.uppercase() }
         }
-
-        // 1. package.json
-        safeWrite(File(gameRootDir, "package.json"), "package.json.tpl") {
-            it.replace("{{PROJECT_NAME}}", projectName)
-        }
-
-        // 2. tsconfig.json
-        safeWrite(File(gameRootDir, "tsconfig.json"), "tsconfig.json.tpl")
-
-        // 3. copyFiles.js
-        safeWrite(File(gameRootDir, "copyFiles.js"), "copyFiles.js.tpl")
-
-        // 4. game/build.js
-        safeWrite(File(gameDir, "build.js"), "game/build.js.tpl")
-
-        // 5. game/src/Main.ts
-        safeWrite(File(gameSrcDir, "Main.ts"), "game/src/Main.ts.tpl") {
-            it.replace("{{CANVAS_WIDTH}}", canvasWidth.toString())
-                .replace("{{CANVAS_HEIGHT}}", canvasHeight.toString())
-        }
-
-        // 6. game/libs/common.d.ts (类型定义)
-        safeCopy("game/libs/common.d.ts", File(gameDir, "libs/common.d.ts"))
-
-        // 8. build/index.html
-        safeWrite(File(buildDir, "index.html"), "build/index.html.tpl") {
-            it.replace("{{PROJECT_NAME}}", projectName)
-        }
-
-        // 9. build/config.js
-        safeWrite(File(buildDir, "config.js"), "build/config.js.tpl") {
-            it.replace("{{CANVAS_WIDTH}}", canvasWidth.toString())
-                .replace("{{CANVAS_HEIGHT}}", canvasHeight.toString())
-        }
-
-        // 10. build/index.js (动态脚本批加载流水线)
-        safeWrite(File(buildDir, "index.js"), "build/index.js.tpl")
-
-        // 11. build/common.min.js (通用业务基础库)
-        safeCopy("build/common.min.js", File(buildDir, "common.min.js"))
+        val safe = if (joined.first().isDigit()) "Game$joined" else joined
+        return if (lowerFirst) safe.replaceFirstChar { it.lowercase() } else safe
     }
 }

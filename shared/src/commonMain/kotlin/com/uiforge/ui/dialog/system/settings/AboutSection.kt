@@ -10,7 +10,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -23,6 +22,9 @@ import com.uiforge.ui.component.AppButtonTier
 import com.uiforge.ui.component.AppButtonVariant
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
+import com.uiforge.ui.theme.success
 import com.uiforge.utils.ChunkStatus
 import org.jetbrains.compose.resources.stringResource
 
@@ -68,15 +70,15 @@ fun AboutSection(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), CircleShape),
+                        .background(MaterialTheme.colorScheme.selectedBackground)
+                        .border(1.dp, MaterialTheme.colorScheme.selectedBorder, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.AutoAwesome,
                         contentDescription = null,
                         modifier = Modifier.size(28.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -97,7 +99,7 @@ fun AboutSection(
                     Text(
                         text = stringResource(Res.string.about_version, ProjectConfig.VERSION),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Medium
                     )
                     if (isDevMode) {
@@ -275,9 +277,9 @@ fun AboutSection(
                                         (chunk.downloadedBytes.toFloat() / chunk.totalBytes).coerceIn(0f, 1f)
                                     } else 0f
                                     val barColor = when (chunk.status) {
-                                        ChunkStatus.ACTIVE -> MaterialTheme.colorScheme.primary
-                                        ChunkStatus.DONE -> Color(0xFF4CAF50)
-                                        ChunkStatus.SKIPPED -> MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                                        ChunkStatus.ACTIVE -> MaterialTheme.colorScheme.onSurface
+                                        ChunkStatus.DONE -> MaterialTheme.colorScheme.success
+                                        ChunkStatus.SKIPPED -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
                                         ChunkStatus.PENDING -> MaterialTheme.colorScheme.outlineVariant
                                     }
                                     LinearProgressIndicator(
@@ -294,7 +296,7 @@ fun AboutSection(
                     is UpdateStatus.ReadyToInstall -> {
                         CircularProgressIndicator(
                             modifier = Modifier.size(24.dp),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             strokeWidth = 2.dp
                         )
                         Text(
@@ -307,7 +309,7 @@ fun AboutSection(
                     is UpdateStatus.UpToDate -> {
                         Text(
                             text = stringResource(Res.string.update_latest),
-                            color = Color(0xFF4CAF50),
+                            color = MaterialTheme.colorScheme.success,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold
                         )

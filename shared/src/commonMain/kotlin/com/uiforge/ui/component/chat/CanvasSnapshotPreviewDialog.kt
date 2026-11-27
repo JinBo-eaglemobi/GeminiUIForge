@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.uiforge.ui.component.tip
+import com.uiforge.ui.theme.canvasBackground
 import com.uiforge.utils.toImageBitmap
 
 /**
@@ -112,7 +113,7 @@ fun CanvasSnapshotPreviewDialog(
                             Icon(
                                 Icons.Default.PhotoCamera,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
@@ -144,7 +145,7 @@ fun CanvasSnapshotPreviewDialog(
                             .fillMaxWidth()
                             .weight(1f, fill = false)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF0F172A))
+                            .background(MaterialTheme.colorScheme.canvasBackground)
                             .border(
                                 1.dp,
                                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),

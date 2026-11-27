@@ -72,7 +72,7 @@ fun RefineLogSidePanel(
                         imageVector = Icons.Default.Terminal,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
@@ -116,7 +116,7 @@ fun RefineLogSidePanel(
                         text = statusText.ifBlank { if (isExecuting) "正在分析重构..." else "分析就绪" },
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1
                     )
                 }

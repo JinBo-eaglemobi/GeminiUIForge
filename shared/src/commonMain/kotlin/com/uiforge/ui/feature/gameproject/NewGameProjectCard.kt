@@ -63,14 +63,14 @@ fun NewGameProjectCard(
                 imageVector = Icons.Default.Add,
                 contentDescription = stringResource(Res.string.gp_new_card_title),
                 modifier = Modifier.size(56.dp),
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(12.dp))
             Text(
                 text = stringResource(Res.string.gp_new_card_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(6.dp))
             Text(

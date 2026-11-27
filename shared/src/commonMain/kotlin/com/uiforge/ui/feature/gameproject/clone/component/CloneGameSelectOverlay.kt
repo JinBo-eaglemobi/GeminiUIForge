@@ -71,7 +71,7 @@ fun CloneGameSelectOverlay(
                                 text = game,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = if (selected == game) {
-                                    MaterialTheme.colorScheme.primary
+                                    MaterialTheme.colorScheme.onSurface
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
                                 }

@@ -33,6 +33,7 @@ import com.uiforge.ui.dialog.system.settings.component.EnvironmentPipPackageCard
 import com.uiforge.ui.dialog.system.settings.component.SettingGroupHeader
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.ui.theme.success
 
 /**
@@ -80,7 +81,7 @@ fun EnvironmentSettings(
                         .weight(1f)
                         .fillMaxHeight()
                         .clip(AppShapes.small)
-                        .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent)
+                        .background(if (isSelected) MaterialTheme.colorScheme.selectedBackground else Color.Transparent)
                         .clickable {
                             envTab = index
                             if (index == 2 && topMarketPackages.isEmpty()) envViewModel.loadMarketPage(0)
@@ -91,7 +92,7 @@ fun EnvironmentSettings(
                         text = title,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -286,7 +287,7 @@ fun EnvironmentSettings(
                             text = "已安装的包 (${installed.size})",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         TextButton(onClick = {
                             selectedPackages = if (selectedPackages.containsAll(installed.map { it.name })) emptySet()

@@ -1,0 +1,634 @@
+package com.uiforge.ui.uistudio.delegate
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import com.uiforge.data.repository.TemplateRepository
+import com.uiforge.getCurrentTimeMillis
+import com.uiforge.getPlatform
+import com.uiforge.model.export.UIExportConfig
+import com.uiforge.service.game.GameScaffoldBridge
+import com.uiforge.state.ui.ProjectState
+import com.uiforge.ui.component.ToastType
+import com.uiforge.ui.uistudio.UIStudioState
+import com.uiforge.ui.uistudio.model.PendingExportAction
+import com.uiforge.ui.uistudio.model.UIAssetLibrary
+import com.uiforge.utils.AppLogger
+import com.uiforge.utils.Toast
+
+/**
+ * 游戏工程导出与预览域委托：
+ * 承载游戏脚手架关联、初始化激活、未保存页面弹窗拦截自动保存续导、
+ * 磁盘实时重读页面/素材导出以及浏览器预览运行调度逻辑。
+ */
+class GameExportDelegate(
+    private val getState: () -> UIStudioState,
+    private val setState: (UIStudioState) -> Unit,
+    private val scope: CoroutineScope,
+    private val scaffoldBridge: GameScaffoldBridge,
+    private val viewport: ViewportDelegate,
+    private val assetLibrary: AssetLibraryDelegate,
+    private val saveProject: (TemplateRepository) -> Unit
+) {
+    private var state: UIStudioState
+        get() = getState()
+        set(value) = setState(value)
+
+    /**
+     * 显式弹出游戏项目初始化与激活向导弹窗。
+     */
+    fun showGameActivationDialog() {
+        state = state.copy(
+            isGameActivationDialogVisible = true,
+            isGameActivating = false,
+            gameActivationStep = 0,
+            gameActivationMessage = "",
+            gameActivationLogs = emptyList(),
+            gameActivationError = null
+        )
+    }
+
+    /**
+     * 关闭游戏激活向导弹窗（进行中时阻断关闭）。
+     */
+    fun dismissGameActivationDialog() {
+        if (state.isGameActivating) return
+        state = state.copy(isGameActivationDialogVisible = false)
+    }
+
+    /**
+     * 更新工程绑定的游戏路径与纯代码资源导出专属配置，并原子持久化到 template.json。
+     */
+    fun updateGameProjectAndExportConfig(
+        path: String,
+        exportConfig: UIExportConfig,
+        repo: TemplateRepository
+    ) {
+        val proj = state.project ?: return
+        val updated = proj.copy(
+            gameProjectPath = path.trim().ifBlank { null },
+            exportConfig = exportConfig
+        )
+        state = state.copy(project = updated)
+        scope.launch {
+            repo.saveTemplate(updated.projectId, updated, unloadedPageIds = state.unloadedPageIds)
+            Toast.show("游戏工程路径与导出配置已保存", ToastType.SUCCESS)
+        }
+    }
+
+    /**
+     * 用户取消未保存修改确认弹窗，放弃本次挂起的导出/预览操作。
+     */
+    fun cancelPendingExport() {
+        state = state.copy(pendingExportAction = null)
+    }
+
+    /**
+     * 用户确认「保存并继续导出」：先原子保存当前全部已修改页面至磁盘，再继续执行挂起的导出/构建/预览流水线。
+     */
+    fun confirmPendingExportWithAutoSave(repo: TemplateRepository) {
+        val action = state.pendingExportAction ?: return
+        val proj = state.project ?: run {
+            state = state.copy(pendingExportAction = null)
+            return
+        }
+        state = state.copy(pendingExportAction = null)
+
+        scope.launch {
+            val savedOk = try {
+                val targetProj = when (action) {
+                    is PendingExportAction.ExportAndPreview -> proj.copy(
+                        gameProjectPath = action.targetDir.trim().ifBlank { null },
+                        exportConfig = action.exportConfig
+                    )
+                    is PendingExportAction.ActivateGameProject -> proj.copy(
+                        exportConfig = action.exportConfig
+                    )
+                    is PendingExportAction.BindExistingGameProject -> proj.copy(
+                        exportConfig = action.exportConfig
+                    )
+                    PendingExportAction.RunPreview -> proj
+                }
+                repo.saveTemplate(targetProj.projectId, targetProj, unloadedPageIds = state.unloadedPageIds)
+                viewport.saveViewportCache(targetProj.projectId)
+                viewport.saveWorkspaceLayout(targetProj.projectId)
+                val now = getCurrentTimeMillis()
+                state = state.copy(
+                    project = targetProj.copy(updatedAt = now),
+                    isDirty = false,
+                    dirtyPageIds = emptySet()
+                )
+                true
+            } catch (e: Exception) {
+                Toast.show("自动保存页面失败，已中止导出: ${e.message}", ToastType.ERROR)
+                false
+            }
+            if (!savedOk) return@launch
+
+            when (action) {
+                PendingExportAction.RunPreview -> executeRunPreview(repo)
+                is PendingExportAction.ExportAndPreview -> executeExportAndPreview(
+                    targetDir = action.targetDir,
+                    exportConfig = action.exportConfig,
+                    repo = repo
+                )
+                is PendingExportAction.ActivateGameProject -> executeActivateGameProject(
+                    repo = repo,
+                    gameProjectName = action.gameProjectName,
+                    targetDir = action.targetDir,
+                    exportConfig = action.exportConfig
+                )
+                is PendingExportAction.BindExistingGameProject -> executeBindExistingGameProject(
+                    repo = repo,
+                    gameProjectName = action.gameProjectName,
+                    targetDir = action.targetDir,
+                    exportConfig = action.exportConfig
+                )
+            }
+        }
+    }
+
+    /**
+     * 导出前统一从磁盘实时重新读取工程配置、全部独立页面 (含未在编辑器标签页打开的 unloadedPageIds 页面)
+     * 与最新素材库，彻底杜绝复用内存空壳或陈旧数据。
+     */
+    private suspend fun resolveFreshProjectAndAssetsForExport(
+        repo: TemplateRepository,
+        baseProject: ProjectState
+    ): Pair<ProjectState, UIAssetLibrary> {
+        val diskProject = try {
+            repo.getTemplateByName(baseProject.projectId)
+        } catch (e: Exception) {
+            AppLogger.w("GameExportDelegate", "从磁盘重读工程失败，将按页回退读取: ${e.message}")
+            null
+        }
+
+        val resolvedPages = if (diskProject != null) {
+            diskProject.studioPages.map { diskPage ->
+                if (diskPage.id in state.dirtyPageIds) {
+                    baseProject.studioPages.find { it.id == diskPage.id } ?: diskPage
+                } else {
+                    diskPage
+                }
+            }
+        } else {
+            baseProject.studioPages.map { memPage ->
+                if (memPage.id in state.dirtyPageIds) {
+                    memPage
+                } else {
+                    repo.loadStudioPage(baseProject.projectId, memPage.id) ?: memPage
+                }
+            }
+        }
+
+        val freshProject = (diskProject ?: baseProject).copy(
+            studioPages = resolvedPages,
+            gameProjectPath = baseProject.gameProjectPath ?: diskProject?.gameProjectPath,
+            exportConfig = baseProject.exportConfig ?: diskProject?.exportConfig
+        )
+        val freshAssets = assetLibrary.loadAssetLibraryFromDisk(freshProject.projectId)
+        return freshProject to freshAssets
+    }
+
+    /**
+     * 显式以给定的目标目录和导出配置执行保存、导出与浏览器预览，消除状态延迟闭包。
+     */
+    fun exportAndPreviewGame(
+        targetDir: String,
+        exportConfig: UIExportConfig,
+        repo: TemplateRepository
+    ) {
+        if (state.project == null) return
+        if (state.hasUnsavedChanges) {
+            state = state.copy(
+                pendingExportAction = PendingExportAction.ExportAndPreview(
+                    targetDir = targetDir,
+                    exportConfig = exportConfig
+                )
+            )
+            return
+        }
+        scope.launch {
+            executeExportAndPreview(targetDir, exportConfig, repo)
+        }
+    }
+
+    private suspend fun executeExportAndPreview(
+        targetDir: String,
+        exportConfig: UIExportConfig,
+        repo: TemplateRepository
+    ) {
+        val proj = state.project ?: return
+        val updated = proj.copy(
+            gameProjectPath = targetDir.trim().ifBlank { null },
+            exportConfig = exportConfig
+        )
+        state = state.copy(
+            project = updated,
+            isGameActivationDialogVisible = false
+        )
+        repo.saveTemplate(updated.projectId, updated, unloadedPageIds = state.unloadedPageIds)
+
+        val (freshProj, freshAssets) = resolveFreshProjectAndAssetsForExport(repo, updated)
+        val exportPage = freshProj.studioPages.find { it.id == state.currentViewId }
+            ?: freshProj.studioPages.find { it.id.equals("Main", ignoreCase = true) }
+            ?: freshProj.studioPages.firstOrNull()
+        if (exportPage != null) {
+            Toast.show("正在从磁盘重读源文件并导出 UI 资源...", ToastType.INFO)
+            val exportResult = scaffoldBridge.exportCurrentPageToGame(
+                gameRootDirPath = targetDir,
+                page = exportPage,
+                assetLibrary = freshAssets,
+                allPages = freshProj.studioPages,
+                viewFolders = freshProj.studioViewFolders,
+                exportConfig = exportConfig
+            )
+            if (exportResult.isFailure) {
+                Toast.show(
+                    "UI 资源导出失败: ${exportResult.exceptionOrNull()?.message ?: "未知错误"}",
+                    ToastType.ERROR
+                )
+                return
+            }
+
+            val compileResult = scaffoldBridge.compileGameSourceIfNeeded(targetDir)
+            if (compileResult.isFailure) {
+                Toast.show(
+                    "源码编译失败: ${compileResult.exceptionOrNull()?.message ?: "未知错误"}",
+                    ToastType.ERROR
+                )
+                return
+            }
+
+            val previewUrl = scaffoldBridge.getPreviewUrl(targetDir)
+            if (!previewUrl.isNullOrBlank()) {
+                Toast.show("UI 资源已导出并同步最新源码，正在打开预览", ToastType.SUCCESS)
+                getPlatform().openInBrowser(previewUrl)
+            } else {
+                Toast.show("未找到预览入口页面 (build/index.html)", ToastType.ERROR)
+            }
+        } else {
+            Toast.show("当前工程中没有可导出的页面", ToastType.INFO)
+        }
+    }
+
+    /**
+     * 点击【▶ 运行预览】核心处理流程：
+     * 1. 若尚未配置关联路径或尚未选择导出格式，则自动拦截并唤起融合设置弹窗引导初次配置；
+     * 2. 若当前有未保存修改的页面，先弹窗提示用户确认自动保存后再继续导出；
+     * 3. 若已配置且工程已激活：每次均先从磁盘实时读取最新页面与素材源文件校对是否最新，按需重导出与编译并打开预览；
+     * 4. 若已配置但工程未激活，同样呼出融合弹窗引导激活。
+     */
+    fun onRunPreviewClicked(repo: TemplateRepository) {
+        val proj = state.project ?: return
+        val gamePath = proj.gameProjectPath
+
+        if (gamePath.isNullOrBlank() || proj.exportConfig == null) {
+            showGameActivationDialog()
+            return
+        }
+
+        if (scaffoldBridge.isGameProjectActivated(gamePath)) {
+            if (state.isRunningPreview) return
+            if (state.hasUnsavedChanges) {
+                state = state.copy(pendingExportAction = PendingExportAction.RunPreview)
+                return
+            }
+            scope.launch {
+                executeRunPreview(repo)
+            }
+            return
+        }
+        showGameActivationDialog()
+    }
+
+    private suspend fun executeRunPreview(repo: TemplateRepository) {
+        val proj = state.project ?: return
+        val gamePath = proj.gameProjectPath ?: return
+        if (state.isRunningPreview) return
+        state = state.copy(isRunningPreview = true)
+
+        try {
+            val (freshProj, freshAssets) = resolveFreshProjectAndAssetsForExport(repo, proj)
+            val exportCfg = freshProj.exportConfig ?: UIExportConfig()
+            val allPages = freshProj.studioPages
+            val exportPage = allPages.find { it.id == state.currentViewId }
+                ?: allPages.find { it.id.equals("Main", ignoreCase = true) }
+                ?: allPages.firstOrNull()
+
+            var didExport = false
+            if (exportPage != null) {
+                val upToDate = scaffoldBridge.isExportUpToDate(
+                    gameRootDirPath = gamePath,
+                    projectId = freshProj.projectId,
+                    projectUpdatedAt = freshProj.updatedAt,
+                    pages = allPages,
+                    exportConfig = exportCfg
+                )
+                if (!upToDate) {
+                    Toast.show("正在从磁盘读取最新源文件并导出 UI 资源...", ToastType.INFO)
+                    val exportResult = scaffoldBridge.exportCurrentPageToGame(
+                        gameRootDirPath = gamePath,
+                        page = exportPage,
+                        assetLibrary = freshAssets,
+                        allPages = allPages,
+                        viewFolders = freshProj.studioViewFolders,
+                        exportConfig = exportCfg
+                    )
+                    if (exportResult.isFailure) {
+                        Toast.show(
+                            "UI 资源导出失败: ${exportResult.exceptionOrNull()?.message ?: "未知错误"}",
+                            ToastType.ERROR
+                        )
+                        return
+                    }
+                    didExport = true
+                }
+            }
+
+            val compileResult = scaffoldBridge.compileGameSourceIfNeeded(gamePath)
+            if (compileResult.isFailure) {
+                Toast.show(
+                    "源码编译失败: ${compileResult.exceptionOrNull()?.message ?: "未知错误"}",
+                    ToastType.ERROR
+                )
+                return
+            }
+            val didCompile = compileResult.getOrDefault(false)
+
+            val previewUrl = scaffoldBridge.getPreviewUrl(gamePath)
+            if (!previewUrl.isNullOrBlank()) {
+                val statusMsg = when {
+                    didExport && didCompile -> "UI 资源已同步且源码编译完成，正在打开预览"
+                    didCompile -> "源码编译完成，正在打开预览"
+                    didExport -> "UI 资源已同步，正在打开预览"
+                    else -> "资源与源码均为最新，直接打开预览"
+                }
+                Toast.show(statusMsg, ToastType.SUCCESS)
+                getPlatform().openInBrowser(previewUrl)
+            } else {
+                Toast.show("未找到预览入口页面 (build/index.html)", ToastType.ERROR)
+            }
+        } finally {
+            state = state.copy(isRunningPreview = false)
+        }
+    }
+
+    /**
+     * 启动游戏工程全自动脚手架流水线与激活构建。
+     */
+    fun activateGameProject(
+        repo: TemplateRepository,
+        gameProjectName: String,
+        targetDir: String,
+        exportConfig: UIExportConfig = state.project?.exportConfig ?: UIExportConfig()
+    ) {
+        if (state.project == null || state.isGameActivating) return
+        if (state.hasUnsavedChanges) {
+            state = state.copy(
+                pendingExportAction = PendingExportAction.ActivateGameProject(
+                    gameProjectName = gameProjectName,
+                    targetDir = targetDir,
+                    exportConfig = exportConfig
+                )
+            )
+            return
+        }
+        scope.launch {
+            executeActivateGameProject(repo, gameProjectName, targetDir, exportConfig)
+        }
+    }
+
+    private suspend fun executeActivateGameProject(
+        repo: TemplateRepository,
+        gameProjectName: String,
+        targetDir: String,
+        exportConfig: UIExportConfig
+    ) {
+        val proj = state.project ?: return
+        if (state.isGameActivating) return
+
+        state = state.copy(
+            isGameActivating = true,
+            gameActivationStep = 1,
+            gameActivationMessage = "正在从磁盘同步最新源文件并初始化脚手架...",
+            gameActivationLogs = emptyList(),
+            gameActivationError = null
+        )
+
+        val (freshProj, freshAssets) = resolveFreshProjectAndAssetsForExport(repo, proj)
+        val currentView = freshProj.studioPages.find { it.id == state.currentViewId }
+            ?: freshProj.studioPages.find { it.id.equals("Main", ignoreCase = true) }
+            ?: freshProj.studioPages.firstOrNull()
+        val currentW = currentView?.width?.toInt() ?: state.canvasWidth.toInt()
+        val currentH = currentView?.height?.toInt() ?: state.canvasHeight.toInt()
+
+        val gameDirName = gameProjectName.trim()
+            .split(Regex("[^A-Za-z0-9]+"))
+            .filter { it.isNotBlank() }
+            .joinToString("") { part -> part.lowercase().replaceFirstChar { it.uppercase() } }
+            .let { if (it.isEmpty()) "gameApp" else if (it.first().isDigit()) "Game$it" else it }
+            .replaceFirstChar { it.lowercase() }
+        val resBasePath = if (exportConfig.outputAssetDir == "res/gameui" || exportConfig.outputAssetDir.isBlank()) {
+            "assets/$gameDirName/"
+        } else {
+            exportConfig.outputAssetDir.trim().trimEnd('/') + "/"
+        }
+        val subPageKeys = freshProj.studioPages
+            .filter { !it.id.equals("Main", ignoreCase = true) }
+            .map { it.id }
+
+        val result = scaffoldBridge.activateGameProject(
+            gameRootDirPath = targetDir,
+            projectName = gameProjectName,
+            canvasWidth = currentW,
+            canvasHeight = currentH,
+            resBasePath = resBasePath,
+            subPageKeys = subPageKeys,
+            onProgress = { step, total, message ->
+                state = state.copy(
+                    gameActivationStep = step,
+                    gameActivationTotalSteps = total,
+                    gameActivationMessage = message
+                )
+            },
+            onLog = { line ->
+                state = state.copy(
+                    gameActivationLogs = state.gameActivationLogs + line
+                )
+            }
+        )
+
+        result.fold(
+            onSuccess = { _ ->
+                val updatedProj = freshProj.copy(
+                    gameProjectPath = targetDir,
+                    exportConfig = exportConfig
+                )
+                state = state.copy(
+                    project = updatedProj,
+                    isGameActivating = false,
+                    isGameActivationDialogVisible = false
+                )
+                repo.saveTemplate(updatedProj.projectId, updatedProj, unloadedPageIds = state.unloadedPageIds)
+
+                if (currentView != null) {
+                    val exportResult = scaffoldBridge.exportCurrentPageToGame(
+                        gameRootDirPath = targetDir,
+                        page = currentView,
+                        assetLibrary = freshAssets,
+                        allPages = updatedProj.studioPages,
+                        viewFolders = updatedProj.studioViewFolders,
+                        exportConfig = exportConfig
+                    )
+                    if (exportResult.isFailure) {
+                        Toast.show(
+                            "脚手架激活成功，但 UI 资源导出失败: ${exportResult.exceptionOrNull()?.message ?: "未知错误"}",
+                            ToastType.ERROR
+                        )
+                        return
+                    }
+                }
+
+                Toast.show("游戏项目初始化与构建成功！", ToastType.SUCCESS)
+
+                val previewUrl = scaffoldBridge.getPreviewUrl(targetDir)
+                if (!previewUrl.isNullOrBlank()) {
+                    getPlatform().openInBrowser(previewUrl)
+                }
+            },
+            onFailure = { err ->
+                state = state.copy(
+                    isGameActivating = false,
+                    gameActivationError = err.message ?: "激活游戏工程失败"
+                )
+            }
+        )
+    }
+
+    /**
+     * 将已存在的成熟游戏工程直接无损关联接入，保留全部已有代码和依赖，并同步最新 UI 导出与按需编译。
+     */
+    fun bindExistingGameProject(
+        repo: TemplateRepository,
+        gameProjectName: String,
+        targetDir: String,
+        exportConfig: UIExportConfig = state.project?.exportConfig ?: UIExportConfig()
+    ) {
+        if (state.project == null || state.isGameActivating) return
+        if (state.hasUnsavedChanges) {
+            state = state.copy(
+                pendingExportAction = PendingExportAction.BindExistingGameProject(
+                    gameProjectName = gameProjectName,
+                    targetDir = targetDir,
+                    exportConfig = exportConfig
+                )
+            )
+            return
+        }
+        scope.launch {
+            executeBindExistingGameProject(repo, gameProjectName, targetDir, exportConfig)
+        }
+    }
+
+    private suspend fun executeBindExistingGameProject(
+        repo: TemplateRepository,
+        gameProjectName: String,
+        targetDir: String,
+        exportConfig: UIExportConfig
+    ) {
+        val proj = state.project ?: return
+        if (state.isGameActivating) return
+
+        state = state.copy(
+            isGameActivating = true,
+            gameActivationStep = 1,
+            gameActivationTotalSteps = 1,
+            gameActivationMessage = "正在无损接入成熟游戏工程并同步 UI 资源...",
+            gameActivationLogs = emptyList(),
+            gameActivationError = null
+        )
+
+        val (freshProj, freshAssets) = resolveFreshProjectAndAssetsForExport(repo, proj)
+        val currentView = freshProj.studioPages.find { it.id == state.currentViewId }
+            ?: freshProj.studioPages.find { it.id.equals("Main", ignoreCase = true) }
+            ?: freshProj.studioPages.firstOrNull()
+        val currentW = currentView?.width?.toInt() ?: state.canvasWidth.toInt()
+        val currentH = currentView?.height?.toInt() ?: state.canvasHeight.toInt()
+
+        val result = scaffoldBridge.bindExistingGameProject(
+            gameRootDirPath = targetDir,
+            projectName = gameProjectName,
+            canvasWidth = currentW,
+            canvasHeight = currentH
+        )
+
+        result.fold(
+            onSuccess = { _ ->
+                val updatedProj = freshProj.copy(
+                    gameProjectPath = targetDir,
+                    exportConfig = exportConfig
+                )
+                state = state.copy(
+                    project = updatedProj,
+                    isGameActivating = false,
+                    isGameActivationDialogVisible = false
+                )
+                repo.saveTemplate(updatedProj.projectId, updatedProj, unloadedPageIds = state.unloadedPageIds)
+
+                if (currentView != null) {
+                    val exportResult = scaffoldBridge.exportCurrentPageToGame(
+                        gameRootDirPath = targetDir,
+                        page = currentView,
+                        assetLibrary = freshAssets,
+                        allPages = updatedProj.studioPages,
+                        viewFolders = updatedProj.studioViewFolders,
+                        exportConfig = exportConfig
+                    )
+                    if (exportResult.isFailure) {
+                        Toast.show(
+                            "关联成功，但 UI 资源导出失败: ${exportResult.exceptionOrNull()?.message ?: "未知错误"}",
+                            ToastType.ERROR
+                        )
+                        return
+                    }
+                }
+
+                val compileResult = scaffoldBridge.compileGameSourceIfNeeded(targetDir)
+                if (compileResult.isFailure) {
+                    Toast.show(
+                        "源码编译失败: ${compileResult.exceptionOrNull()?.message ?: "未知错误"}",
+                        ToastType.ERROR
+                    )
+                    return
+                }
+
+                Toast.show("成功关联已有游戏工程并同步最新资源！", ToastType.SUCCESS)
+
+                val previewUrl = scaffoldBridge.getPreviewUrl(targetDir)
+                if (!previewUrl.isNullOrBlank()) {
+                    getPlatform().openInBrowser(previewUrl)
+                }
+            },
+            onFailure = { err ->
+                state = state.copy(
+                    isGameActivating = false,
+                    gameActivationError = err.message ?: "关联游戏工程失败"
+                )
+            }
+        )
+    }
+
+    /**
+     * 清除当前项目绑定的游戏代码工程路径并持久化保存。
+     */
+    fun clearGameProjectPath(repo: TemplateRepository) {
+        val proj = state.project ?: return
+        val updatedProj = proj.copy(gameProjectPath = null)
+        state = state.copy(
+            project = updatedProj,
+            isGameActivationDialogVisible = false
+        )
+        saveProject(repo)
+        Toast.show("已清除项目关联的代码路径", ToastType.INFO)
+    }
+}

@@ -27,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -36,6 +35,8 @@ import com.uiforge.ui.component.dialog.AppDraggableDialog
 import com.uiforge.ui.component.dialog.draggableDialogHandle
 import com.uiforge.ui.component.dialog.rememberDraggableDialogState
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.warning
+import com.uiforge.ui.theme.warningContainer
 
 /**
  * 项目同名冲突检测与决策弹窗组件。
@@ -74,13 +75,13 @@ fun DuplicateProjectDialog(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFF59E0B).copy(alpha = 0.15f)),
+                        .background(MaterialTheme.colorScheme.warningContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = "Warning",
-                        tint = Color(0xFFF59E0B),
+                        tint = MaterialTheme.colorScheme.warning,
                         modifier = Modifier.size(26.dp)
                     )
                 }
@@ -119,7 +120,7 @@ fun DuplicateProjectDialog(
                         Icon(
                             imageVector = Icons.Default.FolderOpen,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(spacing.small))
@@ -155,7 +156,8 @@ fun DuplicateProjectDialog(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary
+                            containerColor = MaterialTheme.colorScheme.onSurface,
+                            contentColor = MaterialTheme.colorScheme.surface
                         )
                     ) {
                         Text("打开已有项目")

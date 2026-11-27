@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.uiforge.extend.onEnterConfirm
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * 封装的全局输入框组件：
@@ -82,7 +83,7 @@ fun SelectAllOutlinedTextField(
     val effectiveStyle = (textStyle ?: baseTypography).merge(
         TextStyle(color = MaterialTheme.colorScheme.onSurface)
     )
-    val cursorColor = MaterialTheme.colorScheme.primary
+    val cursorColor = MaterialTheme.colorScheme.onSurface
 
     val heightModifier = if (streamlined && label == null) {
         if (singleLine) Modifier.height(spacing.inspectorFieldHeight)
@@ -142,7 +143,7 @@ fun SelectAllOutlinedTextField(
                 val borderShape = RoundedCornerShape(spacing.inspectorFieldCornerRadius)
                 val borderColor = when {
                     isError -> MaterialTheme.colorScheme.error
-                    isFocused -> MaterialTheme.colorScheme.primary
+                    isFocused -> MaterialTheme.colorScheme.selectedBorder
                     else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                 }
                 Row(

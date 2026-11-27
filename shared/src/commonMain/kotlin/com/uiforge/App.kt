@@ -25,6 +25,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.screen_game_project_manager
+import uiforge.composeapp.generated.resources.screen_game_project_workspace
+import uiforge.composeapp.generated.resources.screen_home
+import uiforge.composeapp.generated.resources.screen_project_workspace
 import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.manager.CloudAssetManager
 import com.uiforge.manager.ConfigManager
@@ -34,6 +40,8 @@ import com.uiforge.model.app.UpdateStatus
 import com.uiforge.service.AIGenerationService
 import com.uiforge.service.CompilerService
 import com.uiforge.ui.component.*
+import com.uiforge.ui.component.topbar.homeTopBarItems
+import com.uiforge.ui.component.topbar.workspaceTopBarItems
 import com.uiforge.ui.dialog.system.*
 import com.uiforge.ui.dialog.system.settings.*
 import com.uiforge.ui.dialog.asset.*
@@ -47,6 +55,8 @@ import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.AppSpacing
 import com.uiforge.ui.theme.AppTheme
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.success
+import com.uiforge.ui.theme.successContainer
 import com.uiforge.utils.AppLogger
 import com.uiforge.utils.LocalFileStorage
 import com.uiforge.utils.ShortcutUtils
@@ -511,20 +521,36 @@ fun App(typography: Typography? = null) {
                         modifier = Modifier.fillMaxSize(),
                         topBar = {
                             if (globalState.currentScreen != AppScreen.UI_STUDIO) {
+                                val modeNameRes = when (globalState.currentScreen) {
+                                    AppScreen.PROJECT_WORKSPACE -> Res.string.screen_project_workspace
+                                    AppScreen.GAME_PROJECT_MANAGER -> Res.string.screen_game_project_manager
+                                    AppScreen.GAME_PROJECT_WORKSPACE -> Res.string.screen_game_project_workspace
+                                    else -> Res.string.screen_home
+                                }
+                                val leadingItems = when (globalState.currentScreen) {
+                                    AppScreen.HOME -> homeTopBarItems(
+                                        viewModel = appViewModel,
+                                        onCloudAssetManagerClicked = { showCloudAssetDialog = true }
+                                    )
+                                    AppScreen.PROJECT_WORKSPACE -> workspaceTopBarItems(
+                                        viewModel = appViewModel,
+                                        onCompileClicked = { showCompileDialog = true },
+                                        onGlobalStyleClicked = { appViewModel.dispatchGlobalStyleEvent() },
+                                        onLiveOverlayPreviewClicked = { showOverlayPreviewDialog = true }
+                                    )
+                                    else -> emptyList()
+                                }
                                 AppTopBar(
-                                    viewModel = appViewModel,
-                                    globalState = globalState,
-                                    onNavigateHome = {
+                                    modeBadge = stringResource(modeNameRes),
+                                    showBackButton = globalState.currentScreen != AppScreen.HOME,
+                                    onNavigateBack = {
                                         if (appState.isDirty) {
                                             showExitConfirmDialog = true
                                         } else {
                                             appViewModel.navigateTo(AppScreen.HOME)
                                         }
                                     },
-                                    onCloudAssetManagerClicked = { showCloudAssetDialog = true },
-                                    onCompileClicked = { showCompileDialog = true },
-                                    onGlobalStyleClicked = { appViewModel.dispatchGlobalStyleEvent() },
-                                    onLiveOverlayPreviewClicked = { showOverlayPreviewDialog = true },
+                                    leadingRightItems = leadingItems,
                                     onSettingsClicked = {
                                         settingsInitialCategory = SettingCategory.GENERAL
                                         showSettingsDialog = true
@@ -537,7 +563,7 @@ fun App(typography: Typography? = null) {
                         bottomBar = {
                             val isMcpRunning by McpController.isRunning.collectAsState()
                             val mcpNodes by McpTrafficInspector.nodes.collectAsState()
-                            val bottomBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            val bottomBorderColor = MaterialTheme.colorScheme.outlineVariant
 
                             Surface(
                                 modifier = Modifier
@@ -551,8 +577,8 @@ fun App(typography: Typography? = null) {
                                             strokeWidth = 1.dp.toPx()
                                         )
                                     },
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
-                                tonalElevation = 1.dp
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                tonalElevation = 6.dp
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -585,8 +611,8 @@ fun App(typography: Typography? = null) {
                                         if (isMcpRunning) {
                                             Surface(
                                                 shape = AppShapes.small,
-                                                color = Color(0xFF4CAF50).copy(alpha = 0.12f),
-                                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF4CAF50).copy(alpha = 0.35f)),
+                                                color = MaterialTheme.colorScheme.successContainer,
+                                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.success.copy(alpha = 0.35f)),
                                                 modifier = Modifier
                                                     .clip(AppShapes.small)
                                                     .clickable { showMcpTrafficDialog = true }
@@ -599,22 +625,21 @@ fun App(typography: Typography? = null) {
                                                     Box(
                                                         modifier = Modifier
                                                             .size(6.dp)
-                                                            .background(Color(0xFF4CAF50), shape = CircleShape)
+                                                            .background(MaterialTheme.colorScheme.success, shape = CircleShape)
                                                     )
                                                     Spacer(Modifier.width(6.dp))
                                                     Icon(
                                                         imageVector = Icons.Default.Terminal,
                                                         contentDescription = null,
-                                                        tint = Color(0xFF2E7D32),
+                                                        tint = MaterialTheme.colorScheme.success,
                                                         modifier = Modifier.size(13.dp)
                                                     )
                                                     Spacer(Modifier.width(4.dp))
                                                     Text(
                                                         text = if (mcpNodes.isNotEmpty()) "MCP 通信监控 (${mcpNodes.size} 节点)" else "MCP 通信监控",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = Color(0xFF2E7D32),
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 11.sp
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        color = MaterialTheme.colorScheme.success,
+                                                        fontWeight = FontWeight.Bold
                                                     )
                                                 }
                                             }

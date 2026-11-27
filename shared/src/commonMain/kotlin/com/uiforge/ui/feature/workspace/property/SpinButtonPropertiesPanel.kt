@@ -30,6 +30,8 @@ import com.uiforge.ui.dialog.ai.studio.UniversalVisualChatStudioDialog
 import com.uiforge.ui.dialog.asset.ResourceBindingDialog
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.cardBackground
+import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.utils.Toast
 import com.uiforge.viewmodel.ProjectWorkspaceViewModel
 import com.uiforge.utils.looseJson
@@ -92,7 +94,7 @@ fun SpinButtonPropertiesPanel(
                     Text(
                         text = "查看高清大图",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(bottom = 12.dp)
                     )
                     Box(
@@ -123,7 +125,7 @@ fun SpinButtonPropertiesPanel(
 
     // 提示信息板
     Surface(
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f),
+        color = MaterialTheme.colorScheme.cardBackground,
         shape = AppShapes.small,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -167,7 +169,7 @@ fun SpinButtonPropertiesPanel(
                         .size(32.dp),
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                        contentColor = MaterialTheme.colorScheme.primary
+                        contentColor = MaterialTheme.colorScheme.onSurface
                     )
                 ) {
                     Icon(
@@ -251,7 +253,7 @@ fun SpinButtonPropertiesPanel(
                         .size(32.dp),
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                        contentColor = MaterialTheme.colorScheme.primary
+                        contentColor = MaterialTheme.colorScheme.onSurface
                     )
                 ) {
                     Icon(
@@ -316,8 +318,8 @@ fun SpinButtonPropertiesPanel(
             .tip("打开 AI 视觉工作室，为旋转按钮生成或微调图像方案"),
         shape = AppShapes.small,
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            containerColor = MaterialTheme.colorScheme.selectedBackground,
+            contentColor = MaterialTheme.colorScheme.onSurface
         )
     ) {
         Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(16.dp))

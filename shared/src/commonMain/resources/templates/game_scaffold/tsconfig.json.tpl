@@ -1,20 +1,28 @@
 {
   "compilerOptions": {
-    "target": "ES6",
-    "module": "ES6",
-    "moduleResolution": "node",
-    "declaration": false,
-    "sourceMap": false,
+    "module": "es6",
+    "target": "es6",
+    "types": [],
     "strict": false,
-    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "ignoreDeprecations": "6.0",
+    "noEmitHelpers": true,
+    "importHelpers": true,
+    "noEmitOnError": true,
+    "noImplicitOverride": true,
+    "declaration": false,
+    "removeComments": false,
+    "incremental": false,
+    "sourceMap": true,
+    "moduleResolution": "node",
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "skipLibCheck": true,
-    "ignoreDeprecations": "6.0"
+    "lib": [
+      "DOM",
+      "ESNext"
+    ]
   },
-  "include": [
-     "game/**/*.ts",
-     "game/libs/*.d.ts",
-     "node_modules/**/*.d.ts"
-   ]
+  "exclude": [
+    "**/*/dist"
+  ]
 }

@@ -23,6 +23,7 @@ import com.uiforge.ui.component.DropdownInputField
 import com.uiforge.utils.rememberFilePicker
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.success
 import com.uiforge.viewmodel.GameProjectViewModel
 import org.jetbrains.compose.resources.stringResource
 
@@ -239,7 +240,7 @@ fun GitCredentialSection(
                     when (viewModel.testSuccess) {
                         true -> Text(
                             text = stringResource(Res.string.gp_test_success),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.success,
                             style = MaterialTheme.typography.bodySmall
                         )
                         false -> Text(

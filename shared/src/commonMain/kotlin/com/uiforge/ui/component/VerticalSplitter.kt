@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.dp
 import com.uiforge.ResizeHorizontalIcon
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * 纵向拖拽分割线（遵循 Compose 官方 Modifier.draggable 生产级封装）。
@@ -54,7 +55,7 @@ fun VerticalSplitter(
                 }
             )
             .background(
-                if (isDragging) MaterialTheme.colorScheme.primary
+                if (isDragging) MaterialTheme.colorScheme.selectedBorder
                 else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
             )
     )

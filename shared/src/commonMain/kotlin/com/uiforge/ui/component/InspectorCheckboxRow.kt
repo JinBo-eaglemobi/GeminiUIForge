@@ -43,7 +43,7 @@ fun InspectorCheckboxRow(
             checked = checked,
             onCheckedChange = null,
             colors = CheckboxDefaults.colors(
-                checkedColor = MaterialTheme.colorScheme.primary,
+                checkedColor = MaterialTheme.colorScheme.onSurface,
                 checkmarkColor = MaterialTheme.colorScheme.onPrimary
             ),
             modifier = Modifier.size(spacing.iconCompactSize)

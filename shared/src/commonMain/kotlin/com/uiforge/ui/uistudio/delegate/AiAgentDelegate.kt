@@ -464,9 +464,9 @@ class AiAgentDelegate(
                 syncActiveWorkspace = true
             )
 
-            // 2. 原子重写 template.json 与 pages/{id}.json（内部自动清理本轮新建的多余页面文件）
+            // 2. 原子重写 template.json 与 pages/{id}.json（跳过未加载卸载页面，防止空图元覆写磁盘）
             val repo = com.uiforge.data.repository.TemplateRepository()
-            repo.saveTemplate(checkpoint.projectId, checkpoint.projectSnapshot)
+            repo.saveTemplate(checkpoint.projectId, checkpoint.projectSnapshot, unloadedPageIds = checkpoint.unloadedPageIds)
 
             // 3. 恢复工作区内存状态
             val restoredPage = checkpoint.projectSnapshot.studioPages.find { it.id == checkpoint.currentViewId }
@@ -475,6 +475,8 @@ class AiAgentDelegate(
                 state = state.copy(
                     project = checkpoint.projectSnapshot,
                     assetLibrary = checkpoint.assetLibrarySnapshot,
+                    unloadedPageIds = checkpoint.unloadedPageIds,
+                    dirtyPageIds = emptySet(),
                     currentViewId = restoredPage?.id,
                     openViewIds = checkpoint.openViewIds.filter { openId ->
                         checkpoint.projectSnapshot.studioPages.any { it.id == openId }
@@ -613,7 +615,8 @@ class AiAgentDelegate(
                 projectSnapshot = currentProj,
                 assetLibrarySnapshot = state.assetLibrary,
                 currentViewId = state.currentViewId,
-                openViewIds = state.openViewIds
+                openViewIds = state.openViewIds,
+                unloadedPageIds = state.unloadedPageIds
             )
         } else null
 
@@ -1371,7 +1374,8 @@ class AiAgentDelegate(
                             projectSnapshot = curProj,
                             assetLibrarySnapshot = state.assetLibrary,
                             currentViewId = state.currentViewId,
-                            openViewIds = state.openViewIds
+                            openViewIds = state.openViewIds,
+                            unloadedPageIds = state.unloadedPageIds
                         )
                         state = state.copy(
                             lastTurnCheckpoint = fallbackCp,

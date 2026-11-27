@@ -3,8 +3,12 @@ package com.uiforge.model
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.uiforge.ui.theme.brandNeutral
+import com.uiforge.ui.theme.warning
 
 /**
  * 视觉工作室模型体系分组定义
@@ -13,22 +17,28 @@ import androidx.compose.ui.graphics.vector.ImageVector
  */
 enum class ModelStudioGroup(
     val title: String,
-    val icon: ImageVector,
-    val brandColor: Color
+    val icon: ImageVector
 ) {
     /** ✨ 官方全能多模态系列（具备深度多轮视觉理解与混合思维链推理，排在第一位） */
     MULTIMODAL_REASONING(
         title = "Gemini 官方全能多模态系列",
-        icon = Icons.Default.Psychology,
-        brandColor = Color(0xFF2979FF)
+        icon = Icons.Default.Psychology
     ),
 
     /** 🍌 专属视觉生图系列（专为游戏美术、按钮、图标与原图切片生成优化，排在第二位） */
     IMAGE_SPECIALIZED(
         title = "Nano Banana 专属视觉生图系列",
-        icon = Icons.Default.AutoAwesome,
-        brandColor = Color(0xFFFF9800)
-    )
+        icon = Icons.Default.AutoAwesome
+    );
+
+    /**
+     * 动态解析分组语义品牌色（100% 收拢至 MaterialTheme.colorScheme）
+     */
+    @Composable
+    fun resolveBrandColor(): Color = when (this) {
+        MULTIMODAL_REASONING -> MaterialTheme.colorScheme.brandNeutral
+        IMAGE_SPECIALIZED -> MaterialTheme.colorScheme.warning
+    }
 }
 
 /**

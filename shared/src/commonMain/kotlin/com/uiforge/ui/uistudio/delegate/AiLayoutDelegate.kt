@@ -141,7 +141,7 @@ class AiLayoutDelegate(
                 openViewIds = (state.openViewIds + finalPage.id).distinct(),
                 pendingLayoutResult = null,
                 lastLayoutUndoSnapshot = undoSnapshot,
-                isDirty = true,
+                dirtyPageIds = state.dirtyPageIds + finalPage.id,
                 isFitToViewport = true,
                 leftBottomTab = UIStudioLeftBottomTab.HIERARCHY
             )
@@ -175,13 +175,15 @@ class AiLayoutDelegate(
                     syncActiveWorkspace = true
                 )
                 val repo = TemplateRepository(storage)
-                repo.saveTemplate(turnCheckpoint.projectId, turnCheckpoint.projectSnapshot)
+                repo.saveTemplate(turnCheckpoint.projectId, turnCheckpoint.projectSnapshot, unloadedPageIds = turnCheckpoint.unloadedPageIds)
                 val restoredPage = turnCheckpoint.projectSnapshot.studioPages.find { it.id == turnCheckpoint.currentViewId }
                     ?: turnCheckpoint.projectSnapshot.studioPages.firstOrNull()
                 withContext(Dispatchers.Main) {
                     state = state.copy(
                         project = turnCheckpoint.projectSnapshot,
                         assetLibrary = turnCheckpoint.assetLibrarySnapshot,
+                        unloadedPageIds = turnCheckpoint.unloadedPageIds,
+                        dirtyPageIds = emptySet(),
                         currentViewId = restoredPage?.id,
                         openViewIds = turnCheckpoint.openViewIds.filter { openId ->
                             turnCheckpoint.projectSnapshot.studioPages.any { it.id == openId }
@@ -229,7 +231,7 @@ class AiLayoutDelegate(
                 currentViewId = fallbackViewId,
                 openViewIds = (state.openViewIds.filter { it != snapshot.viewId } + listOfNotNull(fallbackViewId)).distinct(),
                 lastLayoutUndoSnapshot = null,
-                isDirty = true,
+                dirtyPageIds = state.dirtyPageIds + snapshot.viewId,
                 isFitToViewport = true,
                 leftBottomTab = if (fallbackViewId != null) UIStudioLeftBottomTab.HIERARCHY else state.leftBottomTab
             )
@@ -294,7 +296,7 @@ class AiLayoutDelegate(
             currentViewId = targetActiveId,
             openViewIds = (state.openViewIds + listOfNotNull(targetActiveId)).distinct(),
             lastLayoutUndoSnapshot = undoSnapshot,
-            isDirty = true,
+            dirtyPageIds = state.dirtyPageIds + activePage.id,
             isFitToViewport = editResult.isPageReplacedOrCreated,
             leftBottomTab = UIStudioLeftBottomTab.HIERARCHY
         )

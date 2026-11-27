@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
 import kotlin.math.roundToInt
 
 /**
@@ -85,7 +86,7 @@ fun AssetSliceVerifyTopBar(
                 Icon(
                     imageVector = Icons.Default.Crop,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
@@ -111,13 +112,13 @@ fun AssetSliceVerifyTopBar(
                 // 统计药丸
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
+                    color = MaterialTheme.colorScheme.selectedBackground
                 ) {
                     Text(
                         text = "共 $totalCount 个图元",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
@@ -171,7 +172,7 @@ fun AssetSliceVerifyTopBar(
                         Spacer(Modifier.width(6.dp))
                         Text("吸附中...", fontSize = 12.sp)
                     } else {
-                        Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.width(4.dp))
                         Text("智能吸附", fontSize = 12.sp)
                     }
@@ -280,7 +281,7 @@ fun AssetSliceVerifyTopBar(
                         Icon(
                             imageVector = Icons.Default.Folder,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(14.dp)
                         )
                         Text(

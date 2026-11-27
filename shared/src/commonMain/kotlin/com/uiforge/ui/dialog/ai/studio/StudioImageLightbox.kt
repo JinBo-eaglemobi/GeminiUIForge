@@ -55,6 +55,9 @@ import com.uiforge.ui.component.ToastType
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.lightboxBrushPalette
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.utils.LocalFileStorage
 import com.uiforge.utils.Toast
 import com.uiforge.utils.readLocalFileBytes
@@ -88,7 +91,7 @@ sealed class CanvasItem(
 ) {
     data class Brush(
         override val id: String = "brush_${getCurrentTimeMillis()}_${(1000..9999).random()}",
-        override val color: Color = Color.Red,
+        override val color: Color,
         val points: List<Offset>,
         val strokeWidth: Float = 4f
     ) : CanvasItem(id, color) {
@@ -97,7 +100,7 @@ sealed class CanvasItem(
 
     data class RectBox(
         override val id: String = "rect_${getCurrentTimeMillis()}_${(1000..9999).random()}",
-        override val color: Color = Color.Red,
+        override val color: Color,
         val bounds: Rect,
         val strokeWidth: Float = 3.5f
     ) : CanvasItem(id, color) {
@@ -123,7 +126,7 @@ sealed class CanvasItem(
 
     data class TextLabel(
         override val id: String = "text_${getCurrentTimeMillis()}_${(1000..9999).random()}",
-        override val color: Color = Color.Red,
+        override val color: Color,
         val text: String,
         val position: Offset,
         val sizeLevel: AnnotationFontSize = AnnotationFontSize.MEDIUM
@@ -165,8 +168,9 @@ fun StudioImageLightbox(
     var selectedFontSize by remember { mutableStateOf(AnnotationFontSize.MEDIUM) }
 
     // 调色盘
-    val palette = listOf(Color(0xFFFF1744), Color(0xFFFFEA00), Color(0xFF00E676), Color(0xFF2979FF), Color.White)
+    val palette = MaterialTheme.colorScheme.lightboxBrushPalette
     var selectedColor by remember { mutableStateOf(palette.first()) }
+    val canvasHighlightColor = MaterialTheme.colorScheme.onSurface
 
     // 对象化图元集合
     val elements = remember { mutableStateListOf<CanvasItem>() }
@@ -246,7 +250,7 @@ fun StudioImageLightbox(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.92f))
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.92f))
                 // 滚轮缩放监听：严格锁定居中，仅允许缩放
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
@@ -460,7 +464,7 @@ fun StudioImageLightbox(
                                     }
                                     drawPath(path, color = item.color, style = Stroke(width = item.strokeWidth))
                                     if (isItemSelected) {
-                                        drawPath(path, color = Color.White, style = Stroke(width = 1.5f))
+                                        drawPath(path, color = canvasHighlightColor, style = Stroke(width = 1.5f))
                                     }
                                 }
                             }
@@ -469,10 +473,10 @@ fun StudioImageLightbox(
                                 drawRect(color = item.color, topLeft = item.bounds.topLeft, size = item.bounds.size, style = Stroke(width = item.strokeWidth))
                                 // 选中时显示 4 角控制手柄（微信标准）
                                 if (isItemSelected) {
-                                    drawRect(color = Color.White, topLeft = item.bounds.topLeft, size = item.bounds.size, style = Stroke(width = 1.5f))
+                                    drawRect(color = canvasHighlightColor, topLeft = item.bounds.topLeft, size = item.bounds.size, style = Stroke(width = 1.5f))
                                     val corners = listOf(item.bounds.topLeft, item.bounds.topRight, item.bounds.bottomRight, item.bounds.bottomLeft)
                                     corners.forEach { corner ->
-                                        drawCircle(color = Color.White, radius = 6f, center = corner)
+                                        drawCircle(color = canvasHighlightColor, radius = 6f, center = corner)
                                         drawCircle(color = item.color, radius = 4f, center = corner)
                                     }
                                 }
@@ -532,11 +536,11 @@ fun StudioImageLightbox(
                                 )
                             }
                             .clip(RoundedCornerShape(4.dp))
-                            .background(if (isSelected) Color.Black.copy(alpha = 0.75f) else Color.Transparent)
+                            .background(if (isSelected) MaterialTheme.colorScheme.scrim.copy(alpha = 0.75f) else Color.Transparent)
                             // 单击选中的时候绘制文字占用空间边框！
                             .border(
                                 width = if (isSelected) 1.5.dp else 0.dp,
-                                color = if (isSelected) Color.White else Color.Transparent,
+                                color = if (isSelected) MaterialTheme.colorScheme.selectedBorder else Color.Transparent,
                                 shape = RoundedCornerShape(4.dp)
                             )
                             .padding(4.dp)
@@ -567,7 +571,7 @@ fun StudioImageLightbox(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(4.dp),
-                            color = Color.Black.copy(alpha = 0.85f),
+                            color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.85f),
                             border = androidx.compose.foundation.BorderStroke(1.5.dp, selectedColor),
                             modifier = Modifier.wrapContentSize().padding(2.dp)
                         ) {
@@ -604,8 +608,8 @@ fun StudioImageLightbox(
                     .align(Alignment.TopCenter)
                     .padding(top = spacing.large),
                 shape = RoundedCornerShape(12.dp),
-                color = Color(0xFF1E1E24).copy(alpha = 0.95f),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder),
                 tonalElevation = 8.dp
             ) {
                 Row(
@@ -619,12 +623,16 @@ fun StudioImageLightbox(
                             commitInlineText()
                             activeTool = WeChatEditTool.SELECT
                         },
-                        modifier = Modifier.size(36.dp).tip("选择/移动工具（点击图形选中，按住移动，拉动手柄缩放，双击文字重新编辑）")
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(AppShapes.small)
+                            .background(if (activeTool == WeChatEditTool.SELECT) MaterialTheme.colorScheme.selectedBackground else Color.Transparent)
+                            .tip("选择/移动工具（点击图形选中，按住移动，拉动手柄缩放，双击文字重新编辑）")
                     ) {
                         Icon(
                             Icons.Default.NearMe,
                             null,
-                            tint = if (activeTool == WeChatEditTool.SELECT) MaterialTheme.colorScheme.primary else Color.White,
+                            tint = if (activeTool == WeChatEditTool.SELECT) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -635,12 +643,16 @@ fun StudioImageLightbox(
                             commitInlineText()
                             activeTool = if (activeTool == WeChatEditTool.BRUSH) WeChatEditTool.SELECT else WeChatEditTool.BRUSH
                         },
-                        modifier = Modifier.size(36.dp).tip("自由画笔涂鸦（再次点击退出绘制）")
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(AppShapes.small)
+                            .background(if (activeTool == WeChatEditTool.BRUSH) MaterialTheme.colorScheme.selectedBackground else Color.Transparent)
+                            .tip("自由画笔涂鸦（再次点击退出绘制）")
                     ) {
                         Icon(
                             Icons.Default.Brush,
                             null,
-                            tint = if (activeTool == WeChatEditTool.BRUSH) MaterialTheme.colorScheme.primary else Color.White,
+                            tint = if (activeTool == WeChatEditTool.BRUSH) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -651,12 +663,16 @@ fun StudioImageLightbox(
                             commitInlineText()
                             activeTool = if (activeTool == WeChatEditTool.RECT) WeChatEditTool.SELECT else WeChatEditTool.RECT
                         },
-                        modifier = Modifier.size(36.dp).tip("矩形框选标记（再次点击退出绘制）")
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(AppShapes.small)
+                            .background(if (activeTool == WeChatEditTool.RECT) MaterialTheme.colorScheme.selectedBackground else Color.Transparent)
+                            .tip("矩形框选标记（再次点击退出绘制）")
                     ) {
                         Icon(
                             Icons.Default.CropSquare,
                             null,
-                            tint = if (activeTool == WeChatEditTool.RECT) MaterialTheme.colorScheme.primary else Color.White,
+                            tint = if (activeTool == WeChatEditTool.RECT) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -667,27 +683,31 @@ fun StudioImageLightbox(
                             commitInlineText()
                             activeTool = if (activeTool == WeChatEditTool.TEXT) WeChatEditTool.SELECT else WeChatEditTool.TEXT
                         },
-                        modifier = Modifier.size(36.dp).tip("文字标注输入（点击图片就地输入，再次点击退出绘制）")
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(AppShapes.small)
+                            .background(if (activeTool == WeChatEditTool.TEXT) MaterialTheme.colorScheme.selectedBackground else Color.Transparent)
+                            .tip("文字标注输入（点击图片就地输入，再次点击退出绘制）")
                     ) {
                         Icon(
                             Icons.Default.TextFields,
                             null,
-                            tint = if (activeTool == WeChatEditTool.TEXT) MaterialTheme.colorScheme.primary else Color.White,
+                            tint = if (activeTool == WeChatEditTool.TEXT) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                     }
 
                     // 文字字号三档快捷切换胶囊（小 14 | 中 20 | 大 28）
                     if (activeTool == WeChatEditTool.TEXT || (elements.find { it.id == selectedElementId } is CanvasItem.TextLabel)) {
-                        VerticalDivider(modifier = Modifier.height(20.dp), color = Color.White.copy(alpha = 0.3f))
+                        VerticalDivider(modifier = Modifier.height(20.dp), color = MaterialTheme.colorScheme.outlineVariant)
                         Row(
-                            modifier = Modifier.height(28.dp).clip(AppShapes.extraSmall).background(Color.Black.copy(alpha = 0.4f)),
+                            modifier = Modifier.height(28.dp).clip(AppShapes.extraSmall).background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f)),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             AnnotationFontSize.entries.forEach { sizeOption ->
                                 val isChosen = selectedFontSize == sizeOption
                                 Surface(
-                                    color = if (isChosen) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                    color = if (isChosen) MaterialTheme.colorScheme.selectedBackground else Color.Transparent,
                                     modifier = Modifier.clickable {
                                         selectedFontSize = sizeOption
                                         val elemId = selectedElementId
@@ -703,21 +723,21 @@ fun StudioImageLightbox(
                                         text = sizeOption.label,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isChosen) Color.White else Color.LightGray
+                                        color = if (isChosen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
                         }
                     }
 
-                    VerticalDivider(modifier = Modifier.height(20.dp), color = Color.White.copy(alpha = 0.3f))
+                    VerticalDivider(modifier = Modifier.height(20.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
                     // 调色盘
                     palette.forEach { c ->
                         Surface(
                             shape = CircleShape,
                             color = c,
-                            border = if (selectedColor == c) androidx.compose.foundation.BorderStroke(2.dp, Color.White) else null,
+                            border = if (selectedColor == c) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.selectedBorder) else null,
                             modifier = Modifier
                                 .size(20.dp)
                                 .clip(CircleShape)
@@ -738,7 +758,7 @@ fun StudioImageLightbox(
                         ) {}
                     }
 
-                    VerticalDivider(modifier = Modifier.height(20.dp), color = Color.White.copy(alpha = 0.3f))
+                    VerticalDivider(modifier = Modifier.height(20.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
                     // 撤销上一步
                     IconButton(
@@ -746,7 +766,7 @@ fun StudioImageLightbox(
                         enabled = elements.isNotEmpty(),
                         modifier = Modifier.size(36.dp).tip("撤销上一条标注")
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Undo, null, tint = if (elements.isNotEmpty()) Color.White else Color.Gray, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Filled.Undo, null, tint = if (elements.isNotEmpty()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     }
 
                     // 🗑️ 一键清空所有标注 (Clear All)
@@ -764,7 +784,7 @@ fun StudioImageLightbox(
                         Icon(
                             Icons.Default.DeleteSweep,
                             null,
-                            tint = if (elements.isNotEmpty()) MaterialTheme.colorScheme.error else Color.Gray,
+                            tint = if (elements.isNotEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -774,10 +794,10 @@ fun StudioImageLightbox(
                         onClick = { zoomScale = 1.0f },
                         contentPadding = PaddingValues(horizontal = 6.dp)
                     ) {
-                        Text("${(zoomScale * 100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelSmall)
+                        Text("${(zoomScale * 100).toInt()}%", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelSmall)
                     }
 
-                    VerticalDivider(modifier = Modifier.height(20.dp), color = Color.White.copy(alpha = 0.3f))
+                    VerticalDivider(modifier = Modifier.height(20.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
                     // 💾 保存并作为新参考图
                     if (onSaveAsReference != null) {
@@ -799,12 +819,15 @@ fun StudioImageLightbox(
                             },
                             enabled = !isSaving,
                             shape = AppShapes.small,
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.onSurface,
+                                contentColor = MaterialTheme.colorScheme.surface
+                            ),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             modifier = Modifier.height(32.dp).tip("将手绘标注图层与原始底图无损合并保存，并自动设为工作区参考底图")
                         ) {
                             if (isSaving) {
-                                CircularProgressIndicator(modifier = Modifier.size(14.dp), color = Color.White, strokeWidth = 2.dp)
+                                CircularProgressIndicator(modifier = Modifier.size(14.dp), color = MaterialTheme.colorScheme.surface, strokeWidth = 2.dp)
                             } else {
                                 Icon(Icons.Default.Save, null, modifier = Modifier.size(15.dp))
                                 Spacer(Modifier.width(4.dp))
@@ -815,7 +838,7 @@ fun StudioImageLightbox(
 
                     // 关闭
                     IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp).tip("关闭大图查看器")) {
-                        Icon(Icons.Default.Close, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.Close, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
                     }
                 }
             }

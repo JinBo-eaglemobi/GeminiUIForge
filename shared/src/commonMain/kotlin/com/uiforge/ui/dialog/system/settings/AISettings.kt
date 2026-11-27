@@ -27,6 +27,7 @@ import com.uiforge.ui.component.SelectAllOutlinedTextField
 import com.uiforge.ui.dialog.system.settings.component.SettingGroupHeader
 import com.uiforge.ui.dialog.system.settings.component.SettingItemRow
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.appSwitchColors
 
 /**
  * AI 相关设置区块 (工业流线风格重塑版)。
@@ -126,7 +127,8 @@ fun AISettings(
                 onCheckedChange = { checked ->
                     settingsViewModel.saveAutoSwitchImageGenModel(checked)
                     appViewModel.updateAutoSwitchImageGenModel(checked)
-                }
+                },
+                colors = MaterialTheme.colorScheme.appSwitchColors()
             )
         }
     }

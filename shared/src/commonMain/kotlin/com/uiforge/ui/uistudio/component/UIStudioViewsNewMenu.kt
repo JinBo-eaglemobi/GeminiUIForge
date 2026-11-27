@@ -1,0 +1,157 @@
+package com.uiforge.ui.uistudio.component
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.NoteAdd
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import com.uiforge.data.repository.TemplateRepository
+import com.uiforge.ui.component.AppButton
+import com.uiforge.ui.component.AppButtonTier
+import com.uiforge.ui.component.AppButtonVariant
+import com.uiforge.ui.component.AppMenu
+import com.uiforge.ui.component.AppMenuItemRow
+import com.uiforge.ui.component.AppMenuSectionHeader
+import com.uiforge.ui.component.AppMenuTier
+import com.uiforge.ui.component.AppSubMenu
+import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.uistudio.UIStudioViewModel
+import com.uiforge.ui.uistudio.model.BuiltInViewPackageType
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.*
+
+/**
+ * 视图面板「+ 新建」级联菜单按钮（支持新建空白页、新建文件夹、以及右侧级联弹出内置模板二级菜单）
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun UIStudioViewsNewMenu(
+    viewModel: UIStudioViewModel,
+    templateRepo: TemplateRepository
+) {
+    val spacing = LocalAppSpacing.current
+    val density = LocalDensity.current
+    var showNewMenu by remember { mutableStateOf(false) }
+    var showTemplateSubMenu by remember { mutableStateOf(false) }
+    var templateRowWidthPx by remember { mutableStateOf(0) }
+
+    Box {
+        AppButton(
+            text = stringResource(Res.string.view_btn_new),
+            icon = Icons.Default.Add,
+            tier = AppButtonTier.COMPACT,
+            variant = AppButtonVariant.TONAL,
+            tooltip = stringResource(Res.string.view_btn_new_tip),
+            onClick = {
+                showTemplateSubMenu = false
+                showNewMenu = true
+            }
+        )
+
+        val chevronTint = MaterialTheme.colorScheme.onSurfaceVariant
+        val chevronSize = spacing.iconCompactSize
+        AppMenu(
+            expanded = showNewMenu,
+            onDismissRequest = {
+                showNewMenu = false
+                showTemplateSubMenu = false
+            },
+            tier = AppMenuTier.COMPACT,
+            offset = DpOffset(0.dp, spacing.extraSmall),
+            isUpwardExplicit = false,
+            title = stringResource(Res.string.view_menu_new_title)
+        ) {
+            AppMenuItemRow(
+                title = stringResource(Res.string.view_menu_new_blank),
+                icon = Icons.Default.NoteAdd,
+                modifier = Modifier.onPointerEvent(PointerEventType.Enter) {
+                    showTemplateSubMenu = false
+                },
+                onClick = {
+                    showNewMenu = false
+                    showTemplateSubMenu = false
+                    viewModel.pageManager.openNewViewDialog()
+                }
+            )
+            AppMenuItemRow(
+                title = stringResource(Res.string.view_menu_new_folder),
+                icon = Icons.Default.CreateNewFolder,
+                modifier = Modifier.onPointerEvent(PointerEventType.Enter) {
+                    showTemplateSubMenu = false
+                },
+                onClick = {
+                    showNewMenu = false
+                    showTemplateSubMenu = false
+                    viewModel.pageManager.openNewViewFolderDialog(null)
+                }
+            )
+
+            // 级联二级菜单触发项：悬停或点击在右侧旁边弹出二级菜单
+            Box(
+                modifier = Modifier
+                    .onSizeChanged { templateRowWidthPx = it.width }
+                    .onPointerEvent(PointerEventType.Enter) {
+                        showTemplateSubMenu = true
+                    }
+            ) {
+                AppMenuItemRow(
+                    title = stringResource(Res.string.view_menu_add_template),
+                    icon = Icons.Default.Inventory2,
+                    isSelected = showTemplateSubMenu,
+                    trailingAction = {
+                        Icon(
+                            imageVector = Icons.Default.ChevronRight,
+                            contentDescription = null,
+                            tint = chevronTint,
+                            modifier = Modifier.size(chevronSize)
+                        )
+                    },
+                    onClick = { showTemplateSubMenu = !showTemplateSubMenu }
+                )
+
+                val gapPx = with(density) { spacing.small.roundToPx() }
+                AppSubMenu(
+                    expanded = showTemplateSubMenu,
+                    offsetPx = IntOffset(x = templateRowWidthPx + gapPx, y = 0),
+                    tier = AppMenuTier.COMPACT
+                ) {
+                    AppMenuSectionHeader(title = stringResource(Res.string.view_menu_template_section))
+                    BuiltInViewPackageType.entries.forEach { pkg ->
+                        val pkgLabel = when (pkg) {
+                            BuiltInViewPackageType.INIT_LAYOUT -> stringResource(Res.string.view_template_init_name)
+                            BuiltInViewPackageType.COMMON_LAYOUT -> stringResource(Res.string.view_template_common_name)
+                        }
+                        AppMenuItemRow(
+                            title = pkgLabel,
+                            icon = Icons.Default.Inventory2,
+                            onClick = {
+                                showNewMenu = false
+                                showTemplateSubMenu = false
+                                viewModel.pageManager.addBuiltInTemplatePackage(pkg, templateRepo)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

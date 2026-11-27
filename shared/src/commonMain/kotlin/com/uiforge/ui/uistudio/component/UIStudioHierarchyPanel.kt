@@ -360,7 +360,8 @@ fun UIStudioHierarchyPanel(
                                 viewModel.canvasEditor.confirmDragRemoveLastChild(keepContainer = true, templateRepo)
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary
+                                containerColor = MaterialTheme.colorScheme.onSurface,
+                                contentColor = MaterialTheme.colorScheme.surface
                             )
                         ) {
                             Text("保留父组件")

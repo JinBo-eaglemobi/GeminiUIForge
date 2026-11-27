@@ -560,7 +560,11 @@ object UiStudioLayoutService {
                 text = parsedProps.text,
                 fontSize = parsedProps.textSize,
                 letterSpacing = parsedProps.letterSpacing,
-                leading = parsedProps.leading
+                leading = parsedProps.leading,
+                isBold = parsedProps.isBold,
+                isItalic = parsedProps.isItalic,
+                strokeWidth = parsedProps.strokeWidth,
+                singleLine = parsedProps.singleLine
             )
             SerialRect(bounds.left, bounds.top, bounds.left + mW, bounds.top + mH)
         } else {
@@ -1405,7 +1409,11 @@ object UiStudioLayoutService {
                                     text = properties.text,
                                     fontSize = properties.textSize,
                                     letterSpacing = properties.letterSpacing,
-                                    leading = properties.leading
+                                    leading = properties.leading,
+                                    isBold = properties.isBold,
+                                    isItalic = properties.isItalic,
+                                    strokeWidth = properties.strokeWidth,
+                                    singleLine = properties.singleLine
                                 )
                                 patchBounds = SerialRect(x, y, x + measuredW, y + measuredH)
                             }

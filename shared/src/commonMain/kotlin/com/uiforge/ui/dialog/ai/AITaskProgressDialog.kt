@@ -28,6 +28,8 @@ import uiforge.composeapp.generated.resources.toast_log_copied
 import com.uiforge.extend.rememberClipboardAction
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.success
+import com.uiforge.ui.theme.warning
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -87,14 +89,14 @@ fun AITaskProgressDialog(
                     if (isProcessing) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 3.dp)
                     } else {
-                        Icon(Icons.Default.TaskAlt, "Done", tint = Color(0xFF4CAF50), modifier = Modifier.size(28.dp))
+                        Icon(Icons.Default.TaskAlt, "Done", tint = MaterialTheme.colorScheme.success, modifier = Modifier.size(28.dp))
                     }
                     Spacer(Modifier.width(16.dp))
                     Text(
                         text = if (isProcessing) title else "处理任务已结束",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = if (isProcessing) MaterialTheme.colorScheme.onSurface else Color(0xFF4CAF50)
+                        color = if (isProcessing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.success
                     )
                 }
 
@@ -109,12 +111,12 @@ fun AITaskProgressDialog(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Sync, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Default.Sync, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = currentStatus,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1
                             )
@@ -150,7 +152,7 @@ fun AITaskProgressDialog(
                                 Icons.Default.ContentCopy,
                                 contentDescription = stringResource(Res.string.action_copy_log),
                                 modifier = Modifier.size(20.dp),
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                         
@@ -188,9 +190,9 @@ fun AITaskProgressDialog(
                                             ),
                                             color = when {
                                                 log.contains("❌") || log.contains("错误") -> MaterialTheme.colorScheme.error
-                                                log.contains("✅") -> Color(0xFF4CAF50)
-                                                log.contains("⚠️") -> Color(0xFFFFA000)
-                                                log.startsWith(">>>") || log.startsWith("---") -> MaterialTheme.colorScheme.primary
+                                                log.contains("✅") -> MaterialTheme.colorScheme.success
+                                                log.contains("⚠️") -> MaterialTheme.colorScheme.warning
+                                                log.startsWith(">>>") || log.startsWith("---") -> MaterialTheme.colorScheme.onSurface
                                                 else -> MaterialTheme.colorScheme.onSurfaceVariant
                                             }
                                         )
@@ -214,7 +216,10 @@ fun AITaskProgressDialog(
                     Button(
                         onClick = onActionClick,
                         colors = if (isProcessing) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error) 
-                                 else ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                                 else ButtonDefaults.buttonColors(
+                                     containerColor = MaterialTheme.colorScheme.onSurface,
+                                     contentColor = MaterialTheme.colorScheme.surface
+                                 ),
                         shape = AppShapes.medium
                     ) {
                         Icon(if (isProcessing) Icons.Default.StopCircle else Icons.Default.Check, null, modifier = Modifier.size(18.dp))

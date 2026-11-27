@@ -41,6 +41,9 @@ import com.uiforge.state.ui.ProjectState
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.canvasBackground
+import com.uiforge.ui.theme.canvasSelection
+import com.uiforge.ui.theme.warning
 import com.uiforge.ui.component.dialog.AppDraggableDialog
 import com.uiforge.ui.component.dialog.draggableDialogHandle
 import com.uiforge.ui.component.dialog.rememberDraggableDialogState
@@ -176,7 +179,7 @@ fun OverlayPreviewDialog(
                         Icon(
                             imageVector = Icons.Default.Layers,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(24.dp)
                         )
                         Column {
@@ -217,11 +220,11 @@ fun OverlayPreviewDialog(
                                 )
                             },
                             colors = AssistChipDefaults.assistChipColors(
-                                labelColor = Color(0xFF00FFFF)
+                                labelColor = MaterialTheme.colorScheme.canvasSelection
                             ),
                             border = AssistChipDefaults.assistChipBorder(
                                 enabled = true,
-                                borderColor = Color(0xFF00FFFF).copy(alpha = 0.5f)
+                                borderColor = MaterialTheme.colorScheme.canvasSelection.copy(alpha = 0.5f)
                             )
                         )
                         AssistChip(
@@ -233,11 +236,11 @@ fun OverlayPreviewDialog(
                                 )
                             },
                             colors = AssistChipDefaults.assistChipColors(
-                                labelColor = Color(0xFFFF7A00)
+                                labelColor = MaterialTheme.colorScheme.warning
                             ),
                             border = AssistChipDefaults.assistChipBorder(
                                 enabled = true,
-                                borderColor = Color(0xFFFF7A00).copy(alpha = 0.5f)
+                                borderColor = MaterialTheme.colorScheme.warning.copy(alpha = 0.5f)
                             )
                         )
 
@@ -276,7 +279,7 @@ fun OverlayPreviewDialog(
                                 text = "1:1",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
 
@@ -376,9 +379,9 @@ fun OverlayPreviewDialog(
                                     val isContainer = com.uiforge.utils.UIBlockLayoutNormalizer.shouldBePureContainer(block)
                                     val isBusiness = !isContainer && !isBg
                                     val indicatorColor = when {
-                                        isBg -> Color(0xFF9C27B0)
-                                        isContainer -> Color(0xFFFF7A00)
-                                        else -> Color(0xFF00FFFF)
+                                        isBg -> MaterialTheme.colorScheme.tertiary
+                                        isContainer -> MaterialTheme.colorScheme.warning
+                                        else -> MaterialTheme.colorScheme.canvasSelection
                                     }
 
                                     Surface(
@@ -423,7 +426,7 @@ fun OverlayPreviewDialog(
                                                     tint = if (isHidden) {
                                                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                                                     } else {
-                                                        MaterialTheme.colorScheme.primary
+                                                        MaterialTheme.colorScheme.onSurface
                                                     }
                                                 )
                                             }
@@ -469,10 +472,10 @@ fun OverlayPreviewDialog(
                                                 text = stringResource(Res.string.overlay_preview_solo),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary.copy(alpha = if (isHidden) 0.5f else 0.9f),
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isHidden) 0.5f else 0.9f),
                                                 modifier = Modifier
                                                     .background(
-                                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f),
                                                         shape = AppShapes.small
                                                     )
                                                     .clickable {
@@ -499,7 +502,7 @@ fun OverlayPreviewDialog(
                             .weight(1f)
                             .fillMaxHeight()
                             .clipToBounds()
-                            .background(Color(0xFF141418), shape = AppShapes.medium)
+                            .background(MaterialTheme.colorScheme.canvasBackground, shape = AppShapes.medium)
                             .pointerInput(Unit) {
                                 awaitPointerEventScope {
                                     while (true) {
@@ -529,7 +532,7 @@ fun OverlayPreviewDialog(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(spacing.medium)
                                 ) {
-                                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurface)
                                     Text(
                                         text = stringResource(Res.string.overlay_preview_rendering),
                                         style = MaterialTheme.typography.bodyMedium,

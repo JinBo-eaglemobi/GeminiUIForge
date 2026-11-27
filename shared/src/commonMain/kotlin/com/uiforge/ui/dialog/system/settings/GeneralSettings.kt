@@ -22,6 +22,7 @@ import com.uiforge.ui.component.SelectAllOutlinedTextField
 import com.uiforge.ui.dialog.system.settings.component.SettingGroupHeader
 import com.uiforge.ui.dialog.system.settings.component.SettingItemRow
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.appSwitchColors
 import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.utils.rememberFilePicker
 import org.jetbrains.compose.resources.stringResource
@@ -145,11 +146,7 @@ fun GeneralSettings(
                         getPlatform().setRunAsAdminEnabled(checked)
                         showAdminRestartDialog = true
                     },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = MaterialTheme.colorScheme.selectedBorder,
-                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
+                    colors = MaterialTheme.colorScheme.appSwitchColors()
                 )
             }
         }
@@ -257,6 +254,36 @@ fun GeneralSettings(
                 onLanguageChanged()
             }
         )
+    }
+
+    // 桌面端专属：全屏覆盖任务栏设置
+    if (isDesktop) {
+        var isCoverTaskbar by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            isCoverTaskbar = settingsViewModel.getConfigManager().loadKey("COVER_TASKBAR_ON_FULLSCREEN") == "true"
+        }
+
+        SettingItemRow(
+            title = "全屏覆盖任务栏",
+            subtitle = "开启后最大化窗口将铺满整个显示器并遮盖系统任务栏；默认关闭（保留系统底部任务栏可见）"
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Switch(
+                    checked = isCoverTaskbar,
+                    onCheckedChange = { checked ->
+                        isCoverTaskbar = checked
+                        coroutineScope.launch {
+                            settingsViewModel.getConfigManager().saveKey("COVER_TASKBAR_ON_FULLSCREEN", checked.toString())
+                        }
+                    },
+                    colors = MaterialTheme.colorScheme.appSwitchColors()
+                )
+            }
+        }
     }
 
     // ── 3. 存储与数据分组 ──

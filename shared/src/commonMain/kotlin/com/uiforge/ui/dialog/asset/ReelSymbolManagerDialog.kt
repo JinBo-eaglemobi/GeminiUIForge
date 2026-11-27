@@ -118,7 +118,7 @@ fun ReelSymbolManagerDialog(
                     },
                     modifier = Modifier.tip("添加新符号")
                 ) {
-                    Icon(Icons.Default.AddCircle, "添加", tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Default.AddCircle, "添加", tint = MaterialTheme.colorScheme.onSurface)
                 }
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Default.Close, "关闭", tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -237,7 +237,7 @@ fun ReelSymbolManagerDialog(
                                         Icons.Default.CropRotate,
                                         null,
                                         Modifier.size(18.dp),
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
 
@@ -272,7 +272,7 @@ fun ReelSymbolManagerDialog(
                                         Icons.Default.Edit,
                                         null,
                                         Modifier.size(18.dp),
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
 
@@ -286,7 +286,7 @@ fun ReelSymbolManagerDialog(
                                         Icons.Default.History,
                                         null,
                                         Modifier.size(18.dp),
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
 
@@ -411,7 +411,7 @@ fun ReelSymbolManagerDialog(
                                         Icons.Default.Translate,
                                         null,
                                         Modifier.size(20.dp),
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }

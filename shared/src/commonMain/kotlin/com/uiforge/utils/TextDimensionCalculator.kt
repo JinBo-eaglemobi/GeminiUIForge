@@ -11,8 +11,23 @@ object TextDimensionCalculator {
         text: String,
         fontSize: Int,
         letterSpacing: Int = 0,
-        leading: Int = 4
+        leading: Int = 4,
+        isBold: Boolean = false,
+        isItalic: Boolean = false,
+        strokeWidth: Float = 0f,
+        singleLine: Boolean = false,
+        maxWidth: Float? = null
     ): Pair<Float, Float> {
-        return PlatformTextMeasurer.measureText(text, fontSize, letterSpacing, leading)
+        return PlatformTextMeasurer.measureText(
+            text = text,
+            fontSize = fontSize,
+            letterSpacing = letterSpacing,
+            leading = leading,
+            isBold = isBold,
+            isItalic = isItalic,
+            strokeWidth = strokeWidth,
+            singleLine = singleLine,
+            maxWidth = maxWidth
+        )
     }
 }

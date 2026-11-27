@@ -92,7 +92,7 @@ fun AskUserQuestionDialog(
                             Text(
                                 text = stringResource(Res.string.mcp_interaction_badge),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(Modifier.height(spacing.extraSmall))
                             Text(

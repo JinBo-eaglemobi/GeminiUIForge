@@ -50,7 +50,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param minWidth 档位最小宽度下限
  * @param maxWidth 档位最大宽度上限；null 表示无固定上限，动态取视口宽（黄金比例 85%）
- * @param hardClamp 可选额外物理安全钳制；默认 null 不生效。生效时最终宽度恒 ≤ 该值（与 maxWidth、显式 maxMenuWidth 三者取小）
+ * @param hardClamp 可选额外物理安全钳制；默认 null 不生效。生效时最终宽度恒 ≤ 该值（与 maxWidth 取小）
  */
 enum class AppMenuTier(
     val minWidth: Dp,
@@ -69,7 +69,7 @@ enum class AppMenuTier(
  *
  * 内置自动合规（业务方零感知，永不偏离）：
  * 1. 视口自适应：内部 BoxWithConstraints 感知父容器宽度，无固定上限档（maxWidth = null）的 Tier 上限 = 容器宽 * 0.85f；
- * 2. Tier 几何守卫：effectiveMax 与 tier.maxWidth、maxMenuWidth、tier.hardClamp 自动取小，并根据 anchorWidth 锚定；
+ * 2. Tier 几何守卫：effectiveMax 与 tier.maxWidth、tier.hardClamp 自动取小，并根据 anchorWidth 锚定；
  * 3. 标准视觉骨架：surface 底 + 1dp outlineVariant(0.6f) 边框 + AppShapes.medium 圆角 + 默认 offset 向上弹出(0, -8)；
  * 4. 标准结构骨架：标题栏(标题 + 计数徽章) → 分割线 → 头部插槽 → 内容滚动区 → 底部插槽。
  */
@@ -79,13 +79,10 @@ fun AppMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     tier: AppMenuTier = AppMenuTier.COMPACT,
-    minMenuWidth: Dp? = null,
-    maxMenuWidth: Dp? = null,
     anchorWidth: Dp? = null,
     title: String? = null,
     totalCount: Int? = null,
     offset: DpOffset = DpOffset(0.dp, (-8).dp),
-    maxMenuHeight: Dp? = null,
     isUpwardExplicit: Boolean? = null,
     headerContent: (@Composable ColumnScope.() -> Unit)? = null,
     footerContent: (@Composable ColumnScope.() -> Unit)? = null,
@@ -112,32 +109,30 @@ fun AppMenu(
         val safeViewportWidth = if (windowWidthDp > 0.dp) windowWidthDp else (if (maxWidth.isSpecified && maxWidth < 10000.dp) maxWidth else 800.dp)
         val safeViewportHeight = if (windowHeightDp > 0.dp) windowHeightDp else 720.dp
 
-        // 1. 宽度几何守卫
+        // 1. 宽度几何守卫（完全由 AppMenuTier 与视口比例接管）
         val tierMax = tier.maxWidth ?: (safeViewportWidth * 0.85f)
-        val candidateMaxList = listOfNotNull(tierMax, maxMenuWidth, tier.hardClamp)
+        val candidateMaxList = listOfNotNull(tierMax, tier.hardClamp)
         val effectiveMax = minOf(
             if (candidateMaxList.isNotEmpty()) candidateMaxList.min() else safeViewportWidth,
             safeViewportWidth
         )
-        val effectiveMin = maxOf(minMenuWidth ?: tier.minWidth, anchorWidth ?: 0.dp).coerceAtMost(effectiveMax)
+        val effectiveMin = maxOf(tier.minWidth, anchorWidth ?: 0.dp).coerceAtMost(effectiveMax)
 
         // 2. 高度几何算法：完全基于当前屏幕/窗口物理高度动态计算，绝不写死任何固定高度
         val safetyMargin = 16.dp
-        val isUpward = isUpwardExplicit ?: (offset.y < 0.dp)
+        val upwardSpace = ((anchorTopInWindowDp?.let { it + offset.y } ?: (safeViewportHeight - 64.dp)) - safetyMargin).coerceAtLeast(100.dp)
+        val downwardSpace = (safeViewportHeight - (anchorBottomInWindowDp?.let { it + offset.y } ?: 48.dp) - safetyMargin).coerceAtLeast(100.dp)
 
-        val directionalAvailableHeight = if (isUpward) {
-            // 向上显示：从触发按钮到窗口最上方 (0dp) 的真实可用距离，减去安全呼吸间距
-            val startY = anchorTopInWindowDp?.let { it + offset.y } ?: (safeViewportHeight - 64.dp)
-            (startY - safetyMargin).coerceAtLeast(100.dp)
-        } else {
-            // 向下显示：从触发按钮到窗口最下方 (safeViewportHeight) 的真实可用距离，减去安全呼吸间距
-            val startY = anchorBottomInWindowDp?.let { it + offset.y } ?: 48.dp
-            (safeViewportHeight - startY - safetyMargin).coerceAtLeast(100.dp)
+        // 当未显式指定方向且上方剩余空间不足（如触发按钮位于顶部栏），Compose Popup 会自动向下翻转，故自适应取较大可用方向空间
+        val directionalAvailableHeight = when (isUpwardExplicit) {
+            true -> upwardSpace
+            false -> downwardSpace
+            null -> if (offset.y < 0.dp && upwardSpace >= 220.dp) upwardSpace else maxOf(upwardSpace, downwardSpace)
         }
 
         // 动态最大允许高度：以当前窗口视口 75% 与弹出方向真实剩余空间取小，绝不撑满，仅作为防超屏上限
         val maxAllowedHeight = minOf(
-            maxMenuHeight ?: (safeViewportHeight * 0.75f),
+            safeViewportHeight * 0.75f,
             directionalAvailableHeight
         )
 
@@ -228,12 +223,9 @@ fun <T> AppMenu(
     onItemSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
     tier: AppMenuTier = AppMenuTier.COMPACT,
-    minMenuWidth: Dp? = null,
-    maxMenuWidth: Dp? = null,
     anchorWidth: Dp? = null,
     title: String? = null,
     offset: DpOffset = DpOffset(0.dp, (-8).dp),
-    maxMenuHeight: Dp? = null,
     isUpwardExplicit: Boolean? = null,
     itemTitle: ((T) -> String)? = null,
     itemSubtitle: ((T) -> String)? = null,
@@ -256,13 +248,10 @@ fun <T> AppMenu(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         tier = tier,
-        minMenuWidth = minMenuWidth,
-        maxMenuWidth = maxMenuWidth,
         anchorWidth = anchorWidth,
         title = title,
         totalCount = items.size,
         offset = offset,
-        maxMenuHeight = maxMenuHeight,
         isUpwardExplicit = isUpwardExplicit,
         headerContent = headerContent,
         footerContent = footerContent

@@ -209,7 +209,7 @@ class CanvasEditorDelegate(
             project = deepCopyProject(lastEntry.project),
             undoStack = newUndo,
             redoStack = newRedo,
-            isDirty = true
+            dirtyPageIds = state.dirtyPageIds + listOfNotNull(state.currentViewId)
         )
         Toast.show("已撤销: ${lastEntry.label}", ToastType.INFO)
     }
@@ -231,7 +231,7 @@ class CanvasEditorDelegate(
             project = deepCopyProject(nextEntry.project),
             undoStack = newUndo,
             redoStack = newRedo,
-            isDirty = true
+            dirtyPageIds = state.dirtyPageIds + listOfNotNull(state.currentViewId)
         )
         Toast.show("已重做: ${nextEntry.label}", ToastType.INFO)
     }
@@ -352,22 +352,31 @@ class CanvasEditorDelegate(
         val updatedProject = proj.copy(studioPages = updatedPages)
         val updatedOpenIds = state.openViewIds.map { if (it == viewId) newId else it }
         val updatedCurrentId = if (state.currentViewId == viewId) newId else state.currentViewId
+        val updatedDirtyPageIds = state.dirtyPageIds.map { if (it == viewId) newId else it }.toSet()
         state = state.copy(
             project = updatedProject,
             openViewIds = updatedOpenIds,
             currentViewId = updatedCurrentId,
             renamingView = null,
-            isDirty = true
+            dirtyPageIds = updatedDirtyPageIds
         )
         scope.launch {
             repo.deleteStudioPage(updatedProject.projectId, viewId)
-            repo.saveTemplate(updatedProject.projectId, updatedProject)
+            repo.saveTemplate(updatedProject.projectId, updatedProject, unloadedPageIds = state.unloadedPageIds)
         }
         Toast.show("视图已重命名为: $newId", ToastType.SUCCESS)
     }
 
     fun updateBlockBounds(blockId: String, left: Float, top: Float, width: Float, height: Float, repo: TemplateRepository = TemplateRepository()) {
         val view = state.currentView ?: return
+        val existingBlock = view.blocks.findBlockById(blockId) as? UIStudioBlock ?: return
+        val newBounds = SerialRect(left, top, left + width, top + height)
+        val oldBounds = existingBlock.bounds
+        val boundsUnchanged = kotlin.math.abs(oldBounds.left - newBounds.left) < 1e-4f &&
+            kotlin.math.abs(oldBounds.top - newBounds.top) < 1e-4f &&
+            kotlin.math.abs(oldBounds.right - newBounds.right) < 1e-4f &&
+            kotlin.math.abs(oldBounds.bottom - newBounds.bottom) < 1e-4f
+        if (boundsUnchanged) return
         val updatedBlocks = updateBlockInTreeRecursively(view.blocks, blockId) { b ->
             var updatedProps = b.properties
             // 联动规则：当文本组件处于 autoSize == "both"（宽度和高度自适应）时，
@@ -398,7 +407,7 @@ class CanvasEditorDelegate(
             }
         }
 
-        state = state.copy(project = proj.copy(studioPages = updatedPages), isDirty = true)
+        state = state.copy(project = proj.copy(studioPages = updatedPages), dirtyPageIds = state.dirtyPageIds + view.id)
     }
 
     /**
@@ -457,6 +466,7 @@ class CanvasEditorDelegate(
      * 若处于全局主视图模式，子组件严禁独立位移，强制收拢至其根父容器整体平移。
      */
     fun moveBlockDelta(blockId: String, dx: Float, dy: Float) {
+        if (kotlin.math.abs(dx) < 1e-4f && kotlin.math.abs(dy) < 1e-4f) return
         val view = state.currentView ?: return
         val effectiveId = if (state.activeContainerId == null) {
             val rootParent = view.blocks.find { root ->
@@ -479,18 +489,20 @@ class CanvasEditorDelegate(
             if (it.id == view.id) it.copy(blocks = updatedBlocks) else it
         }
 
-        state = state.copy(project = proj.copy(studioPages = updatedPages), isDirty = true)
+        state = state.copy(project = proj.copy(studioPages = updatedPages), dirtyPageIds = state.dirtyPageIds + view.id)
     }
 
     /**
      * 图元拖拽释放后标记未保存状态（仅更新内存，不写磁盘）。
      */
     fun commitBlockMove(repo: TemplateRepository = TemplateRepository()) {
-        state = state.copy(isDirty = true)
+        state = state.copy(dirtyPageIds = state.dirtyPageIds + listOfNotNull(state.currentViewId))
     }
 
     fun updateBlockType(blockId: String, newType: UIBlockType, repo: TemplateRepository = TemplateRepository()) {
         val view = state.currentView ?: return
+        val existingBlock = view.blocks.findBlockById(blockId) as? UIStudioBlock ?: return
+        if (existingBlock.type == newType) return
         val updatedBlocks = updateBlockInTreeRecursively(view.blocks, blockId) {
             val newDefaultProps = createDefaultPropertiesForType(newType)
             it.copy(type = newType, properties = newDefaultProps)
@@ -498,7 +510,7 @@ class CanvasEditorDelegate(
         val updatedPages = state.project?.studioPages?.map {
             if (it.id == view.id) it.copy(blocks = updatedBlocks) else it
         } ?: return
-        state = state.copy(project = state.project?.copy(studioPages = updatedPages), isDirty = true)
+        state = state.copy(project = state.project?.copy(studioPages = updatedPages), dirtyPageIds = state.dirtyPageIds + view.id)
     }
 
     /**
@@ -507,6 +519,8 @@ class CanvasEditorDelegate(
      */
     fun updateBlockProperties(blockId: String, properties: BlockProperties, repo: TemplateRepository = TemplateRepository()) {
         val view = state.currentView ?: return
+        val existingBlock = view.blocks.findBlockById(blockId) as? UIStudioBlock ?: return
+        if (existingBlock.properties == properties) return
         val updatedBlocks = updateBlockInTreeRecursively(view.blocks, blockId) { b ->
             var finalBounds = b.bounds
             if (b.type == UIBlockType.TEXT && properties is BlockProperties.TextProperties) {
@@ -515,7 +529,11 @@ class CanvasEditorDelegate(
                         text = properties.text,
                         fontSize = properties.textSize,
                         letterSpacing = properties.letterSpacing,
-                        leading = properties.leading
+                        leading = properties.leading,
+                        isBold = properties.isBold,
+                        isItalic = properties.isItalic,
+                        strokeWidth = properties.strokeWidth,
+                        singleLine = properties.singleLine
                     )
                     finalBounds = SerialRect(
                         left = b.bounds.left,
@@ -815,10 +833,10 @@ class CanvasEditorDelegate(
                 project = updatedProject,
                 pendingCreateContainer = null,
                 selectedBlockId = containerId,
-                isDirty = true
+                dirtyPageIds = state.dirtyPageIds + view.id
             )
             scope.launch {
-                repo.saveTemplate(updatedProject.projectId, updatedProject)
+                repo.saveTemplate(updatedProject.projectId, updatedProject, unloadedPageIds = state.unloadedPageIds)
             }
         } else {
             updateViewBlocksAndSave(view.id, resultBlocks, repo)
@@ -1015,7 +1033,7 @@ class CanvasEditorDelegate(
 
         state = state.copy(
             project = proj.copy(studioPages = updatedPages),
-            isDirty = true
+            dirtyPageIds = state.dirtyPageIds + viewId
         )
     }
 
@@ -1144,7 +1162,7 @@ class CanvasEditorDelegate(
             project = state.project?.copy(studioPages = updatedPages),
             selectedBlockId = if (state.selectedBlockId == blockId) trimmed else state.selectedBlockId,
             renamingBlockId = null,
-            isDirty = true
+            dirtyPageIds = state.dirtyPageIds + view.id
         )
         Toast.show("组件已重命名为: $trimmed", ToastType.SUCCESS)
     }

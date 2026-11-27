@@ -185,22 +185,84 @@ fun main(args: Array<String>) {
                 // 忽略图标读取异常
             }
 
-            val desktopTopBarTransformer: (List<TopBarItem>) -> List<TopBarItem> = remember(windowState.placement) {
+            var isCustomMaximized by remember { mutableStateOf(isMaximized) }
+            var savedFloatingBounds by remember { mutableStateOf<java.awt.Rectangle?>(null) }
+
+            // 首次启动时，若上次保存为最大化，根据配置决定是否贴合任务栏
+            LaunchedEffect(Unit) {
+                if (isMaximized) {
+                    val isCover = runBlocking { configManager.loadKey("COVER_TASKBAR_ON_FULLSCREEN") } == "true"
+                    if (!isCover) {
+                        windowState.placement = WindowPlacement.Floating
+                        val gc = window.graphicsConfiguration
+                        val insets = java.awt.Toolkit.getDefaultToolkit().getScreenInsets(gc)
+                        val screenBounds = gc.bounds
+                        window.setBounds(
+                            screenBounds.x + insets.left,
+                            screenBounds.y + insets.top,
+                            screenBounds.width - insets.left - insets.right,
+                            screenBounds.height - insets.top - insets.bottom
+                        )
+                        isCustomMaximized = true
+                    }
+                }
+            }
+
+            val toggleMaximizeAction: () -> Unit = {
+                val isCover = runBlocking { configManager.loadKey("COVER_TASKBAR_ON_FULLSCREEN") } == "true"
+                if (isCover) {
+                    // 覆盖任务栏模式：走系统全屏最大化
+                    if (windowState.placement == WindowPlacement.Maximized || isCustomMaximized) {
+                        windowState.placement = WindowPlacement.Floating
+                        isCustomMaximized = false
+                        savedFloatingBounds?.let { window.bounds = it }
+                    } else {
+                        savedFloatingBounds = window.bounds
+                        windowState.placement = WindowPlacement.Maximized
+                        isCustomMaximized = true
+                    }
+                } else {
+                    // 保留任务栏模式（默认）：AWT ScreenInsets 精确避让
+                    if (isCustomMaximized || windowState.placement == WindowPlacement.Maximized) {
+                        windowState.placement = WindowPlacement.Floating
+                        isCustomMaximized = false
+                        val fbW = (savedWidth.takeIf { it > 100f } ?: 1280f).toInt()
+                        val fbH = (savedHeight.takeIf { it > 100f } ?: 800f).toInt()
+                        val targetBounds = savedFloatingBounds ?: java.awt.Rectangle(
+                            (window.graphicsConfiguration.bounds.width - fbW) / 2,
+                            (window.graphicsConfiguration.bounds.height - fbH) / 2,
+                            fbW,
+                            fbH
+                        )
+                        window.bounds = targetBounds
+                    } else {
+                        savedFloatingBounds = window.bounds
+                        windowState.placement = WindowPlacement.Floating
+                        val gc = window.graphicsConfiguration
+                        val insets = java.awt.Toolkit.getDefaultToolkit().getScreenInsets(gc)
+                        val screenBounds = gc.bounds
+                        val usableX = screenBounds.x + insets.left
+                        val usableY = screenBounds.y + insets.top
+                        val usableW = screenBounds.width - insets.left - insets.right
+                        val usableH = screenBounds.height - insets.top - insets.bottom
+                        window.setBounds(usableX, usableY, usableW, usableH)
+                        isCustomMaximized = true
+                    }
+                }
+            }
+
+            val isCurrentlyMaximized = isCustomMaximized || windowState.placement == WindowPlacement.Maximized
+
+            val desktopTopBarTransformer: (List<TopBarItem>) -> List<TopBarItem> = remember(isCurrentlyMaximized) {
                 { items ->
                     TopBarPipelineHelper.addAfter(
                         items = items,
                         targetId = "settings",
                         newItem = TopBarItem("desktop_window_controls") {
                             DesktopWindowControls(
-                                isMaximized = windowState.placement == WindowPlacement.Maximized,
+                                isMaximized = isCurrentlyMaximized,
                                 onMinimize = { windowState.isMinimized = true },
-                                onToggleMaximize = {
-                                    windowState.placement = if (windowState.placement == WindowPlacement.Maximized) {
-                                        WindowPlacement.Floating
-                                    } else {
-                                        WindowPlacement.Maximized
-                                    }
-                                },
+                                onToggleMaximize = toggleMaximizeAction,
                                 onRequestClose = {
                                     showExitConfirmDialog = true
                                 }
@@ -210,20 +272,11 @@ fun main(args: Array<String>) {
                 }
             }
 
-            val isMaximizedWindow = windowState.placement == WindowPlacement.Maximized
-            val toggleMaximizeAction = {
-                windowState.placement = if (windowState.placement == WindowPlacement.Maximized) {
-                    WindowPlacement.Floating
-                } else {
-                    WindowPlacement.Maximized
-                }
-            }
-
-            val topBarContainer = remember(isMaximizedWindow) {
+            val topBarContainer = remember(isCurrentlyMaximized) {
                 TopBarContainerWrapper { content ->
                     DesktopWindowDragArea(
                         window = window,
-                        isMaximized = isMaximizedWindow,
+                        isMaximized = isCurrentlyMaximized,
                         onToggleMaximize = toggleMaximizeAction
                     ) {
                         content()
@@ -247,7 +300,7 @@ fun main(args: Array<String>) {
                                 com.uiforge.service.mcp.McpServerManager.stop()
                                 // 关闭前保存当前是否全屏的状态
                                 runBlocking {
-                                    val currentIsMaximized = windowState.placement == WindowPlacement.Maximized
+                                    val currentIsMaximized = isCustomMaximized || windowState.placement == WindowPlacement.Maximized
                                     configManager.saveKey("WINDOW_MAXIMIZED", currentIsMaximized.toString())
                                 }
                                 exitApplication()

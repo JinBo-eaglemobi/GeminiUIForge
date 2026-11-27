@@ -249,7 +249,7 @@ fun GameProjectCreateScreen(
                         Icon(
                             imageVector = Icons.Default.FolderOpen,
                             contentDescription = stringResource(Res.string.gp_form_save_path_pick),
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },

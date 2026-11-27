@@ -69,7 +69,7 @@ fun AssetSlicePropertyPanel(
                     imageVector = Icons.Default.Tune,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.width(spacing.small))
                 Text(

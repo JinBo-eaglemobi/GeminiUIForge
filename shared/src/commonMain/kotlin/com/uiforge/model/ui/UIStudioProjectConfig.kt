@@ -27,5 +27,6 @@ data class UIStudioProjectConfig(
     val updatedAt: Long = 0L,
     val gameProjectPath: String? = null,
     val pageIndex: List<UIStudioPageIndexItem> = emptyList(),
-    val exportConfig: UIExportConfig? = null
+    val exportConfig: UIExportConfig? = null,
+    val viewFolders: List<UIViewFolder> = emptyList()
 )

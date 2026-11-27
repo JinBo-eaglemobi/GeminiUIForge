@@ -35,6 +35,9 @@ import com.uiforge.ui.component.dialog.rememberDraggableDialogState
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.canvasBackground
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.utils.calculateBlockAbsolutePosition
 import com.uiforge.utils.calculateBlockParentOffset
 import com.uiforge.utils.updateBlockInList
@@ -208,7 +211,7 @@ fun BatchAssetGenDialog(
                                                 imageVector = if (isExpanded) Icons.Default.ExpandMore else Icons.Default.ChevronRight,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(20.dp),
-                                                tint = MaterialTheme.colorScheme.primary
+                                                tint = MaterialTheme.colorScheme.onSurface
                                             )
 
                                             Spacer(Modifier.width(spacing.extraSmall))
@@ -227,7 +230,7 @@ fun BatchAssetGenDialog(
                                                 Icon(
                                                     imageVector = if (allOfTypeSelected) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
                                                     contentDescription = null,
-                                                    tint = if (allOfTypeSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    tint = if (allOfTypeSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.size(20.dp)
                                                 )
                                             }
@@ -265,12 +268,12 @@ fun BatchAssetGenDialog(
                                                     .padding(start = 24.dp)
                                                     .clip(AppShapes.medium)
                                                     .background(
-                                                        if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.18f)
+                                                        if (isSelected) MaterialTheme.colorScheme.selectedBackground
                                                         else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                                                     )
                                                     .border(
                                                         width = 1.dp,
-                                                        color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                                                        color = if (isSelected) MaterialTheme.colorScheme.selectedBorder
                                                         else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
                                                         shape = AppShapes.medium
                                                     )
@@ -285,7 +288,7 @@ fun BatchAssetGenDialog(
                                                 Icon(
                                                     imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                                                     contentDescription = null,
-                                                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    tint = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.size(22.dp)
                                                 )
 
@@ -318,13 +321,13 @@ fun BatchAssetGenDialog(
                                                         )
                                                         Spacer(Modifier.width(8.dp))
                                                         Surface(
-                                                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                                                            color = MaterialTheme.colorScheme.selectedBackground,
                                                             shape = AppShapes.small
                                                         ) {
                                                             Text(
                                                                 text = block.type.name,
                                                                 style = MaterialTheme.typography.labelSmall,
-                                                                color = MaterialTheme.colorScheme.primary,
+                                                                color = MaterialTheme.colorScheme.onSurface,
                                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                             )
                                                         }
@@ -359,7 +362,7 @@ fun BatchAssetGenDialog(
                                                     Icon(
                                                         imageVector = Icons.Default.Tune,
                                                         contentDescription = stringResource(Res.string.action_adjust_bounds_prompt),
-                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        tint = MaterialTheme.colorScheme.onSurface,
                                                         modifier = Modifier.size(28.dp)
                                                     )
                                                 }
@@ -464,7 +467,7 @@ private fun BlockReferenceThumbnail(
             )
         }
     } else {
-        Canvas(modifier = modifier.background(Color(0xFF141414))) {
+        Canvas(modifier = modifier.background(MaterialTheme.colorScheme.canvasBackground)) {
             val imgW = refBitmap.width.toFloat()
             val imgH = refBitmap.height.toFloat()
 

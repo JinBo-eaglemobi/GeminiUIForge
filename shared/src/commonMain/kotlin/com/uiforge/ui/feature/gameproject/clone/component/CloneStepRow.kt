@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.uiforge.ui.theme.success
 
 /**
  * 步骤进行状态
@@ -32,7 +33,7 @@ fun CloneStepRow(
             CloneStepState.DONE -> Icon(
                 Icons.Default.Check,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.success,
                 modifier = Modifier.size(18.dp)
             )
             CloneStepState.ACTIVE -> CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)

@@ -23,8 +23,6 @@ import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,7 +42,6 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -53,7 +50,9 @@ import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isMetaPressed
 import com.uiforge.model.ui.DropPosition
+import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.model.ui.UIBlock
+import com.uiforge.ui.theme.canvasGuideLine
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.graphics.Color
 
@@ -129,7 +128,7 @@ fun HierarchyItem(
         }
     }
 
-    val indicatorColor = Color(0xFF03A9F4)
+    val indicatorColor = MaterialTheme.colorScheme.canvasGuideLine
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -167,7 +166,7 @@ fun HierarchyItem(
                         )
 
                         isDragged -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                        isSelected -> MaterialTheme.colorScheme.primaryContainer
+                        isSelected -> MaterialTheme.colorScheme.selectedBackground
                         else -> Color.Transparent
                     }
                 )
@@ -195,67 +194,70 @@ fun HierarchyItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // 图层右键上下文操作菜单
-            DropdownMenu(
+            AppMenu(
                 expanded = showContextMenu,
-                onDismissRequest = { showContextMenu = false }
+                onDismissRequest = { showContextMenu = false },
+                tier = AppMenuTier.COMPACT
             ) {
-                DropdownMenuItem(
-                    text = { Text("重命名图层") },
-                    leadingIcon = { Icon(Icons.Default.Edit, null, Modifier.size(16.dp)) },
+                AppMenuItemRow(
+                    title = "重命名图层",
+                    icon = Icons.Default.Edit,
                     onClick = {
                         showContextMenu = false
                         viewModel.onBlockClicked(block.id, false)
                         viewModel.layoutEditor.triggerRename()
                     }
                 )
-                DropdownMenuItem(
-                    text = { Text("复制模块") },
-                    leadingIcon = { Icon(Icons.Default.ContentCopy, null, Modifier.size(16.dp)) },
+                AppMenuItemRow(
+                    title = "复制模块",
+                    icon = Icons.Default.ContentCopy,
                     onClick = {
                         showContextMenu = false
                         viewModel.onBlockClicked(block.id, false)
                         viewModel.layoutEditor.copy()
                     }
                 )
-                DropdownMenuItem(
-                    text = { Text("剪切模块") },
-                    leadingIcon = { Icon(Icons.Default.ContentCut, null, Modifier.size(16.dp)) },
+                AppMenuItemRow(
+                    title = "剪切模块",
+                    icon = Icons.Default.ContentCut,
                     onClick = {
                         showContextMenu = false
                         viewModel.onBlockClicked(block.id, false)
                         viewModel.layoutEditor.cut()
                     }
                 )
-                DropdownMenuItem(
-                    text = { Text(if (hasChildren) "进入此组编辑" else "进入父组编辑") },
-                    leadingIcon = { Icon(Icons.Default.FolderOpen, null, Modifier.size(16.dp)) },
+                AppMenuItemRow(
+                    title = if (hasChildren) "进入此组编辑" else "进入父组编辑",
+                    icon = Icons.Default.FolderOpen,
                     onClick = {
                         showContextMenu = false
                         viewModel.onBlockDoubleClicked(block.id)
                     }
                 )
                 if (hasChildren) {
-                    DropdownMenuItem(
-                        text = { Text("原点贴合与坐标归零") },
-                        leadingIcon = { Icon(Icons.Default.CropFree, null, Modifier.size(16.dp)) },
+                    AppMenuItemRow(
+                        title = "原点贴合与坐标归零",
+                        icon = Icons.Default.CropFree,
                         onClick = {
                             showContextMenu = false
                             viewModel.layoutEditor.normalizeGroupBoundsAndZeroOffset(block.id)
                         }
                     )
                 }
-                DropdownMenuItem(
-                    text = { Text(if (block.isVisible) "隐藏图层" else "显示图层") },
-                    leadingIcon = { Icon(if (block.isVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility, null, Modifier.size(16.dp)) },
+                AppMenuItemRow(
+                    title = if (block.isVisible) "隐藏图层" else "显示图层",
+                    icon = if (block.isVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                     onClick = {
                         showContextMenu = false
                         viewModel.layoutEditor.toggleBlockVisibility(block.id, !block.isVisible)
                     }
                 )
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                DropdownMenuItem(
-                    text = { Text("删除模块", color = MaterialTheme.colorScheme.error) },
-                    leadingIcon = { Icon(Icons.Default.Delete, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error) },
+                AppMenuItemRow(
+                    title = "删除模块",
+                    icon = Icons.Default.Delete,
+                    iconTint = MaterialTheme.colorScheme.error,
+                    textColor = MaterialTheme.colorScheme.error,
                     onClick = {
                         showContextMenu = false
                         viewModel.showDeleteConfirmation(block.id)
@@ -279,7 +281,7 @@ fun HierarchyItem(
                 imageVector = block.type.getIcon(),
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
-                tint = (if (isSelected || isHovered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant).copy(
+                tint = (if (isSelected || isHovered) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant).copy(
                     alpha = hiddenAlpha
                 )
             )
@@ -289,14 +291,13 @@ fun HierarchyItem(
                     text = stringResource(block.type.getDisplayNameRes()),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                    color = (if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface).copy(
+                    color = MaterialTheme.colorScheme.onSurface.copy(
                         alpha = hiddenAlpha
                     )
                 )
                 Text(
                     text = block.id,
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
                         alpha = if (block.isVisible && !isAncestorHidden) 0.7f else 0.3f
                     )

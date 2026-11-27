@@ -99,14 +99,14 @@ fun BilingualPromptEditor(
                 imageVector = Icons.Default.AutoAwesome,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.width(spacing.small))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Spacer(Modifier.weight(1f))
@@ -188,7 +188,7 @@ fun BilingualPromptEditor(
                     CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
                         strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 } else {
                     Icon(
@@ -263,7 +263,10 @@ fun BilingualPromptEditor(
                 if (showExplicitConfirmButton && isModified) {
                     Button(
                         onClick = { onPromptConfirmed(localPromptZh, localPromptEn) },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.onSurface,
+                            contentColor = MaterialTheme.colorScheme.surface
+                        ),
                         shape = AppShapes.small,
                         contentPadding = PaddingValues(horizontal = spacing.medium, vertical = 0.dp),
                         modifier = Modifier.height(32.dp).tip(stringResource(Res.string.btn_confirm_sync))

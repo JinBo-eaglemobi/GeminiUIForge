@@ -26,6 +26,8 @@ import com.uiforge.ui.dialog.system.settings.component.PromptTemplateFlowRow
 import com.uiforge.ui.dialog.system.settings.component.SettingGroupHeader
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.utils.Toast
 import com.uiforge.viewmodel.AppViewModel
 import org.jetbrains.compose.resources.stringResource
@@ -133,7 +135,7 @@ fun PromptSettings(
                         text = "选择要配置的提示词功能模板:",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Row(
@@ -142,14 +144,14 @@ fun PromptSettings(
                     ) {
                         Surface(
                             shape = AppShapes.small,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+                            color = MaterialTheme.colorScheme.selectedBackground,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder)
                         ) {
                             Text(
                                 text = "已自定义: $customizedCount",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
@@ -194,7 +196,7 @@ fun PromptSettings(
                         imageVector = Icons.Default.Description,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.width(spacing.small))
                     Column(modifier = Modifier.weight(1f)) {
@@ -208,7 +210,7 @@ fun PromptSettings(
                             Surface(
                                 color = when {
                                     isModified -> MaterialTheme.colorScheme.error.copy(alpha = 0.15f)
-                                    isCustomized -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                                    isCustomized -> MaterialTheme.colorScheme.selectedBackground
                                     else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                                 },
                                 shape = AppShapes.small,
@@ -216,7 +218,7 @@ fun PromptSettings(
                                     0.8.dp,
                                     when {
                                         isModified -> MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
-                                        isCustomized -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                                        isCustomized -> MaterialTheme.colorScheme.selectedBorder
                                         else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
                                     }
                                 )
@@ -235,7 +237,7 @@ fun PromptSettings(
                                         fontWeight = FontWeight.Bold,
                                         color = when {
                                             isModified -> MaterialTheme.colorScheme.error
-                                            isCustomized -> MaterialTheme.colorScheme.primary
+                                            isCustomized -> MaterialTheme.colorScheme.onSurface
                                             else -> MaterialTheme.colorScheme.onSurfaceVariant
                                         }
                                     )

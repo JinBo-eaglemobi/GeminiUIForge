@@ -33,6 +33,8 @@ import com.uiforge.ui.component.AppButtonVariant
 import com.uiforge.ui.component.markdown.AppMarkdown
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * 系统人设指令内容卡片（支持 Write / Preview 双模分段切换，遵循一文件一 Composable 规范）。
@@ -79,7 +81,7 @@ fun CommonSystemInstructionCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        color = MaterialTheme.colorScheme.selectedBackground,
                         modifier = Modifier.size(32.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -87,7 +89,7 @@ fun CommonSystemInstructionCard(
                                 Icons.Default.Psychology,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -239,7 +241,7 @@ fun CommonSystemInstructionCard(
                         shape = RoundedCornerShape(10.dp),
                         textStyle = MaterialTheme.typography.bodyMedium,
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            focusedBorderColor = MaterialTheme.colorScheme.selectedBorder,
                             unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                         )
                     )

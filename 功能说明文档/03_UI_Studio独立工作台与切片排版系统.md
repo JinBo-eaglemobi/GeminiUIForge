@@ -45,6 +45,9 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
   - 左侧复合面板、中间交互画布与右侧属性检查器通过 `VerticalSplitter` 相互解耦；
   - 基于 Compose 官方生产级 `Modifier.draggable` 一维手势封装，设置 `startDragImmediately = true` 确保指针即触即动、零启动死区；
   - 左右面板宽度支持双向自由拉伸，并具有合理的物理最小与最大边界夹具（如 240dp ~ 480dp），手势协程长效保活，彻底杜绝高亮锁死与手势中断。
+- **顶栏左右侧边栏对称折叠切换 (`SidebarToggleIcons`)**：
+  - 顶部工具栏提供左侧边栏与右侧边栏独立切换按钮（`UIStudioTopBarItems`），统一采用对称布局面板矢量图标（`PanelLeftFilled` / `PanelLeftOutlined`、`PanelRightFilled` / `PanelRightOutlined`）；
+  - 展开态以实心侧栏填充配合 `FILLED_TONAL` 底色高亮，收起态以空心线框配合次级灰显，并与状态感知悬浮提示（展开/收起左/右侧面板）联动。
 - **左侧上下子面板与水平手柄 (HorizontalSplitter)**：
   - 左侧上栏为页面视图列表（ViewsPanel），下栏为树形素材库（AssetPanel）；
   - 中间镶嵌 `HorizontalSplitter` 水平分割手柄，支持上下自由调整列表与素材库的显示高度配比。
@@ -52,12 +55,18 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
 ### 2. 页面视图管理系统 (ViewsPanel)
 - **多页面/多场景统一管理**：
   - 支持在一个工程中创建并管理多个独立的游戏视图（如 Main 主界面、Lobby 大厅、Settings 设置弹窗、Backpack 背包等）；
-  - 支持视图新建、重命名、复制副本与物理删除（含二次确认保护）；
-  - 单击视图项快速在中间画布加载其图元树，双击可在顶部标签栏开启独立视口。
+  - 支持视图新建、重命名、复制副本、右键「打开所在文件夹」（高亮定位至磁盘 `pages/{id}.json`）与物理删除（含二次确认保护）；
+  - 单击视图项快速在中间画布加载其图元树，双击可在顶部标签栏开启独立视口；打开页面时按需从本地磁盘重新加载，关闭页面时立即清空内存图元数据以释放占用并保证磁盘单一事实源。
 - **新建视图自定义尺寸与快捷预设配置 (NewViewDialog)**：
   - **主选项：自定义宽高纯整数输入框**：弹窗顶部核心区域提供「画布尺寸 (自定义输入)」的宽度 (W) 与高度 (H) 并列输入框，统一接入 `NumberOutlinedTextField`（整数模式），严密过滤小数点与浮点片段，仅允许纯整数输入；默认自动带入当前工程的全局基准分辨率，支持滚轮/拖拽平滑调值及 100~10000 范围限制校验；
   - **次级选项：快捷预设配置列表**：提供「横屏大屏 (1920×1080)」、「横屏标清 (1280×720)」、「竖屏高清 (1080×1920)」与「移动端小屏 (720×1280)」四组行业常用标准分辨率快捷配置（彻底移除同值冗余的「继承工程」选项）。点击任意预设卡片即可秒级填充至上方宽高输入框；当自定义数值与某预设精确匹配时（首项匹配原则），该预设卡片自动高亮选中并呈现紫色背景与勾选标记；一旦用户手动改写数值脱离预设，预设项自动脱钩取消高亮；
   - **人机工程学与规范化保障**：严格遵循 8pt 设计系统与 `dialogAlertWidth` 紧凑尺寸，内置完备的 I18n 国际化双语支持与 `AppIconButton` 悬浮提示。
+- **树状逻辑文件夹与内置可编辑模板菜单 (`UIStudioViewsNewMenu` & `UIStudioViewFolderRow`)**：
+  - 点击顶部「+ 新建」按钮弹出 `AppMenu` 分层菜单，支持：**新建空白页面**、**新建视图文件夹**、以及 **添加内置模板**（二级菜单：`init` 初始化与提示包、`common` 公共等待与公告包），从项目内置缓存 `templates/builtin_ui/{init|common}/pages/*.json` 读取完整可编辑视图，并自动通过 `StudioAssetManagerService` 同步将关联切片入库；创建全新 UI Studio 工程（`TemplateRepository.createStudioProject`）时，默认自动注入 `init` 与 `common` 两个内置模板包及其切片资产；
+  - 视图逻辑文件夹支持多级嵌套、展开/折叠、右键新建子文件夹/重命名/删除（级联一并删除文件夹内的所有子文件夹与视图界面，并允许删空全部视图），支持将视图自由拖拽放入文件夹或拖回根目录；
+  - 支持在视图栏选中视图后直接按 `Delete` 键唤起删除确认（与画布图元删除、素材库删除按当前活跃交互焦点区域 `UIStudioFocusArea` 精准分流，互不干扰）。
+  - **存储平级与跨文件夹全局同名唯一约束**：所有视图在磁盘 `pages/{id}.json` 依然保持平级同目录存储，新建与重命名强制执行跨文件夹全局同名唯一拦截；
+  - **导出合包语义绑定**：位于根目录的视图导出为独立单页 `{pageId}.json`；位于逻辑文件夹（含子文件夹）内的视图导出时强制按所属顶级根文件夹合并为单个 `{rootFolderName}.json`。
 
 ### 3. 多标签独立视口与组件-页面一体化系统 (Viewport Tabs & Component-Page Unification)
 - **复合组件与视图页面 (UIStudioPage) 1:1 单实例强绑定**：
@@ -72,7 +81,9 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
   - **子界面修改实时镜像回显**：在组件子页面内部选中子图元修改 X、Y、宽 W、高 H 时，不仅当前子页面画布与微缩预览图即时变化，主页面中的对应复合组件也会实时镜像更新；
   - **图片渲染绝对贴合边界**：画布组件与微缩预览均采用 `ContentScale.FillBounds` 渲染，使图片严格按照用户设定的 `宽 W × 高 H` 矩形外框等比或拉伸贴合，杜绝单边修改宽高图片不变化的现象；
 - **标签页状态管理与职能单一化**：
-  - 顶部标签栏统一管理所有根页面与组件子页面 Tab，支持多标签平滑切换、关闭全部标签页（`AppIconButton` COMPACT 阶）；新建视图入口统一且唯一收拢于左侧「视图界面」面板 Header，确保顶栏功能纯粹。
+  - 顶部标签栏统一管理所有根页面与组件子页面 Tab，支持多标签平滑切换、关闭当前/其他/全部标签页（`AppIconButton` COMPACT 阶）；新建视图入口统一且唯一收拢于左侧「视图界面」面板 Header，确保顶栏功能纯粹。
+  - **Tab 未保存标识与脏页关闭拦截**：页面存在未保存修改时，对应 Tab 标题旁实时呈现 `6.dp` 橙色未保存圆点标识（附悬停提示）；执行关闭单个、关闭其他或关闭全部标签页时，若目标包含未保存脏页，自动拦截并弹出三按钮确认弹窗（「保存并关闭」/「不保存」/「取消」），支持单页与多页批量提示；关闭后立即清空对应页面内存图元数据。
+  - **视图删除与失效标签状态感知**：主动删除视图时优先切换至相邻已打开标签页（无已打开标签则清空画布并重置容器编辑态）；若外部或异步操作导致已打开标签指向已删除页面，标签栏显示红色删除线与「已删除」徽章，画布中央显示「视图已被删除」提示卡片与一键关闭失效标签按钮。
 
 ### 4. 素材库 PC 端多选交互与批量管理 (AssetPanel)
 - **标准修饰键多选**：支持常规单击（单选）、`Ctrl/Cmd + 单击`（追加/反选）与 `Shift + 单击`（区间范围连续多选）；
@@ -140,7 +151,7 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
 - **生图执行引擎合一**：架构师对话中无论选择普通对话模型（Function Calling）还是生图专属模型（生图轮直调），生图执行统一经 `generate_image` 工具管道（重试/抠图/素材库归档齐备）；模型菜单保持自由选择不变，详见[06 AI多模态生成与智能体对话系统](06_AI多模态生成与智能体对话系统.md)；
 - **同尺寸重生链路**：选中画布图元后以文案要求“换风格重生”，架构师可经 `get_runtime_status` 查询选中图元精确 bounds → `generate_image(targetWidth/targetHeight)` 以像素级同尺寸生成 → `patch_view_elements` 原位替换素材绑定。
 
-### 9. 一体化融合顶部专业工具栏 (UIStudioTopBar)
+### 9. 全局统一顶部专业工具栏 (`AppTopBar` + `UIStudioTopBarItems`)
 - **双顶栏合二为一**：
   - 彻底消除了传统外层全局顶栏与工作区顶栏上下叠放的两行并存冗余，整个工作台顶部**恒定保持单一行 52dp 统一专业顶栏**，纵向画布编辑视口高度直接扩容 52dp；
   - **左侧面包屑层级**：单返回键（`←` 返回大厅，带未保存拦截）+ 软件名称（`UI Forge`）+ `/` + `[UI Studio]` 模式胶囊 + 当前项目名称 + 视图基准分辨率药丸（如 `680 × 390`）；
@@ -148,9 +159,11 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
   - **右侧系统通用功能组（用细分割线解耦隔开）**：● MCP 服务中心（带运行态健康绿点指示，点击唤出通信监控面板）、? 使用帮助手册、⚙ 全局设置中心。
 
 ### 10. 游戏项目激活脚手架与全自动构建运行闭环 (Game Project Activation & Build Lifecycle)
-- **TopBar 【▶ 运行预览】交互入口**：
-  - 顶栏右侧配备专属「运行预览」操作按钮，根据当前工程是否激活自适应呈现紫色强调或绿色就绪高亮；
-  - 若当前工程已激活（检测到有效的 `forge-game.json` 且 `build/index.html` 存在），单击直接调起系统默认浏览器访问本地方案预览地址（`http://localhost:1234/<Drive>/.../build/index.html`）；
+- **TopBar 【▶ 运行预览】交互入口与智能增量闭环**：
+  - 顶栏右侧配备专属「运行预览」操作按钮，根据当前工程是否激活自适应呈现紫色强调或绿色就绪高亮，执行期间呈现加载指示并防重点击；
+  - 若当前工程已激活（检测到有效的 `forge-game.json` 且 `build/index.html` 存在）：
+    1. **界面资源智能增量导出**：当界面无未保存变动（`!isDirty`）且导出目录已存在当前选定格式对应的完整导出资源、且其修改时间新于当前项目最后修改时间时，自动跳过资源导出动作；否则按配置格式同步导出界面资源；
+    2. **源码库变更检测与增量编译**：自动扫描外部游戏工程源码目录（`game/src` 或 `src`）及构建配置（`tsconfig.json`、`game/build.js`），若检测到源码修改时间新于运行 JS 库产物（如 `build/main.min.js`）或产物缺失，则自动调度执行 `node game/build.js`（或 `pnpm run build`）编译生成最新运行 JS 库，编译完成后再调起系统默认浏览器访问本地方案预览地址（`http://localhost:1234/<Drive>/.../build/index.html`）；若源码无变化则直接秒级打开页面；
   - 若尚未激活，单击秒级弹出【激活游戏项目】专属向导弹窗（`GameProjectActivationDialog`）。
 - **保存父目录设定与最终存放目录动态联动**：
   - 采用现代 IDE 架构：用户输入「游戏项目名称」，并通过原生目录手柄选择「游戏保存父目录」；
@@ -165,13 +178,14 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
 - **运行环境自动检测与静默就绪 (Node.js & PNPM)**：
   - 初始化流水线第一步自动探测宿主机环境是否已安装 Node.js 与 pnpm；
   - 若缺失环境，全自动在后台执行静默安装与环境就绪，确保用户零配置即开即用。
-- **脚手架资源模板外置与源码结构规范**：
-  - 脚手架与嵌入式模板全部外置收归至资源目录（`shared/src/commonMain/resources/templates/game_scaffold/`），坚决杜绝代码硬编码模板字符串；
-  - 自动向目标目录写入核心配置文件：`package.json`（依赖 `@boge-mvp/game-lib@^2.5.4`）、`tsconfig.json`（配置 `"rootDir": "./game/src"`）、`copyFiles.js`、`game/build.js`；
-  - 写入运行目录静态模板：`build/index.html`（自适应 WebGL 视口画布）、`build/config.js`、`build/index.js`（按序加载 LayaAir、FairyGUI、gameLib、tsCore 与 main.min.js）；
-  - 写入 TypeScript 源码骨架：`game/src/Main.ts`（规范存放于 `game/src/` 目录下，与参考项目结构一致，继承 `tsCore.EProxy`，动态初始化当前工程基准分辨率与 FairyGUI 字体体系，挂载生命周期）。
+- **脚手架资源模板外置与零缓存实时读取规范**：
+  - 脚手架与嵌入式模板全部外置收归至资源目录（`shared/src/commonMain/resources/templates/game_scaffold/`），坚决杜绝代码硬编码模板字符串；`GameScaffoldService.openTemplateStream` 优先直接从源码物理资源目录实时开流读取，打包环境回退至 `URLConnection.useCaches = false` 实时读取，内存严禁缓存模板数据；
+  - 自动向目标目录写入核心配置文件：`package.json`（依赖 `@boge-mvp/game-lib`）、`pnpm-workspace.yaml`、`tsconfig.json`、`copyFiles.js`、`game/build.js`；
+  - 写入运行目录静态模板：`build/index.html`（动态注入 `{{PROJECT_NAME}}` 与横竖屏方向 `{{SCREEN_ORIENTATION}}`）、`build/config.js`、`build/index.js`（动态注入 `{{SCREEN_ORIENTATION}}` 并按序加载 LayaAir、FairyGUI、gameLib、tsCore、common.min.js 与 main.min.js）、`build/common.min.js` 及 `build/font/outfit.{woff2,woff,ttf}` 字体资产；
+  - 写入对齐 `GameMania` 架构的 TypeScript 源码骨架：引导层 `game/src/main/Main.ts`（`UrlParam` 构造传参 + 独立赋值 `Player.inst.gameId`）、`FontLoader.ts`、`LoginServlet.ts`、`HttpFilter.ts`、`MainProxy.ts`、类型声明 `game/libs/common.d.ts`，以及游戏模块层 `game/src/{gameDir}/GameData.ts`（继承 `gameLib.BaseSlotGameData`）、`{Game}Starter.ts`（绑定 `Player.inst.gameData = new GameData()`）与 `view/{Game}Scene.ts`（继承 `gameLib.BaseScene<GameData>`）。
 - **全自动构建流水线与物理产物断言**：
-  - 依次在后台调度执行：`pnpm install`（安装项目依赖） $\rightarrow$ `node copyFiles.js`（分发核心类库至 `build/` 目录） $\rightarrow$ `node game/build.js`（通过 Rollup 打包 `game/src/Main.ts` 至 `build/main.min.js`）；
+  - 依次在后台调度执行：`pnpm install`（安装项目依赖） $\rightarrow$ `node copyFiles.js`（分发核心类库至 `build/` 目录） $\rightarrow$ `node game/build.js`（通过 Rollup 打包 `main` 至 `build/main.min.js` 及各游戏模块至 `build/assets/js/{gameDir}.min.js`）；
+  - 增量编译校验（`compileGameSourceIfNeeded`）同步校验 `build/main.min.js` 与 `build/assets/js/{gameDir}.min.js` 的存在性与源码时间戳；
   - 物理断言 `build/main.min.js` 与 `build/index.html` 真实存在，在根目录原子持久化专属识别配置文件 `forge-game.json`，将项目标记为已激活状态，并在向导弹窗中流式展示控制台日志与步骤进度条；全部流程不出错即代表初始化完成！
 - **命令行控制台人机工程学与全屏沉浸模式**：
   - 控制台可视高度扩容至 240dp，外层原生接入 `SelectionContainer`，支持自由鼠标划词、多行框选文字并通过 `Ctrl+C` 快捷复制；
@@ -219,7 +233,7 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
    - **双通道异常诊断工具 (diagnose_view_data)**：封装独立的视图数据完整性诊断工具，100% 复用 `StudioDataDiagnostics` 逻辑，支持按 `viewName` / `viewId` 定向过滤或扫描全工程，向外部 MCP 客户端与内部 AI 架构师输出结构化 JSON 报告，详细列明问题分类（`REFERENCE_WITH_CHILDREN` / `TARGET_PAGE_NOT_FOUND`）与具体排版修复指引；
    - **纯粹基础组件体系与废除冗余字段**：全系统 `UIBlockType` 收敛为 13 个纯粹基础 UI 组件枚举（`BUTTON, VIEW, TEXT, IMAGE, LIST, SPINE, COMBO_BOX, PROGRESS_BAR, POPUP_MENU, LOADER, SCROLL_BAR, SLIDER, INPUT`），彻底删除 `REEL, SPIN_BUTTON, WIN_DISPLAY, BACKGROUND, SYMBOL, HEADER, FOOTER, CONTAINER` 等业务耦合枚举，并彻底移除 `BaseBlock` / `UIStudioBlock` / `UIBlock` 中冗余的 `isPureContainer` 字段（复合容器或页面实例统一使用 `UIBlockType.VIEW` / `UIBlockType.LIST`）；
    - **全量基础组件专属 Properties 高级配置与画板实时渲染红线**：全量 13 个基础组件均全面支持挂载专属高级配置 `properties: BlockProperties`；属性检查器中对多行文本等大文本组件提供上下舒展布局与充裕高度，支持直观换行与段落审阅；画板渲染层（`UIStudioBlockItem`）全面接入真实文本与样式渲染（`RenderStyledText`），当图元为 `TEXT` 时直接按照配置的 `textColor`、`textSize`、`isBold`、`horizontalAlign`、`verticalAlign` 以及 `letterSpacing`（字符间距实时生效）等参数实时在画布上绘制带样式的排版文字；
-   - **文本组件自动大小 (autoSize) 与双向自适应联动红线**：文本组件属性对齐 FGUI 标准 5 项 `autoSize` 枚举（`(无)` none、`宽度和高度` both、`高度` height、`自动收缩` shrink、`显示省略号` ellipsis），默认值为 `both`；字号与字距严格限制为纯整数（`Int`，禁止小数）；当文本组件处于 `both` 状态时，文本内容变动将即时动态测算最新外包尺寸并更新 bounds，使属性栏 W/H 实时刷新；而一旦用户手动输入修改宽 W 或高 H，系统自动将 `autoSize` 从 `both` 联动切换为 `none`（无），防止自适应与定宽定高冲突；
+   - **文本组件自动大小 (autoSize) 与 Skia 同源度量联动红线**：文本组件属性对齐 FGUI 标准 5 项 `autoSize` 枚举（`(无)` none、`宽度和高度` both、`高度` height、`自动收缩` shrink、`显示省略号` ellipsis），默认值为 `both`；字号与字距严格限制为纯整数（`Int`，禁止小数）；JVM 桌面端采用与 Compose 渲染引擎同源的 Skia `ParagraphBuilder` 执行物理度量（完整纳入 `isBold`、`isItalic`、`strokeWidth`、`leading`、`letterSpacing` 与 `singleLine`），且渲染层 `RenderStyledText` 统一通过 `.dp.toSp()` 对齐逻辑像素单位并锁定 `lineHeight` 消除隐式继承偏差；当文本组件处于 `both` 状态时，文本内容或样式变动将即时动态测算最新外包尺寸并更新 bounds，使属性栏 W/H 实时刷新；而一旦用户手动输入修改宽 W 或高 H，系统自动将 `autoSize` 从 `both` 联动切换为 `none`（无），防止自适应与定宽定高冲突；
 7. **【原图尺寸物理守恒与一键复位红线】**：属性面板必须提供「原图尺寸」一键复位能力，自动依据图元绑定的素材物理 Hash（或引用页面的源尺寸）秒级复位当前组件的宽 W 与高 H（保持左上角定位恒定），杜绝拉伸失真后无法还原初始比例的体验缺陷；
 8. **【项目公用配置文件、单一页面 ID 契约与复合页面分包存储红线】**：UI Studio 项目工程存储严格遵循项目公用配置与复合页面分包架构（对齐 Figma / VSCode 工业级工程标准）。主配置文件 `template.json` 彻底纯净化为项目级公用配置文件（`UIStudioProjectConfig`，`formatVersion: "2.0"`），专职记录工程元信息（`projectId`、`projectName`、`createdAt`、`updatedAt`、`gameProjectPath`）以及仅含唯一标识 `id` 的 `pageIndex` 页面索引清单，绝对禁止包含任何界面专属私有信息；`UIStudioPage` 彻底废除 `nameStr` 字段，**全系统仅保留唯一的 `id` 属性，且物理文件名 `templates/{projectName}/pages/{id}.json` 与 `page.id` 100% 强绑定**（重命名视图即同步更新 `page.id`、关联图元的 `targetPageId` 并自动删除旧文件名）；所有 JSON 文件的物理落盘必须通过 `saveToFileAtomic` 执行原子交换协议（Temporary Swap + 底层 `fsync` 硬件刷盘 + `ATOMIC_MOVE` 原子替换），彻底杜绝系统崩溃或断电导致配置坏损。
 

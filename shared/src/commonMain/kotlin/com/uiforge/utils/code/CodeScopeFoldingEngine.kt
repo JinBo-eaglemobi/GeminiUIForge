@@ -118,7 +118,9 @@ object CodeScopeFoldingEngine {
     fun buildProjection(
         lines: List<String>,
         scopesByStartLine: Map<Int, CodeFoldScope>,
-        foldedStartLines: Set<Int>
+        foldedStartLines: Set<Int>,
+        foldAccentColor: Color = Color.Unspecified,
+        foldBgColor: Color = Color.Unspecified
     ): VisibleCodeProjection {
         val totalLines = lines.size
         if (totalLines == 0) {
@@ -154,8 +156,8 @@ object CodeScopeFoldingEngine {
                         pushStringAnnotation(tag = FOLD_BADGE_TAG, annotation = lineIdx.toString())
                         withStyle(
                             SpanStyle(
-                                color = Color(0xFF61AFEF),
-                                background = Color(0xFF2E323D),
+                                color = foldAccentColor,
+                                background = foldBgColor,
                                 fontWeight = FontWeight.SemiBold
                             )
                         ) {

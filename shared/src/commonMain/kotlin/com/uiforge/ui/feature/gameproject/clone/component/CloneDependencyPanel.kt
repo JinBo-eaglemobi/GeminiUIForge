@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import uiforge.composeapp.generated.resources.*
 import com.uiforge.model.gameproject.InstallChoice
 import com.uiforge.ui.theme.AppShapes
+import com.uiforge.ui.theme.success
 import com.uiforge.viewmodel.GameProjectViewModel
 import org.jetbrains.compose.resources.stringResource
 import com.uiforge.ui.common.VerticalScrollbarAdapter
@@ -81,7 +82,7 @@ fun CloneDependencyPanel(
                                     stringResource(Res.string.gp_deps_missing)
                                 },
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (dep.installed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                                color = if (dep.installed) MaterialTheme.colorScheme.success else MaterialTheme.colorScheme.error
                             )
                             if (!dep.installed) {
                                 Spacer(Modifier.width(8.dp))

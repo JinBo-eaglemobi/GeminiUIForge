@@ -43,6 +43,7 @@ import com.uiforge.model.ui.SerialRect
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.canvasSelection
 import com.uiforge.utils.decodeBase64ToBitmap
 import com.uiforge.utils.decodeToBitmap
 import com.uiforge.utils.toImageBitmap
@@ -90,7 +91,7 @@ fun UniversalImageRegionSelector(
     initialRect: SerialRect? = null,
     initialZoom: Float = 1.0f,
     minSelectionSize: Float = 8f,
-    selectionBorderColor: Color = Color(0xFF00E5FF),
+    selectionBorderColor: Color = MaterialTheme.colorScheme.canvasSelection,
     dimColor: Color = Color.Black,
     showThirdsGrid: Boolean = true,
     showDimensionBadge: Boolean = true,

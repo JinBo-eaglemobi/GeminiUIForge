@@ -42,6 +42,7 @@ import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -132,7 +133,7 @@ fun FormattedCodeViewer(
                         itemsIndexed(lines) { index, line ->
                             val isHighlighted = !highlightKeyword.isNullOrBlank() && line.contains(highlightKeyword)
                             val rowBg = if (isHighlighted) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                                MaterialTheme.colorScheme.selectedBackground
                             } else {
                                 Color.Transparent
                             }
@@ -150,7 +151,7 @@ fun FormattedCodeViewer(
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 11.sp,
-                                        color = if (isHighlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+                                        color = if (isHighlighted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
                                     ),
                                     modifier = Modifier.width(spacing.codeLineNumberWidth)
                                 )
@@ -163,7 +164,7 @@ fun FormattedCodeViewer(
                                         fontSize = 12.sp,
                                         lineHeight = 16.sp,
                                         fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isHighlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 )
                             }

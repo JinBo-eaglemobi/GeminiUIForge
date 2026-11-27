@@ -27,6 +27,7 @@ import com.uiforge.ui.component.NumberOutlinedTextField
 import com.uiforge.ui.component.SelectAllOutlinedTextField
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
 import kotlin.math.roundToInt
 
 /**
@@ -65,7 +66,7 @@ fun AssetSliceSidebar(
                         imageVector = Icons.Default.Tune,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.width(spacing.small))
                     Text(
@@ -245,7 +246,7 @@ fun AssetSliceSidebar(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
                             .background(
-                                if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                                if (isSelected) MaterialTheme.colorScheme.selectedBackground
                                 else MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
                             )
                             .clickable { onSelectItem(item.id) }
@@ -269,7 +270,7 @@ fun AssetSliceSidebar(
                                     Text(
                                         text = item.category,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 Text(

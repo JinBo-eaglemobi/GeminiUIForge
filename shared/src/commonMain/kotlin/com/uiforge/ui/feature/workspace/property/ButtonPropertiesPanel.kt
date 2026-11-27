@@ -19,6 +19,7 @@ import com.uiforge.state.ProjectWorkspaceState
 import com.uiforge.ui.component.SelectAllOutlinedTextField
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.appSwitchColors
 import com.uiforge.viewmodel.ProjectWorkspaceViewModel
 
 /**
@@ -47,7 +48,8 @@ fun ButtonPropertiesPanel(
         Switch(
             checked = props.isMultiState,
             onCheckedChange = { onPropertiesChanged(props.copy(isMultiState = it)) },
-            enabled = !state.isGenerating
+            enabled = !state.isGenerating,
+            colors = MaterialTheme.colorScheme.appSwitchColors()
         )
         Spacer(Modifier.width(LocalAppSpacing.current.small))
         Text("启用多态资源 (点击/禁用)", style = MaterialTheme.typography.bodySmall)
@@ -99,7 +101,7 @@ fun ButtonPropertiesPanel(
                             onClick = { viewModel.showHistoricalDialog(selectedBlock.id + "_pressed") },
                             modifier = Modifier.align(Alignment.TopEnd).size(LocalAppSpacing.current.large).padding(LocalAppSpacing.current.extraSmall)
                         ) {
-                            Icon(Icons.Default.History, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Default.History, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurface)
                         }
                     }
                     Text("点击态", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = LocalAppSpacing.current.extraSmall))
@@ -130,7 +132,7 @@ fun ButtonPropertiesPanel(
                             onClick = { viewModel.showHistoricalDialog(selectedBlock.id + "_disabled") },
                             modifier = Modifier.align(Alignment.TopEnd).size(LocalAppSpacing.current.large).padding(LocalAppSpacing.current.extraSmall)
                         ) {
-                            Icon(Icons.Default.History, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Default.History, null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurface)
                         }
                     }
                     Text("禁用态", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = LocalAppSpacing.current.extraSmall))

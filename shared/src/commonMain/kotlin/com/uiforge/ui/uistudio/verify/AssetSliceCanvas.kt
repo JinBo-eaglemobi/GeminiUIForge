@@ -13,21 +13,21 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.uiforge.model.ui.SerialRect
+import com.uiforge.ui.theme.canvasBackground
+import com.uiforge.ui.theme.canvasSelection
+import com.uiforge.ui.theme.warning
 import com.uiforge.utils.geometry.RectTransformHelper
 import com.uiforge.utils.geometry.TransformHandle
 import kotlin.math.max
@@ -60,6 +60,13 @@ fun AssetSliceCanvas(
     modifier: Modifier = Modifier
 ) {
     val textMeasurer = rememberTextMeasurer()
+    val canvasSelectionColor = MaterialTheme.colorScheme.canvasSelection
+    val warningColor = MaterialTheme.colorScheme.warning
+    val tagUnselectedBgColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val drawRectFillColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f)
+    val drawRectBorderColor = MaterialTheme.colorScheme.tertiary
+    val tagTextColor = MaterialTheme.colorScheme.onSurface
+    val labelSmallStyle = MaterialTheme.typography.labelSmall
 
     // 长效保活引用的最新状态
     val currentItems by rememberUpdatedState(items)
@@ -91,7 +98,7 @@ fun AssetSliceCanvas(
         modifier = modifier
             .fillMaxSize()
             .clipToBounds()
-            .background(Color(0xFF0F172A)) // 深暗色网格底板
+            .background(MaterialTheme.colorScheme.canvasBackground) // 深暗色网格底板
             // 1. 鼠标滚轮以光标为中心缩放
             .pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -325,8 +332,8 @@ fun AssetSliceCanvas(
                 val screenW = screenBottomRight.x - screenTopLeft.x
                 val screenH = screenBottomRight.y - screenTopLeft.y
 
-                val strokeColor = if (isSelected) Color(0xFFFF9100) else Color(0xFF00E5FF)
-                val fillColor = if (isSelected) Color(0xFFFF9100).copy(alpha = 0.15f) else Color(0xFF00E5FF).copy(alpha = 0.05f)
+                val strokeColor = if (isSelected) warningColor else canvasSelectionColor
+                val fillColor = if (isSelected) warningColor.copy(alpha = 0.15f) else canvasSelectionColor.copy(alpha = 0.05f)
                 val strokeWidth = if (isSelected) 2.5f else 1.2f
 
                 // 填充与边框
@@ -346,10 +353,9 @@ fun AssetSliceCanvas(
                 val tagText = "${item.name} [${b.width.roundToInt()}×${b.height.roundToInt()}]"
                 val textLayout = textMeasurer.measure(
                     text = tagText,
-                    style = TextStyle(
-                        fontSize = 10.sp,
+                    style = labelSmallStyle.copy(
                         fontFamily = FontFamily.Monospace,
-                        color = Color.White
+                        color = tagTextColor
                     )
                 )
 
@@ -358,7 +364,7 @@ fun AssetSliceCanvas(
                 val tagTopLeft = Offset(screenTopLeft.x, max(0f, screenTopLeft.y - tagHeight - 2f))
 
                 drawRoundRect(
-                    color = if (isSelected) Color(0xFFE65100).copy(alpha = 0.9f) else Color(0xFF006064).copy(alpha = 0.85f),
+                    color = if (isSelected) warningColor.copy(alpha = 0.9f) else tagUnselectedBgColor.copy(alpha = 0.85f),
                     topLeft = tagTopLeft,
                     size = Size(tagWidth, tagHeight),
                     cornerRadius = CornerRadius(4f, 4f)
@@ -368,18 +374,17 @@ fun AssetSliceCanvas(
                     textMeasurer = textMeasurer,
                     text = tagText,
                     topLeft = Offset(tagTopLeft.x + 6f, tagTopLeft.y + 3f),
-                    style = TextStyle(
-                        fontSize = 10.sp,
+                    style = labelSmallStyle.copy(
                         fontFamily = FontFamily.Monospace,
-                        color = Color.White
+                        color = tagTextColor
                     )
                 )
 
                 // 3. 为当前选中的图元绘制 8 向控制手柄
                 if (isSelected) {
                     val handleRadius = 5.5f
-                    val handleColor = Color.White
-                    val handleBorder = Color(0xFFE65100)
+                    val handleColor = canvasSelectionColor
+                    val handleBorder = warningColor
 
                     val cx = (screenTopLeft.x + screenBottomRight.x) / 2f
                     val cy = (screenTopLeft.y + screenBottomRight.y) / 2f
@@ -415,12 +420,12 @@ fun AssetSliceCanvas(
                 val screenBR = logicalToScreen(r, b)
 
                 drawRect(
-                    color = Color(0xFF7C4DFF).copy(alpha = 0.2f),
+                    color = drawRectFillColor,
                     topLeft = screenTL,
                     size = Size(screenBR.x - screenTL.x, screenBR.y - screenTL.y)
                 )
                 drawRect(
-                    color = Color(0xFFB388FF),
+                    color = drawRectBorderColor,
                     topLeft = screenTL,
                     size = Size(screenBR.x - screenTL.x, screenBR.y - screenTL.y),
                     style = Stroke(width = 2.dp.toPx())

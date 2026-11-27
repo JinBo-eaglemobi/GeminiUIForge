@@ -3,7 +3,6 @@ package com.uiforge.ui.uistudio.component
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -30,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -58,6 +56,9 @@ import com.uiforge.data.TemplateFile
 import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.extend.rememberClipboardAction
 import com.uiforge.utils.toShortHash
+import com.uiforge.ui.component.AppMenu
+import com.uiforge.ui.component.AppMenuItemRow
+import com.uiforge.ui.component.AppMenuTier
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.theme.selectedBackground
@@ -125,10 +126,7 @@ fun UIStudioAssetTreeLeafItem(
         }
     }
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val minMenuWidth = maxOf(220.dp, maxWidth)
-        val maxMenuWidth = maxOf(280.dp, maxWidth)
-
+    Box(modifier = modifier.fillMaxWidth()) {
         Surface(
             shape = RoundedCornerShape(6.dp),
             color = if (isSelected) MaterialTheme.colorScheme.selectedBackground else MaterialTheme.colorScheme.surface,
@@ -265,114 +263,60 @@ fun UIStudioAssetTreeLeafItem(
             }
         }
 
-        // 丰富的右键 (PC) / 长按 (移动端) 上下文菜单，自适应宽度 + 明确悬浮立体质感
-        DropdownMenu(
+        // 丰富的右键 (PC) / 长按 (移动端) 上下文菜单
+        AppMenu(
             expanded = showContextMenu,
             onDismissRequest = { showContextMenu = false },
-            modifier = Modifier
-                .widthIn(min = minMenuWidth, max = maxMenuWidth)
-                .shadow(elevation = 10.dp, shape = RoundedCornerShape(10.dp))
-                .border(
-                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                    shape = RoundedCornerShape(10.dp)
-                )
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(10.dp))
-                .padding(vertical = 4.dp)
+            tier = AppMenuTier.COMPACT
         ) {
             val isMultiSelected = state.selectedAssetHashes.size > 1 && state.selectedAssetHashes.contains(item.hash)
 
             if (isMultiSelected) {
                 // === 多选专属上下文菜单 ===
                 // 1. 顶部多选状态提示
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = "已选择 ${state.selectedAssetHashes.size} 项素材",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Collections,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    },
-                    onClick = {},
-                    enabled = false
+                AppMenuItemRow(
+                    title = "已选择 ${state.selectedAssetHashes.size} 项素材",
+                    icon = Icons.Default.Collections,
+                    isEnabled = false,
+                    onClick = {}
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                 )
                 // 2. 批量彻底删除 (点击弹出二次确认)
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = "批量彻底删除 (${state.selectedAssetHashes.size})",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    },
+                AppMenuItemRow(
+                    title = "批量彻底删除 (${state.selectedAssetHashes.size})",
+                    icon = Icons.Default.DeleteOutline,
+                    iconTint = MaterialTheme.colorScheme.error,
+                    textColor = MaterialTheme.colorScheme.error,
                     onClick = {
                         showContextMenu = false
                         onBatchDeleteRequested?.invoke()
                     }
                 )
                 // 3. 批量移动至文件夹...
-                DropdownMenuItem(
-                    text = { Text("批量移动至文件夹...", style = MaterialTheme.typography.bodySmall, maxLines = 1) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.DriveFileMove,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    },
+                AppMenuItemRow(
+                    title = "批量移动至文件夹...",
+                    icon = Icons.AutoMirrored.Filled.DriveFileMove,
                     onClick = {
                         showContextMenu = false
                         showBatchMoveFolderDialog = true
                     }
                 )
                 // 4. 全选所有素材
-                DropdownMenuItem(
-                    text = { Text("全选所有素材", style = MaterialTheme.typography.bodySmall, maxLines = 1) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.SelectAll,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    },
+                AppMenuItemRow(
+                    title = "全选所有素材",
+                    icon = Icons.Default.SelectAll,
                     onClick = {
                         showContextMenu = false
                         viewModel.assetLibrary.selectAllAssets(allVisibleHashes)
                     }
                 )
                 // 5. 取消多选
-                DropdownMenuItem(
-                    text = { Text("取消多选", style = MaterialTheme.typography.bodySmall, maxLines = 1) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    },
+                AppMenuItemRow(
+                    title = "取消多选",
+                    icon = Icons.Default.Close,
                     onClick = {
                         showContextMenu = false
                         viewModel.assetLibrary.clearAssetSelection()
@@ -380,57 +324,57 @@ fun UIStudioAssetTreeLeafItem(
                 )
             } else {
                 // === 单项专属常规上下文菜单 ===
-                DropdownMenuItem(
-                    text = { Text("一键去除背景 (生成透明图)", style = MaterialTheme.typography.bodySmall, maxLines = 1, softWrap = false) },
-                    leadingIcon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                AppMenuItemRow(
+                    title = "一键去除背景 (生成透明图)",
+                    icon = Icons.Default.AutoAwesome,
                     onClick = {
                         showContextMenu = false
                         viewModel.assetLibrary.removeAssetBackground(item.hash)
                     }
                 )
-                DropdownMenuItem(
-                    text = { Text("添加到当前视图画布", style = MaterialTheme.typography.bodySmall, maxLines = 1, softWrap = false) },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                AppMenuItemRow(
+                    title = "添加到当前视图画布",
+                    icon = Icons.AutoMirrored.Filled.PlaylistAdd,
                     onClick = {
                         showContextMenu = false
                         viewModel.assetLibrary.addAssetToCanvas(item, repo = templateRepo)
                     }
                 )
-                DropdownMenuItem(
-                    text = { Text("重命名素材", style = MaterialTheme.typography.bodySmall, maxLines = 1, softWrap = false) },
-                    leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                AppMenuItemRow(
+                    title = "重命名素材",
+                    icon = Icons.Default.Edit,
                     onClick = {
                         showContextMenu = false
                         onRename(item)
                     }
                 )
-                DropdownMenuItem(
-                    text = { Text("在系统资源管理器中显示", style = MaterialTheme.typography.bodySmall, maxLines = 1, softWrap = false) },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                AppMenuItemRow(
+                    title = "在系统资源管理器中显示",
+                    icon = Icons.AutoMirrored.Filled.OpenInNew,
                     onClick = {
                         showContextMenu = false
                         viewModel.assetLibrary.revealAssetInExplorer(item)
                     }
                 )
-                DropdownMenuItem(
-                    text = { Text("移动至文件夹...", style = MaterialTheme.typography.bodySmall, maxLines = 1, softWrap = false) },
-                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                AppMenuItemRow(
+                    title = "移动至文件夹...",
+                    icon = Icons.AutoMirrored.Filled.DriveFileMove,
                     onClick = {
                         showContextMenu = false
                         showMoveFolderDialog = true
                     }
                 )
-                DropdownMenuItem(
-                    text = { Text("复制文件路径", style = MaterialTheme.typography.bodySmall, maxLines = 1, softWrap = false) },
-                    leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                AppMenuItemRow(
+                    title = "复制文件路径",
+                    icon = Icons.Default.ContentCopy,
                     onClick = {
                         showContextMenu = false
                         copy(item.relativePath, "已复制素材路径: ${item.relativePath}")
                     }
                 )
-                DropdownMenuItem(
-                    text = { Text("复制资源哈希 (Hash)", style = MaterialTheme.typography.bodySmall, maxLines = 1, softWrap = false) },
-                    leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                AppMenuItemRow(
+                    title = "复制资源哈希 (Hash)",
+                    icon = Icons.Default.ContentCopy,
                     onClick = {
                         showContextMenu = false
                         val hash = item.hash?.toShortHash()
@@ -452,9 +396,11 @@ fun UIStudioAssetTreeLeafItem(
                     modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                 )
-                DropdownMenuItem(
-                    text = { Text("删除素材", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, maxLines = 1, softWrap = false) },
-                    leadingIcon = { Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp)) },
+                AppMenuItemRow(
+                    title = "删除素材",
+                    icon = Icons.Default.DeleteOutline,
+                    iconTint = MaterialTheme.colorScheme.error,
+                    textColor = MaterialTheme.colorScheme.error,
                     onClick = {
                         showContextMenu = false
                         onDelete(item)

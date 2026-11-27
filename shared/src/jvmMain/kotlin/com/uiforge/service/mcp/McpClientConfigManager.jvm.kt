@@ -37,6 +37,13 @@ actual object McpClientConfigManager {
             }
             McpClientType.GEMINI_CLI -> File(userHome, ".gemini/settings.json")
             McpClientType.CURSOR -> File(userHome, ".cursor/mcp.json")
+            McpClientType.ANTIGRAVITY -> {
+                val standard = File(userHome, ".gemini/config/mcp_config.json")
+                if (standard.exists()) standard else {
+                    val legacy = File(userHome, ".gemini/antigravity/mcp_config.json")
+                    if (legacy.exists()) legacy else standard
+                }
+            }
         }
     }
 
@@ -67,7 +74,8 @@ actual object McpClientConfigManager {
                         val ourServer = servers?.get(SERVER_KEY)?.jsonObject
                         if (ourServer != null) {
                             isConfigured = true
-                            configuredUrl = ourServer["url"]?.jsonPrimitive?.contentOrNull
+                            // 兼容 Antigravity 官方首选字段 serverUrl 与通用字段 url
+                            configuredUrl = (ourServer["serverUrl"] ?: ourServer["url"])?.jsonPrimitive?.contentOrNull
                             // 探测是否声明了 "disabled": true
                             isServiceDisabled = ourServer["disabled"]?.jsonPrimitive?.booleanOrNull == true
                         }
@@ -153,7 +161,7 @@ actual object McpClientConfigManager {
     }
 
     /**
-     * 对标准 JSON（Claude Code, Claude Desktop, Gemini CLI, Cursor）进行精准增删改
+     * 对标准 JSON（Claude Code, Claude Desktop, Gemini CLI, Cursor, Antigravity）进行精准增删改
      */
     private fun toggleStandardJson(file: File, clientType: McpClientType, enable: Boolean, serverUrl: String): Boolean {
         val originalContent = if (file.exists()) file.readText() else "{}"
@@ -167,9 +175,11 @@ actual object McpClientConfigManager {
 
         if (enable) {
             mcpServersMap[SERVER_KEY] = buildJsonObject {
-                put("url", serverUrl)
-                // Cursor 官方标准规范：若支持禁用配置，默认注入 "disabled": true 保持默认不启用
-                if (clientType == McpClientType.CURSOR) {
+                // Antigravity 官方主推 "serverUrl"（亦兼容 "url"），其余标准客户端使用 "url"
+                val urlKey = if (clientType == McpClientType.ANTIGRAVITY) "serverUrl" else "url"
+                put(urlKey, serverUrl)
+                // Cursor 与 Antigravity 官方规范：支持禁用配置时默认注入 "disabled": true 保持默认不启用
+                if (clientType.supportsDisabledConfig) {
                     put("disabled", true)
                 }
             }

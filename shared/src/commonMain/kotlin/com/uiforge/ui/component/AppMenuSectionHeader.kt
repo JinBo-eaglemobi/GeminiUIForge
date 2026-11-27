@@ -27,7 +27,7 @@ fun AppMenuSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    iconTint: Color = MaterialTheme.colorScheme.primary
+    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
     val spacing = LocalAppSpacing.current
     Row(

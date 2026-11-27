@@ -45,9 +45,6 @@ fun SkillSelectorPill(
     currentMode: SkillActivationMode = SkillActivationMode.AUTO,
     onModeChanged: ((SkillActivationMode) -> Unit)? = null,
     isIconOnly: Boolean = false,
-    minMenuWidth: Dp = 380.dp,
-    maxMenuWidth: Dp = 500.dp,
-    maxMenuHeight: Dp = 520.dp,
     modifier: Modifier = Modifier
 ) {
     var isMenuOpen by remember { mutableStateOf(false) }
@@ -142,9 +139,7 @@ fun SkillSelectorPill(
             onDismissRequest = { isMenuOpen = false },
             onRefresh = onRefreshSkills,
             onOpenDirectory = onOpenSkillsDirectory,
-            minMenuWidth = maxOf(minMenuWidth, pillWidthDp),
-            maxMenuWidth = maxMenuWidth,
-            maxMenuHeight = maxMenuHeight,
+            anchorWidth = pillWidthDp,
             offset = DpOffset(0.dp, (-8).dp)
         )
     }

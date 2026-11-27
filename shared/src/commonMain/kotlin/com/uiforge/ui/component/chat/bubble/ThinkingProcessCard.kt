@@ -25,6 +25,8 @@ import com.uiforge.getCurrentTimeMillis
 import com.uiforge.ui.component.markdown.AppMarkdown
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import kotlin.math.roundToInt
 
 /**
@@ -82,12 +84,12 @@ fun ThinkingProcessCard(
 
     val effectiveAlpha = if (isThinking) pulseAlpha else 1f
     val borderColor = if (isThinking) {
-        MaterialTheme.colorScheme.primary.copy(alpha = pulseAlpha)
+        MaterialTheme.colorScheme.selectedBorder.copy(alpha = pulseAlpha)
     } else {
         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
     }
     val containerColor = if (isThinking) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.12f)
+        MaterialTheme.colorScheme.selectedBackground
     } else {
         MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f)
     }
@@ -113,7 +115,7 @@ fun ThinkingProcessCard(
                             Icons.Default.Psychology,
                             contentDescription = "思考中",
                             modifier = Modifier.size(16.dp).alpha(effectiveAlpha),
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     } else {
                         Icon(
@@ -129,7 +131,7 @@ fun ThinkingProcessCard(
                     Text(
                         text = headerTitle,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (isThinking) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     // 耗时指示器

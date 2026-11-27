@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.uiforge.data.TemplateFile
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.ui.uistudio.model.UIAssetItem
 import com.uiforge.utils.readLocalFileBytes
 import com.uiforge.utils.toImageBitmap
@@ -90,7 +91,7 @@ fun UIStudioDragGhostBadge(
         Surface(
             color = Color(0xD90F172A), // 半透明深色质感底色
             shape = RoundedCornerShape(8.dp),
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.selectedBorder),
             shadowElevation = 10.dp,
             modifier = Modifier
                 .size(badgeWidthDp, badgeHeightDp)

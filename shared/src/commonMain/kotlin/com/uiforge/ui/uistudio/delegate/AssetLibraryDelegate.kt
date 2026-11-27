@@ -65,32 +65,38 @@ class AssetLibraryDelegate(
      */
     fun loadAssetLibrary(projectId: String) {
         scope.launch(Dispatchers.Default) {
-            val sanitized = projectId.trim().replace(" ", "_")
-            val path = "templates/$sanitized/asset_library.json"
-            var loadedLib: UIAssetLibrary? = null
-            try {
-                val tFile = TemplateFile(path)
-                if (tFile.exists()) {
-                    val bytes = tFile.readBytes()
-                    if (bytes != null && bytes.isNotEmpty()) {
-                        loadedLib = jsonHelper.decodeFromString<UIAssetLibrary>(bytes.decodeToString())
-                    }
-                }
-            } catch (e: Exception) {
-                AppLogger.w("UIStudioViewModel", "读取素材库失败或不存在: ${e.message}")
-            }
-
-            val baseLib = loadedLib ?: UIAssetLibrary()
-            // 触发物理切片与图元元数据自愈对齐引擎
-            val healedLib = healAssetLibrary(sanitized, baseLib)
-            state = state.copy(assetLibrary = healedLib)
-            AppLogger.i("UIStudioViewModel", "已加载素材库: ${healedLib.items.size} 个素材, ${healedLib.folders.size} 个文件夹")
-
-            // 若发生了自愈补齐，则自动持久化更新 asset_library.json
-            if (healedLib.items.size != baseLib.items.size) {
-                saveAssetLibrary()
-            }
+            loadAssetLibraryFromDisk(projectId)
         }
+    }
+
+    /**
+     * 挂起实时从磁盘读取 asset_library.json 并执行自愈扫描，确保导出时获取最新素材清单而非内存缓存。
+     */
+    suspend fun loadAssetLibraryFromDisk(projectId: String): UIAssetLibrary {
+        val sanitized = projectId.trim().replace(" ", "_")
+        val path = "templates/$sanitized/asset_library.json"
+        var loadedLib: UIAssetLibrary? = null
+        try {
+            val tFile = TemplateFile(path)
+            if (tFile.exists()) {
+                val bytes = tFile.readBytes()
+                if (bytes != null && bytes.isNotEmpty()) {
+                    loadedLib = jsonHelper.decodeFromString<UIAssetLibrary>(bytes.decodeToString())
+                }
+            }
+        } catch (e: Exception) {
+            AppLogger.w("UIStudioViewModel", "读取素材库失败或不存在: ${e.message}")
+        }
+
+        val baseLib = loadedLib ?: UIAssetLibrary()
+        val healedLib = healAssetLibrary(sanitized, baseLib)
+        state = state.copy(assetLibrary = healedLib)
+        AppLogger.i("UIStudioViewModel", "已加载素材库: ${healedLib.items.size} 个素材, ${healedLib.folders.size} 个文件夹")
+
+        if (healedLib.items.size != baseLib.items.size) {
+            saveAssetLibrary()
+        }
+        return healedLib
     }
 
     /**

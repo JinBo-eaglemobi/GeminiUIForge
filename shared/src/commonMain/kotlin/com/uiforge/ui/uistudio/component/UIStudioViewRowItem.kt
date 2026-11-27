@@ -2,13 +2,14 @@ package com.uiforge.ui.uistudio.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.ViewQuilt
 import androidx.compose.material.icons.filled.AddBox
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -19,7 +20,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -34,11 +34,27 @@ import com.uiforge.extend.contextMenuClickable
 import com.uiforge.model.ui.UIStudioPage
 import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
-import com.uiforge.ui.component.tip
+import com.uiforge.ui.component.AppMenu
+import com.uiforge.ui.component.AppMenuItemRow
+import com.uiforge.ui.component.AppMenuTier
+import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.badgeBackground
+import com.uiforge.ui.theme.badgeContent
+import com.uiforge.ui.theme.destructiveContent
 import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.ui.uistudio.UIStudioViewModel
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.view_menu_delete
+import uiforge.composeapp.generated.resources.view_menu_duplicate
+import uiforge.composeapp.generated.resources.view_menu_insert_instance
+import uiforge.composeapp.generated.resources.view_menu_open_folder
+import uiforge.composeapp.generated.resources.view_menu_rename
+import uiforge.composeapp.generated.resources.view_menu_switch
+import uiforge.composeapp.generated.resources.view_row_delete_tip
+import uiforge.composeapp.generated.resources.view_row_rename_tip
 
 /**
  * UI Studio 单个视图列表行组件。
@@ -59,31 +75,44 @@ fun UIStudioViewRowItem(
     canDelete: Boolean,
     viewModel: UIStudioViewModel,
     templateRepo: TemplateRepository,
+    depth: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val spacing = LocalAppSpacing.current
     val dynamicTitleStyle = if (spacing.isCompact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge
-    val dynamicSubtitleStyle = if (spacing.isCompact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium
-    val dynamicMenuStyle = if (spacing.isCompact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium
+    val dynamicBadgeStyle = MaterialTheme.typography.labelSmall
     var showContextMenu by remember { mutableStateOf(false) }
     var rowCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val isBeingDragged = viewModel.state.draggedPageId == page.id
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val minMenuWidth = maxOf(200.dp, maxWidth)
-        val maxMenuWidth = maxOf(260.dp, maxWidth)
-
-        Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = when {
-                isBeingDragged -> MaterialTheme.colorScheme.selectedBackground.copy(alpha = 0.5f)
-                isSelected -> MaterialTheme.colorScheme.selectedBackground
-                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-            },
-            border = if (isSelected || isBeingDragged) BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder) else null,
+    Box(modifier = modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
+                .padding(start = if (depth > 0) spacing.large * depth - spacing.small else 0.dp)
+        ) {
+            if (depth > 0) {
+                // 文件夹子视图左侧树形层级引导线
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(spacing.iconStandardSize)
+                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                )
+                Spacer(modifier = Modifier.width(spacing.small))
+            }
+            Surface(
+                shape = AppShapes.small,
+                color = when {
+                    isBeingDragged -> MaterialTheme.colorScheme.selectedBackground.copy(alpha = 0.5f)
+                    isSelected -> MaterialTheme.colorScheme.selectedBackground
+                    else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                },
+                border = if (isSelected || isBeingDragged) BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder) else null,
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(AppShapes.small)
                 .onGloballyPositioned { rowCoords = it }
                 .contextMenuClickable(
                     onClick = { viewModel.pageManager.selectView(page.id) },
@@ -125,40 +154,52 @@ fun UIStudioViewRowItem(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = spacing.small, vertical = 6.dp),
+                    .padding(horizontal = spacing.small, vertical = spacing.extraSmall),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ViewQuilt,
+                        contentDescription = null,
+                        tint = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(spacing.inspectorInlineIconSize)
+                    )
+                    Text(
+                        text = page.id,
+                        style = dynamicTitleStyle,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Surface(
+                        shape = AppShapes.extraSmall,
+                        color = MaterialTheme.colorScheme.badgeBackground
+                    ) {
                         Text(
-                            text = page.id,
-                            style = dynamicTitleStyle,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${page.width.toInt()} × ${page.height.toInt()} · ${page.blocks.size} 个图元",
-                            style = dynamicSubtitleStyle,
-                            color = if (isSelected) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline
+                            text = "${page.blocks.size}",
+                            style = dynamicBadgeStyle,
+                            color = MaterialTheme.colorScheme.badgeContent,
+                            modifier = Modifier.padding(horizontal = spacing.extraSmall, vertical = 1.dp)
                         )
                     }
                 }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall)
                 ) {
                     AppIconButton(
                         imageVector = Icons.Default.Edit,
                         onClick = { viewModel.canvasEditor.startRenameView(page) },
                         tier = AppIconButtonTier.MICRO,
-                        tooltip = "重命名视图 (F2)",
+                        tooltip = stringResource(Res.string.view_row_rename_tip),
                         tint = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     )
 
@@ -168,7 +209,7 @@ fun UIStudioViewRowItem(
                             imageVector = Icons.Default.DeleteOutline,
                             onClick = { viewModel.pageManager.requestDeleteView(page) },
                             tier = AppIconButtonTier.MICRO,
-                            tooltip = "删除该视图 (Delete)",
+                            tooltip = stringResource(Res.string.view_row_delete_tip),
                             tint = if (isDeleteHovered) {
                                 MaterialTheme.colorScheme.error.copy(alpha = 0.9f)
                             } else {
@@ -190,51 +231,52 @@ fun UIStudioViewRowItem(
                 }
             }
         }
+        }
 
-        // 统一右键 (PC) / 长按 (移动端) 上下文菜单，自适应宽度 + 明确悬浮立体质感
-        DropdownMenu(
+        // 统一右键 (PC) / 长按 (移动端) 上下文菜单
+        AppMenu(
             expanded = showContextMenu,
             onDismissRequest = { showContextMenu = false },
-            modifier = Modifier
-                .widthIn(min = minMenuWidth, max = maxMenuWidth)
-                .shadow(elevation = 10.dp, shape = RoundedCornerShape(10.dp))
-                .border(
-                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                    shape = RoundedCornerShape(10.dp)
-                )
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(10.dp))
-                .padding(vertical = 4.dp)
+            tier = AppMenuTier.COMPACT
         ) {
-            DropdownMenuItem(
-                text = { Text("切换至此视图", style = dynamicMenuStyle, maxLines = 1, softWrap = false) },
-                leadingIcon = { Icon(Icons.Default.Layers, contentDescription = null, modifier = Modifier.size(spacing.iconCompactSize)) },
+            AppMenuItemRow(
+                title = stringResource(Res.string.view_menu_switch),
+                icon = Icons.Default.Layers,
                 onClick = {
                     showContextMenu = false
                     viewModel.pageManager.selectView(page.id)
                 }
             )
-            DropdownMenuItem(
-                text = { Text("重命名视图 (F2)", style = dynamicMenuStyle, maxLines = 1, softWrap = false) },
-                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(spacing.iconCompactSize)) },
+            AppMenuItemRow(
+                title = stringResource(Res.string.view_menu_rename),
+                icon = Icons.Default.Edit,
                 onClick = {
                     showContextMenu = false
                     viewModel.canvasEditor.startRenameView(page)
                 }
             )
-            DropdownMenuItem(
-                text = { Text("克隆/复制此视图", style = dynamicMenuStyle, maxLines = 1, softWrap = false) },
-                leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(spacing.iconCompactSize)) },
+            AppMenuItemRow(
+                title = stringResource(Res.string.view_menu_duplicate),
+                icon = Icons.Default.ContentCopy,
                 onClick = {
                     showContextMenu = false
                     viewModel.pageManager.duplicateView(page, templateRepo)
                 }
             )
-            DropdownMenuItem(
-                text = { Text("作为组件实例插入当前视图", style = dynamicMenuStyle, maxLines = 1, softWrap = false) },
-                leadingIcon = { Icon(Icons.Default.AddBox, contentDescription = null, modifier = Modifier.size(spacing.iconCompactSize)) },
+            AppMenuItemRow(
+                title = stringResource(Res.string.view_menu_insert_instance),
+                icon = Icons.Default.AddBox,
                 onClick = {
                     showContextMenu = false
                     viewModel.canvasEditor.insertPageInstance(page.id, templateRepo)
+                }
+            )
+            AppMenuItemRow(
+                title = stringResource(Res.string.view_menu_open_folder),
+                icon = Icons.AutoMirrored.Filled.OpenInNew,
+                onClick = {
+                    showContextMenu = false
+                    viewModel.pageManager.revealPageInExplorer(page.id)
                 }
             )
             if (canDelete) {
@@ -242,9 +284,11 @@ fun UIStudioViewRowItem(
                     modifier = Modifier.padding(vertical = spacing.extraSmall, horizontal = spacing.small),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
                 )
-                DropdownMenuItem(
-                    text = { Text("删除视图 (Delete)", style = dynamicMenuStyle, color = MaterialTheme.colorScheme.error, maxLines = 1, softWrap = false) },
-                    leadingIcon = { Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(spacing.iconCompactSize)) },
+                AppMenuItemRow(
+                    title = stringResource(Res.string.view_menu_delete),
+                    icon = Icons.Default.DeleteOutline,
+                    iconTint = MaterialTheme.colorScheme.destructiveContent,
+                    textColor = MaterialTheme.colorScheme.destructiveContent,
                     onClick = {
                         showContextMenu = false
                         viewModel.pageManager.requestDeleteView(page)

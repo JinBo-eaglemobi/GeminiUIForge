@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.uiforge.ui.component.markdown.AppMarkdown
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.badgeBackground
 
 /**
  * 长对话上下文压缩与记忆结晶状态展示卡片
@@ -86,7 +87,7 @@ fun CompressedHistoryCard(
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
@@ -99,13 +100,13 @@ fun CompressedHistoryCard(
                         if (estimatedTokensSaved > 0) {
                             Surface(
                                 shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                color = MaterialTheme.colorScheme.badgeBackground
                             ) {
                                 Text(
                                     text = "节省 ~${estimatedTokensSaved} Tokens",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                 )
                             }
@@ -142,14 +143,14 @@ fun CompressedHistoryCard(
                             Text(
                                 text = if (isExpanded) "收起记忆" else "查看设计记忆",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.width(spacing.extraSmall))
                             Icon(
                                 imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }

@@ -3,24 +3,21 @@ package com.uiforge.model.export
 import kotlinx.serialization.Serializable
 
 /**
- * UI Studio 纯代码 UIFactory 资源导出格式枚举。
+ * UI Studio 纯代码 UIFactory 资源导出编码格式枚举。
  *
- * 对应三大工业级使用场景：
- * 1. [SEPARATE_JSON] 散装单个界面 JSON 文件 (res/layout/{pageId}.json，开发期按需秒开与热更)；
- * 2. [BUNDLE_JSON] 全工程打包到单一明文 JSON 文件中 (res/layout/bundle.json，生产期明文一次性注册)；
- * 3. [BINARY_BUNDLE] 全工程生成单个二进制压缩合包文件 (res/ui_bundle.bin，生产期 Raw-Deflate 高压与极速加载)。
+ * 注：视图合并与分包规则已完全由逻辑文件夹决定（根目录单页独立导出，同根文件夹含子文件夹强制合包导出），
+ * 此枚举仅控制导出资源包的编码格式：
+ * 1. [PLAIN_JSON] 明文 JSON 格式（.json，开发期可读可查、修改即所得）；
+ * 2. [BINARY] 二进制压缩格式（.bin，28 字节 'UIFB' 文件头 + Raw-Deflate 高压封包，体积削减 95%）。
  */
 @Serializable
 enum class UIExportFormat {
-    /** 模式 1：散装单个界面的独立 JSON 文件 (res/layout/{pageId}.json，开发期推荐) */
-    SEPARATE_JSON,
+    /** 明文 JSON 格式 (.json) */
+    PLAIN_JSON,
 
-    /** 模式 2：全工程打包到一个单一明文 JSON 文件中 (res/layout/bundle.json，生产期明文注册) */
-    BUNDLE_JSON,
+    /** 二进制压缩格式 (.bin) */
+    BINARY;
 
-    /** 模式 3：全工程生成单个二进制压缩合包文件 (res/ui_bundle.bin，生产期高性能加密/无损压缩) */
-    BINARY_BUNDLE;
-
-    /** 是否为合包形态 */
-    val isBundle: Boolean get() = this != SEPARATE_JSON
+    /** 是否为二进制压缩格式 */
+    val isBinary: Boolean get() = this == BINARY
 }

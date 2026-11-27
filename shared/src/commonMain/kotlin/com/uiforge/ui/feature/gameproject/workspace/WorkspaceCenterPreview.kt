@@ -115,7 +115,7 @@ fun CenterPreviewPanel(
                         contentDescription = stringResource(Res.string.gp_debug_toggle),
                         modifier = Modifier.size(18.dp),
                         tint = if (viewModel.debugMode) {
-                            MaterialTheme.colorScheme.primary
+                            MaterialTheme.colorScheme.onSurface
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         }
@@ -161,7 +161,7 @@ fun CenterPreviewPanel(
                             contentDescription = stringResource(Res.string.gp_ws_console_toggle),
                             modifier = Modifier.size(18.dp),
                             tint = if (!consoleCollapsed) {
-                                MaterialTheme.colorScheme.primary
+                                MaterialTheme.colorScheme.onSurface
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             }
@@ -195,7 +195,7 @@ fun CenterPreviewPanel(
                             imageVector = Icons.Default.Language,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.width(6.dp))
                         SelectionContainer {

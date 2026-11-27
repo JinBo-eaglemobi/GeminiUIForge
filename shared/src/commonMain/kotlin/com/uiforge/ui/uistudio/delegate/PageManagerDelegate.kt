@@ -2,18 +2,27 @@ package com.uiforge.ui.uistudio.delegate
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import com.uiforge.data.TemplateFile
 import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.getCurrentTimeMillis
+import com.uiforge.getPlatform
 import com.uiforge.model.ui.BlockProperties
 import com.uiforge.model.ui.UIBlockType
 import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.model.ui.UIStudioPage
+import com.uiforge.model.ui.UIViewFolder
+import com.uiforge.service.studio.NameConflictPolicy
+import com.uiforge.service.studio.StudioAssetManagerService
+import com.uiforge.ui.uistudio.model.BuiltInTemplateResourceLoader
+import com.uiforge.ui.uistudio.model.BuiltInViewPackageType
+import com.uiforge.ui.uistudio.model.BuiltInViewTemplates
 import com.uiforge.utils.findBlockById
 import com.uiforge.utils.bindParents
 import com.uiforge.state.ui.ProjectState
 import com.uiforge.ui.component.ToastType
 import com.uiforge.ui.uistudio.UIStudioLeftBottomTab
 import com.uiforge.ui.uistudio.UIStudioState
+import com.uiforge.ui.uistudio.model.UIStudioFocusArea
 import com.uiforge.ui.uistudio.model.NestingRepairPlan
 import com.uiforge.ui.uistudio.model.UIStudioDataErrorType
 import com.uiforge.ui.uistudio.model.UIStudioRightTab
@@ -59,25 +68,81 @@ class PageManagerDelegate(
     }
 
     /**
-     * 在中间顶部标签栏中打开并激活指定视图界面。
+     * 在本地文件资源管理器中定位并高亮指定视图对应的 JSON 页面文件；
+     * 若单页文件尚未落盘，则退化为打开其所属页面目录。
      */
-    fun openViewTab(viewId: String) {
+    fun revealPageInExplorer(pageId: String) {
+        val proj = state.project ?: return
+        val repo = TemplateRepository()
+        val pageRelPath = repo.getStudioPageRelPath(proj.projectId, pageId)
+        val dirRelPath = repo.getStudioPagesDirRelPath(proj.projectId)
+        val pageFile = TemplateFile(pageRelPath)
+        val dirFile = TemplateFile(dirRelPath)
+        scope.launch {
+            if (pageFile.exists()) {
+                getPlatform().openInFileExplorer(pageFile.getAbsolutePath())
+            } else if (dirFile.exists()) {
+                getPlatform().openInFileExplorer(dirFile.getAbsolutePath())
+            } else {
+                Toast.show("页面文件尚未生成: $pageId.json", ToastType.INFO)
+            }
+        }
+    }
+
+    /**
+     * 在中间顶部标签栏中打开并激活指定视图界面。
+     * 若目标页尚未打开、无未保存脏标记或处于已卸载状态，则从磁盘异步重载最新内容。
+     */
+    fun openViewTab(viewId: String, repo: TemplateRepository = TemplateRepository()) {
         viewport.cacheCurrentViewport()
-        val page = state.project?.studioPages?.find { it.id == viewId } ?: return
+        val proj = state.project
+        val page = proj?.studioPages?.find { it.id == viewId }
+        // 若页面已不存在，仅当它仍处于已打开的失效标签列表中时允许切换查看「已被删除」提示态
+        if (page == null && !state.openViewIds.contains(viewId)) return
+        val shouldReloadFromDisk = page != null && (
+            !state.openViewIds.contains(viewId) ||
+                !state.dirtyPageIds.contains(viewId) ||
+                state.unloadedPageIds.contains(viewId)
+        )
         val currentOpen = state.openViewIds
         val updatedOpen = if (currentOpen.contains(viewId)) currentOpen else currentOpen + viewId
         state = state.copy(
             openViewIds = updatedOpen,
             currentViewId = viewId,
-            canvasWidth = page.width,
-            canvasHeight = page.height,
+            canvasWidth = page?.width ?: state.canvasWidth,
+            canvasHeight = page?.height ?: state.canvasHeight,
             activeContainerId = null,
             selectedBlockId = null,
             selectedAssetHash = null,
+            unloadedPageIds = state.unloadedPageIds - viewId,
             leftBottomTab = UIStudioLeftBottomTab.HIERARCHY
         )
-        viewport.restoreViewportOrDefault(viewId)
+        if (page != null) {
+            viewport.restoreViewportOrDefault(viewId)
+        }
         viewport.saveWorkspaceLayout()
+
+        if (shouldReloadFromDisk && proj != null) {
+            scope.launch {
+                val freshPage = repo.loadStudioPage(proj.projectId, viewId)
+                if (freshPage != null) {
+                    val latestProj = state.project ?: return@launch
+                    val updatedPages = latestProj.studioPages.map {
+                        if (it.id == viewId) freshPage else it
+                    }
+                    val isCurrent = state.currentViewId == viewId
+                    state = state.copy(
+                        project = latestProj.copy(studioPages = updatedPages),
+                        unloadedPageIds = state.unloadedPageIds - viewId,
+                        canvasWidth = if (isCurrent) freshPage.width else state.canvasWidth,
+                        canvasHeight = if (isCurrent) freshPage.height else state.canvasHeight
+                    )
+                    if (isCurrent) {
+                        viewport.restoreViewportOrDefault(viewId)
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -163,73 +228,147 @@ class PageManagerDelegate(
     }
 
     /**
-     * 关闭指定视图的标签页。
+     * 释放目标视图标签占用的内存（清空图元、控制器与过渡列表），并将其从打开标签、脏标记与视口缓存中移除。
      */
-    fun closeViewTab(viewId: String) {
+    private fun releasePagesMemoryAndClose(targetIds: Set<String>) {
+        if (targetIds.isEmpty()) {
+            state = state.copy(pendingCloseViewIds = emptyList())
+            return
+        }
+        val proj = state.project
+        val updatedProject = proj?.copy(
+            studioPages = proj.studioPages.map { page ->
+                if (page.id in targetIds) {
+                    page.copy(
+                        blocks = emptyList(),
+                        controllers = emptyList(),
+                        transitions = emptyList()
+                    )
+                } else {
+                    page
+                }
+            }
+        )
         val currentOpen = state.openViewIds
-        if (!currentOpen.contains(viewId)) return
-        val updatedOpen = currentOpen.filter { it != viewId }
-        val newActiveId = if (state.currentViewId == viewId) {
-            val idx = currentOpen.indexOf(viewId)
+        val updatedOpen = currentOpen.filterNot { it in targetIds }
+        val isCurrentClosed = state.currentViewId != null && state.currentViewId in targetIds
+        val nextViewId = if (isCurrentClosed) {
             if (updatedOpen.isNotEmpty()) {
-                val nextIdx = (idx - 1).coerceAtLeast(0)
-                updatedOpen.getOrNull(nextIdx) ?: updatedOpen.firstOrNull()
+                val idx = currentOpen.indexOf(state.currentViewId)
+                val beforeCandidate = currentOpen.take(idx).lastOrNull { it !in targetIds }
+                beforeCandidate ?: updatedOpen.firstOrNull()
             } else {
                 null
             }
         } else {
             state.currentViewId
         }
-        val nextPage = state.project?.studioPages?.find { it.id == newActiveId }
+        val nextPage = updatedProject?.studioPages?.find { it.id == nextViewId }
+        val isAllClosed = updatedOpen.isEmpty()
+
         state = state.copy(
+            project = updatedProject,
+            unloadedPageIds = state.unloadedPageIds + targetIds,
+            dirtyPageIds = state.dirtyPageIds - targetIds,
+            pendingCloseViewIds = emptyList(),
             openViewIds = updatedOpen,
-            currentViewId = newActiveId,
+            viewViewportCache = state.viewViewportCache - targetIds,
+            currentViewId = nextViewId,
             canvasWidth = nextPage?.width ?: state.canvasWidth,
             canvasHeight = nextPage?.height ?: state.canvasHeight,
-            activeContainerId = null,
-            selectedBlockId = null,
-            leftBottomTab = if (newActiveId != null) UIStudioLeftBottomTab.HIERARCHY else state.leftBottomTab
+            openContainerTabs = if (isCurrentClosed || isAllClosed) emptyList() else state.openContainerTabs,
+            activeContainerId = if (isCurrentClosed || isAllClosed) null else state.activeContainerId,
+            selectedBlockId = if (isCurrentClosed || isAllClosed) null else state.selectedBlockId,
+            selectedAssetHash = if (isAllClosed) null else state.selectedAssetHash,
+            undoStack = if (isAllClosed) emptyList() else state.undoStack,
+            redoStack = if (isAllClosed) emptyList() else state.redoStack,
+            leftBottomTab = if (isCurrentClosed && nextViewId != null) UIStudioLeftBottomTab.HIERARCHY else state.leftBottomTab
         )
-        if (newActiveId != null) {
-            viewport.restoreViewportOrDefault(newActiveId)
-        }
         viewport.saveWorkspaceLayout()
+        if (nextViewId != null && isCurrentClosed) {
+            viewport.restoreViewportOrDefault(nextViewId)
+        }
     }
 
     /**
-     * 一键关闭中间顶部所有打开的视图标签页，彻底清空画布及组件渲染。
+     * 关闭指定视图的标签页；若该页面存在未保存修改则触发拦截弹窗。
+     */
+    fun closeViewTab(viewId: String) {
+        if (!state.openViewIds.contains(viewId)) return
+        if (viewId in state.dirtyPageIds) {
+            state = state.copy(pendingCloseViewIds = listOf(viewId))
+            return
+        }
+        releasePagesMemoryAndClose(setOf(viewId))
+    }
+
+    /**
+     * 一键关闭中间顶部所有打开的视图标签页，若存在未保存脏页则先弹窗拦截。
      */
     fun closeAllViewTabs() {
-        state = state.copy(
-            openViewIds = emptyList(),
-            currentViewId = null,
-            openContainerTabs = emptyList(),
-            activeContainerId = null,
-            selectedBlockId = null,
-            selectedAssetHash = null
-        )
-        viewport.saveWorkspaceLayout()
+        val targets = state.openViewIds
+        if (targets.isEmpty()) return
+        if (targets.any { it in state.dirtyPageIds }) {
+            state = state.copy(pendingCloseViewIds = targets)
+            return
+        }
+        releasePagesMemoryAndClose(targets.toSet())
         Toast.show("已关闭所有视图标签", ToastType.INFO)
     }
 
     /**
-     * 关闭除指定视图之外的其他所有视图标签页。
+     * 关闭除指定视图之外的其他所有视图标签页，若存在未保存脏页则先弹窗拦截。
      */
     fun closeOtherViewTabs(viewId: String) {
         if (!state.openViewIds.contains(viewId)) return
-        val nextPage = state.project?.studioPages?.find { it.id == viewId }
-        state = state.copy(
-            openViewIds = listOf(viewId),
-            currentViewId = viewId,
-            openContainerTabs = emptyList(),
-            activeContainerId = null,
-            canvasWidth = nextPage?.width ?: state.canvasWidth,
-            canvasHeight = nextPage?.height ?: state.canvasHeight,
-            selectedBlockId = null,
-            leftBottomTab = UIStudioLeftBottomTab.HIERARCHY
-        )
-        viewport.saveWorkspaceLayout()
+        val targets = state.openViewIds.filter { it != viewId }
+        if (targets.isEmpty()) return
+        if (targets.any { it in state.dirtyPageIds }) {
+            state = state.copy(pendingCloseViewIds = targets)
+            return
+        }
+        releasePagesMemoryAndClose(targets.toSet())
         Toast.show("已关闭其他视图标签", ToastType.INFO)
+    }
+
+    /**
+     * 确认保存待关闭标签中的脏页面，并在落盘完成后释放内存并关闭全部待关闭标签。
+     */
+    fun confirmSaveAndClosePendingPages(repo: TemplateRepository = TemplateRepository()) {
+        val pendingIds = state.pendingCloseViewIds
+        if (pendingIds.isEmpty()) return
+        val proj = state.project
+        val dirtyPages = if (proj != null) {
+            pendingIds
+                .filter { it in state.dirtyPageIds }
+                .mapNotNull { id -> proj.studioPages.find { it.id == id } }
+        } else {
+            emptyList()
+        }
+        scope.launch {
+            if (proj != null) {
+                for (page in dirtyPages) {
+                    repo.saveStudioPage(proj.projectId, page)
+                }
+            }
+            releasePagesMemoryAndClose(pendingIds.toSet())
+        }
+    }
+
+    /**
+     * 确认放弃未保存修改，直接释放内存并关闭全部待关闭标签。
+     */
+    fun confirmDiscardAndClosePendingPages() {
+        val pendingIds = state.pendingCloseViewIds
+        if (pendingIds.isEmpty()) return
+        releasePagesMemoryAndClose(pendingIds.toSet())
+    }
+
+    /**
+     * 取消关闭待关闭标签弹窗。
+     */
+    fun cancelClosePendingPages() {
+        state = state.copy(pendingCloseViewIds = emptyList())
     }
 
     /**
@@ -247,6 +386,9 @@ class PageManagerDelegate(
         val targetPage = proj.studioPages.find { it.id == viewId } ?: return
         val clampedW = newWidth.coerceIn(100f, 10000f)
         val clampedH = newHeight.coerceIn(100f, 10000f)
+        if (kotlin.math.abs(targetPage.width - clampedW) < 1e-4f &&
+            kotlin.math.abs(targetPage.height - clampedH) < 1e-4f
+        ) return
         val updatedPage = targetPage.copy(width = clampedW, height = clampedH)
         val updatedPages = proj.studioPages.map { if (it.id == viewId) updatedPage else it }
         val updatedProject = proj.copy(studioPages = updatedPages)
@@ -254,7 +396,7 @@ class PageManagerDelegate(
             project = updatedProject,
             canvasWidth = if (state.currentViewId == viewId) clampedW else state.canvasWidth,
             canvasHeight = if (state.currentViewId == viewId) clampedH else state.canvasHeight,
-            isDirty = true
+            dirtyPageIds = state.dirtyPageIds + viewId
         )
     }
 
@@ -276,6 +418,10 @@ class PageManagerDelegate(
     fun createView(name: String, width: Float, height: Float, repo: TemplateRepository) {
         val proj = state.project ?: return
         val viewId = name.trim().ifBlank { "View_${proj.studioPages.size + 1}" }
+        if (proj.studioPages.any { it.id.equals(viewId, ignoreCase = true) }) {
+            Toast.show("视图名称 \"$viewId\" 已存在（跨文件夹不可重名）", ToastType.ERROR)
+            return
+        }
         val newPage = UIStudioPage(
             id = viewId,
             width = width,
@@ -296,7 +442,7 @@ class PageManagerDelegate(
             leftBottomTab = UIStudioLeftBottomTab.HIERARCHY
         )
         scope.launch {
-            repo.saveTemplate(updatedProject.projectId, updatedProject)
+            repo.saveTemplate(updatedProject.projectId, updatedProject, unloadedPageIds = state.unloadedPageIds)
         }
         viewport.saveWorkspaceLayout()
         Toast.show("成功创建视图: $viewId", ToastType.SUCCESS)
@@ -331,38 +477,60 @@ class PageManagerDelegate(
             leftBottomTab = UIStudioLeftBottomTab.HIERARCHY
         )
         scope.launch {
-            repo.saveTemplate(updatedProject.projectId, updatedProject)
+            repo.saveTemplate(updatedProject.projectId, updatedProject, unloadedPageIds = state.unloadedPageIds)
         }
         viewport.saveWorkspaceLayout()
         Toast.show("已克隆视图: $newViewId", ToastType.SUCCESS)
     }
 
     /**
-     * 删除指定视图界面。
+     * 更新当前活跃交互焦点区域，用于精准分发 Delete 等快捷键。
+     */
+    fun setFocusArea(area: UIStudioFocusArea) {
+        if (state.activeFocusArea != area) {
+            state = state.copy(activeFocusArea = area)
+        }
+    }
+
+    /**
+     * 删除指定视图界面（支持删空全部视图，删空后画布显示空态引导）。
      */
     fun deleteView(viewId: String, repo: TemplateRepository) {
         val proj = state.project ?: return
-        if (proj.studioPages.size <= 1) {
-            Toast.show("至少保留一个主视图界面", ToastType.INFO)
-            return
-        }
+        val currentOpen = state.openViewIds
         val updatedPages = proj.studioPages.filterNot { it.id == viewId }
-        val updatedOpen = state.openViewIds.filterNot { it == viewId }
-        val nextViewId = if (state.currentViewId == viewId) updatedPages.firstOrNull()?.id else state.currentViewId
+        val updatedOpen = currentOpen.filterNot { it == viewId }
+        // 若删除的是当前激活的视图，优先切换至相邻已打开标签页；若已无打开标签则清空 currentViewId
+        val nextViewId = if (state.currentViewId == viewId) {
+            if (updatedOpen.isNotEmpty()) {
+                val idx = currentOpen.indexOf(viewId)
+                val nextIdx = (idx - 1).coerceAtLeast(0)
+                updatedOpen.getOrNull(nextIdx) ?: updatedOpen.firstOrNull()
+            } else {
+                null
+            }
+        } else {
+            state.currentViewId
+        }
         val nextPage = updatedPages.find { it.id == nextViewId }
         val updatedProject = proj.copy(studioPages = updatedPages)
         state = state.copy(
             project = updatedProject,
             openViewIds = updatedOpen,
             currentViewId = nextViewId,
-            canvasWidth = nextPage?.width ?: 1920f,
-            canvasHeight = nextPage?.height ?: 1080f,
+            openContainerTabs = emptyList(),
+            activeContainerId = null,
+            canvasWidth = nextPage?.width ?: state.canvasWidth,
+            canvasHeight = nextPage?.height ?: state.canvasHeight,
             selectedBlockId = null,
             deletingView = null,
             leftBottomTab = if (nextViewId != null) UIStudioLeftBottomTab.HIERARCHY else state.leftBottomTab
         )
+        if (nextViewId != null) {
+            viewport.restoreViewportOrDefault(nextViewId)
+        }
         scope.launch {
-            repo.saveTemplate(updatedProject.projectId, updatedProject)
+            repo.saveTemplate(updatedProject.projectId, updatedProject, unloadedPageIds = state.unloadedPageIds)
         }
         viewport.saveWorkspaceLayout()
         Toast.show("已删除视图", ToastType.INFO)
@@ -409,6 +577,294 @@ class PageManagerDelegate(
      */
     fun closeNewViewDialog() {
         state = state.copy(isNewViewDialogVisible = false)
+    }
+
+    /**
+     * 打开新建视图逻辑文件夹弹窗。
+     */
+    fun openNewViewFolderDialog(parentFolderId: String? = null) {
+        state = state.copy(
+            isNewViewFolderDialogVisible = true,
+            targetParentViewFolderId = parentFolderId
+        )
+    }
+
+    /**
+     * 关闭新建视图逻辑文件夹弹窗。
+     */
+    fun closeNewViewFolderDialog() {
+        state = state.copy(
+            isNewViewFolderDialogVisible = false,
+            targetParentViewFolderId = null
+        )
+    }
+
+    /**
+     * 创建视图逻辑文件夹（支持嵌套子文件夹）。
+     */
+    fun createViewFolder(name: String, repo: TemplateRepository) {
+        val proj = state.project ?: return
+        val trimmed = name.trim()
+        if (trimmed.isBlank()) {
+            Toast.show("文件夹名称不能为空", ToastType.ERROR)
+            return
+        }
+        val parentId = state.targetParentViewFolderId
+        if (proj.studioViewFolders.any { it.parentId == parentId && it.name.equals(trimmed, ignoreCase = true) }) {
+            Toast.show("同级目录下已存在文件夹 \"$trimmed\"", ToastType.ERROR)
+            return
+        }
+        val newFolder = UIViewFolder(
+            id = "vf_${getCurrentTimeMillis()}_${proj.studioViewFolders.size + 1}",
+            name = trimmed,
+            parentId = parentId
+        )
+        val updatedFolders = proj.studioViewFolders + newFolder
+        val updatedProject = proj.copy(studioViewFolders = updatedFolders)
+        val updatedExpanded = buildSet {
+            addAll(state.expandedViewFolderIds)
+            add(newFolder.id)
+            if (parentId != null) add(parentId)
+        }
+        state = state.copy(
+            project = updatedProject,
+            expandedViewFolderIds = updatedExpanded,
+            isNewViewFolderDialogVisible = false,
+            targetParentViewFolderId = null
+        )
+        scope.launch {
+            repo.saveTemplate(updatedProject.projectId, updatedProject, unloadedPageIds = state.unloadedPageIds)
+        }
+        Toast.show("已创建视图文件夹: $trimmed", ToastType.SUCCESS)
+    }
+
+    fun startRenameViewFolder(folder: UIViewFolder) {
+        state = state.copy(renamingViewFolder = folder)
+    }
+
+    fun cancelRenameViewFolder() {
+        state = state.copy(renamingViewFolder = null)
+    }
+
+    fun commitRenameViewFolder(folderId: String, newName: String, repo: TemplateRepository) {
+        val proj = state.project ?: return
+        val trimmed = newName.trim()
+        val target = proj.studioViewFolders.find { it.id == folderId } ?: return
+        if (trimmed.isBlank() || trimmed == target.name) {
+            state = state.copy(renamingViewFolder = null)
+            return
+        }
+        if (proj.studioViewFolders.any { it.id != folderId && it.parentId == target.parentId && it.name.equals(trimmed, ignoreCase = true) }) {
+            Toast.show("同级目录下已存在文件夹 \"$trimmed\"", ToastType.ERROR)
+            return
+        }
+        val updatedFolders = proj.studioViewFolders.map { if (it.id == folderId) it.copy(name = trimmed) else it }
+        val updatedProject = proj.copy(studioViewFolders = updatedFolders)
+        state = state.copy(
+            project = updatedProject,
+            renamingViewFolder = null
+        )
+        scope.launch {
+            repo.saveTemplate(updatedProject.projectId, updatedProject, unloadedPageIds = state.unloadedPageIds)
+        }
+        Toast.show("已重命名文件夹为: $trimmed", ToastType.SUCCESS)
+    }
+
+    fun requestDeleteViewFolder(folder: UIViewFolder) {
+        state = state.copy(deletingViewFolder = folder)
+    }
+
+    fun cancelDeleteViewFolder() {
+        state = state.copy(deletingViewFolder = null)
+    }
+
+    /**
+     * 递归收集指定文件夹及其所有后代子文件夹的 ID 集合。
+     */
+    private fun collectDescendantFolderIds(rootFolderId: String, allFolders: List<UIViewFolder>): Set<String> {
+        val result = mutableSetOf(rootFolderId)
+        val queue = ArrayDeque<String>()
+        queue.add(rootFolderId)
+        while (queue.isNotEmpty()) {
+            val currentId = queue.removeFirst()
+            allFolders.filter { it.parentId == currentId }.forEach { child ->
+                if (result.add(child.id)) {
+                    queue.add(child.id)
+                }
+            }
+        }
+        return result
+    }
+
+    /**
+     * 级联删除视图文件夹：一并删除该文件夹、所有子文件夹及内部包含的全部视图界面，并同步清理标签页与磁盘页面文件。
+     */
+    fun confirmDeleteViewFolder(repo: TemplateRepository) {
+        val proj = state.project ?: return
+        val target = state.deletingViewFolder ?: return
+
+        val folderIdsToDelete = collectDescendantFolderIds(target.id, proj.studioViewFolders)
+        val viewIdsToDelete = proj.studioPages
+            .filter { it.folderId != null && folderIdsToDelete.contains(it.folderId) }
+            .map { it.id }
+            .toSet()
+
+        val updatedFolders = proj.studioViewFolders.filterNot { folderIdsToDelete.contains(it.id) }
+        val updatedPages = proj.studioPages.filterNot { viewIdsToDelete.contains(it.id) }
+        val currentOpen = state.openViewIds
+        val updatedOpen = currentOpen.filterNot { viewIdsToDelete.contains(it) }
+
+        val nextViewId = if (state.currentViewId != null && viewIdsToDelete.contains(state.currentViewId)) {
+            if (updatedOpen.isNotEmpty()) {
+                val idx = currentOpen.indexOf(state.currentViewId)
+                val nextIdx = (idx - 1).coerceAtLeast(0)
+                updatedOpen.getOrNull(nextIdx) ?: updatedOpen.firstOrNull()
+            } else {
+                null
+            }
+        } else {
+            state.currentViewId
+        }
+        val nextPage = updatedPages.find { it.id == nextViewId }
+
+        val updatedProject = proj.copy(
+            studioViewFolders = updatedFolders,
+            studioPages = updatedPages
+        )
+        val isCurrentDeleted = state.currentViewId != null && viewIdsToDelete.contains(state.currentViewId)
+        state = state.copy(
+            project = updatedProject,
+            openViewIds = updatedOpen,
+            currentViewId = nextViewId,
+            openContainerTabs = if (isCurrentDeleted) emptyList() else state.openContainerTabs,
+            activeContainerId = if (isCurrentDeleted) null else state.activeContainerId,
+            canvasWidth = nextPage?.width ?: state.canvasWidth,
+            canvasHeight = nextPage?.height ?: state.canvasHeight,
+            selectedBlockId = if (isCurrentDeleted) null else state.selectedBlockId,
+            deletingViewFolder = null,
+            expandedViewFolderIds = state.expandedViewFolderIds - folderIdsToDelete
+        )
+        if (isCurrentDeleted && nextViewId != null) {
+            viewport.restoreViewportOrDefault(nextViewId)
+        }
+        scope.launch {
+            repo.saveTemplate(updatedProject.projectId, updatedProject, unloadedPageIds = state.unloadedPageIds)
+        }
+        viewport.saveWorkspaceLayout()
+        Toast.show("已删除文件夹「${target.name}」及内部 ${viewIdsToDelete.size} 个视图", ToastType.INFO)
+    }
+
+    fun toggleViewFolderExpand(folderId: String) {
+        val current = state.expandedViewFolderIds
+        val updated = if (current.contains(folderId)) current - folderId else current + folderId
+        state = state.copy(expandedViewFolderIds = updated)
+    }
+
+    fun setHoveredViewFolderId(folderId: String?) {
+        if (state.hoveredViewFolderId != folderId) {
+            state = state.copy(hoveredViewFolderId = folderId)
+        }
+    }
+
+    /**
+     * 移动视图至指定逻辑文件夹（targetFolderId 为 null 表示移回根目录）。
+     */
+    fun moveViewToFolder(viewId: String, targetFolderId: String?, repo: TemplateRepository) {
+        val proj = state.project ?: return
+        val targetPage = proj.studioPages.find { it.id == viewId } ?: return
+        if (targetPage.folderId == targetFolderId) return
+        val updatedPages = proj.studioPages.map {
+            if (it.id == viewId) it.copy(folderId = targetFolderId) else it
+        }
+        val updatedProject = proj.copy(studioPages = updatedPages)
+        val updatedExpanded = if (targetFolderId != null) state.expandedViewFolderIds + targetFolderId else state.expandedViewFolderIds
+        state = state.copy(
+            project = updatedProject,
+            expandedViewFolderIds = updatedExpanded,
+            hoveredViewFolderId = null
+        )
+        scope.launch {
+            repo.saveStudioPage(updatedProject.projectId, targetPage.copy(folderId = targetFolderId))
+            repo.saveTemplate(updatedProject.projectId, updatedProject, unloadedPageIds = state.unloadedPageIds)
+        }
+        val folderName = targetFolderId?.let { id -> updatedProject.studioViewFolders.find { it.id == id }?.name } ?: "根目录"
+        Toast.show("已将「$viewId」移动至 $folderName", ToastType.SUCCESS)
+    }
+
+    /**
+     * 导入内置可编辑视图模板包（init / common）：
+     * - 自动创建或复用对应顶级逻辑文件夹（导出时强制合包为 {packageKey}.json）；
+     * - 全局查重，已存在的同名视图自动跳过不覆盖；
+     * - 同步通过 StudioAssetManagerService 单一事实源导入模板引用的切片资源。
+     */
+    fun addBuiltInTemplatePackage(type: BuiltInViewPackageType, repo: TemplateRepository) {
+        val proj = state.project ?: return
+        val existingRootFolder = proj.studioViewFolders.find {
+            it.parentId == null && it.name.equals(type.packageKey, ignoreCase = true)
+        }
+        val targetFolder = existingRootFolder ?: UIViewFolder(
+            id = "vf_builtin_${type.packageKey}_${getCurrentTimeMillis()}",
+            name = type.packageKey,
+            parentId = null
+        )
+        val updatedFolders = if (existingRootFolder == null) proj.studioViewFolders + targetFolder else proj.studioViewFolders
+        val candidatePages = BuiltInViewTemplates.createPages(type, targetFolder.id)
+
+        val existingIdsLower = proj.studioPages.map { it.id.lowercase() }.toMutableSet()
+        val addedPages = mutableListOf<UIStudioPage>()
+        val skippedIds = mutableListOf<String>()
+
+        for (page in candidatePages) {
+            if (existingIdsLower.contains(page.id.lowercase())) {
+                skippedIds.add(page.id)
+            } else {
+                existingIdsLower.add(page.id.lowercase())
+                addedPages.add(page)
+            }
+        }
+
+        if (addedPages.isEmpty()) {
+            Toast.show("内置模板「${type.packageKey}」中的视图均已存在，未重复添加", ToastType.INFO)
+            return
+        }
+
+        val updatedPages = proj.studioPages + addedPages
+        val updatedProject = proj.copy(
+            studioPages = updatedPages,
+            studioViewFolders = updatedFolders
+        )
+        val firstNew = addedPages.first()
+        state = state.copy(
+            project = updatedProject,
+            expandedViewFolderIds = state.expandedViewFolderIds + targetFolder.id,
+            openViewIds = if (state.openViewIds.contains(firstNew.id)) state.openViewIds else state.openViewIds + firstNew.id,
+            currentViewId = firstNew.id,
+            canvasWidth = firstNew.width,
+            canvasHeight = firstNew.height,
+            selectedBlockId = null,
+            leftBottomTab = UIStudioLeftBottomTab.HIERARCHY
+        )
+        scope.launch {
+            repo.saveTemplate(updatedProject.projectId, updatedProject, unloadedPageIds = state.unloadedPageIds)
+            val assetBytesMap = BuiltInTemplateResourceLoader.loadAssetBytes(type.packageKey)
+            for ((fileName, bytes) in assetBytesMap) {
+                StudioAssetManagerService.saveImageToLibrary(
+                    projectName = updatedProject.projectId,
+                    imageBytes = bytes,
+                    fileName = fileName,
+                    folderPath = type.packageKey,
+                    isTransparent = true,
+                    autoRemoveBg = false,
+                    conflictPolicy = NameConflictPolicy.OVERWRITE,
+                    storage = repo.fileStorage,
+                    syncActiveWorkspace = true,
+                    showToast = false
+                )
+            }
+        }
+        viewport.saveWorkspaceLayout()
+        val skipTip = if (skippedIds.isNotEmpty()) "（跳过重名: ${skippedIds.joinToString()}）" else ""
+        Toast.show("已添加内置模板「${type.packageKey}」共 ${addedPages.size} 个可编辑视图$skipTip", ToastType.SUCCESS)
     }
 
     /**
@@ -507,12 +963,11 @@ class PageManagerDelegate(
             openViewIds = updatedOpen,
             undoStack = newUndo,
             redoStack = emptyList(),
-            isDirty = true,
             isRepairingNesting = false
         )
 
         scope.launch {
-            repo.saveTemplate(updatedProject.projectId, updatedProject)
+            repo.saveTemplate(updatedProject.projectId, updatedProject, unloadedPageIds = state.unloadedPageIds)
             Toast.show("修复完成：已自动新建 ${newPageIds.size} 个独立页面，双击组件即可编辑", ToastType.SUCCESS)
         }
     }

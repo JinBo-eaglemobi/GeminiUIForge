@@ -32,6 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * AppMenu 标准行项组件
@@ -58,13 +60,13 @@ fun AppMenuItemRow(
 
     val baseAlpha = if (isEnabled) 1.0f else 0.45f
     val backgroundColor = when {
-        isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isHovered && isEnabled) 0.65f else 0.45f)
+        isSelected -> MaterialTheme.colorScheme.selectedBackground
         isHovered && isEnabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
         else -> Color.Transparent
     }
 
     val borderModifier = if (isSelected) {
-        Modifier.border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f), AppShapes.small)
+        Modifier.border(1.dp, MaterialTheme.colorScheme.selectedBorder, AppShapes.small)
     } else {
         Modifier
     }
@@ -91,7 +93,7 @@ fun AppMenuItemRow(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(spacing.iconStandardSize),
-                tint = iconTint ?: if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = baseAlpha)
+                tint = iconTint ?: if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = baseAlpha)
             )
         }
 
@@ -104,7 +106,7 @@ fun AppMenuItemRow(
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                 ),
-                color = textColor ?: if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = baseAlpha),
+                color = textColor ?: if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = baseAlpha),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -122,13 +124,13 @@ fun AppMenuItemRow(
         if (!trailingBadge.isNullOrBlank()) {
             Surface(
                 shape = AppShapes.extraSmall,
-                color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                color = if (isSelected) MaterialTheme.colorScheme.selectedBackground else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                 modifier = Modifier.padding(horizontal = 2.dp)
             ) {
                 Text(
                     text = trailingBadge,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                 )
             }
@@ -141,7 +143,7 @@ fun AppMenuItemRow(
                 imageVector = Icons.Default.Check,
                 contentDescription = "Selected",
                 modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.onSurface
             )
         }
     }

@@ -16,6 +16,7 @@ import uiforge.composeapp.generated.resources.Res
 import uiforge.composeapp.generated.resources.question_badge_recommended
 import org.jetbrains.compose.resources.stringResource
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
 
 /**
  * 问询弹窗选项卡片：label + description 双行结构 + 推荐徽章 + 单选/多选指示器
@@ -81,12 +82,12 @@ fun QuestionOptionCard(
                         Spacer(Modifier.width(spacing.small))
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.selectedBackground
                         ) {
                             Text(
                                 text = stringResource(Res.string.question_badge_recommended),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimary,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.padding(
                                     horizontal = spacing.extraSmall + 2.dp,
                                     vertical = 2.dp

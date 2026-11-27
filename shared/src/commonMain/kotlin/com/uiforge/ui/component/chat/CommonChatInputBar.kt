@@ -69,6 +69,8 @@ import com.uiforge.model.skill.SkillActivationMode
 import com.uiforge.model.skill.UiStudioSkill
 import com.uiforge.service.canvas.CanvasSnapshotMode
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.utils.Toast
 import com.uiforge.utils.readLocalFileBytes
 import com.uiforge.model.ModelStudioGroup
@@ -322,10 +324,6 @@ fun CommonChatInputBar(
             )
     ) {
         val containerWidth = maxWidth
-        val effectiveDialogWidth = config.dialogWidth ?: containerWidth
-        // ★ 核心动态响应式视口：浮层菜单统一严格按视口宽度的 85% 计算，最大高度占视口高度的 70%
-        val adaptiveMenuWidth = effectiveDialogWidth * 0.85f
-        val dynamicMenuMaxHeight = config.dialogHeight?.let { it * 0.70f } ?: 520.dp
 
         Surface(
             color = MaterialTheme.colorScheme.surface,
@@ -526,7 +524,7 @@ fun CommonChatInputBar(
                             }
                         },
                     shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f)
+                    color = MaterialTheme.colorScheme.selectedBackground
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -537,12 +535,12 @@ fun CommonChatInputBar(
                             Icons.Default.AutoAwesome,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "检测到排版视觉咨询，点击一键挂载当前画布截图 📷",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -671,7 +669,7 @@ fun CommonChatInputBar(
                     },
                 shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    focusedBorderColor = MaterialTheme.colorScheme.selectedBorder,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                 )
             )
@@ -722,7 +720,7 @@ fun CommonChatInputBar(
                                 Icons.Default.AlternateEmail,
                                 contentDescription = "引用上下文",
                                 modifier = Modifier.size(18.dp),
-                                tint = if (mentionState.isMentionMenuVisible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = if (mentionState.isMentionMenuVisible) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -761,7 +759,7 @@ fun CommonChatInputBar(
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(16.dp),
                                         strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 } else {
                                     Icon(
@@ -826,10 +824,7 @@ fun CommonChatInputBar(
                         activeSkills = activeSkills,
                         currentMode = skillMode,
                         onModeChanged = onSkillModeChanged,
-                        isIconOnly = isUltraNarrow,
-                        minMenuWidth = 340.dp,
-                        maxMenuWidth = adaptiveMenuWidth,
-                        maxMenuHeight = dynamicMenuMaxHeight
+                        isIconOnly = isUltraNarrow
                     )
 
                     // 动态模型选择器（对齐公用旗舰 DropdownMenu 下拉卡片菜单）
@@ -853,7 +848,7 @@ fun CommonChatInputBar(
                                             imageVector = Icons.Default.SmartToy,
                                             contentDescription = "模型",
                                             modifier = Modifier.size(16.dp),
-                                            tint = MaterialTheme.colorScheme.primary
+                                            tint = MaterialTheme.colorScheme.onSurface
                                         )
                                     }
                                 } else {
@@ -886,9 +881,7 @@ fun CommonChatInputBar(
                                 selectedModel = selectedModel,
                                 onModelSelected = onModelSelected,
                                 onDismissRequest = { isModelMenuExpanded = false },
-                                minMenuWidth = modelBtnWidthDp,
-                                maxMenuWidth = adaptiveMenuWidth,
-                                maxMenuHeight = dynamicMenuMaxHeight
+                                anchorWidth = modelBtnWidthDp
                             )
                         }
                     }
@@ -900,7 +893,6 @@ fun CommonChatInputBar(
                         onLevelSelected = onThinkingLevelSelected,
                         useShortLabel = true,
                         isIconOnly = isUltraNarrow,
-                        maxMenuHeight = dynamicMenuMaxHeight,
                         offset = DpOffset(0.dp, (-8).dp)
                     )
 

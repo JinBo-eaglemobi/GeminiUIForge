@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,6 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.uiforge.model.skill.UiStudioSkill
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.appSwitchColors
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * 独立的单个技能配置与加载开关卡片组件
@@ -51,7 +53,7 @@ fun SkillItemCard(
     }
 
     val cardBorder = if (isEnabled) {
-        colorScheme.primary.copy(alpha = 0.35f)
+        colorScheme.selectedBorder
     } else {
         colorScheme.outlineVariant.copy(alpha = 0.25f)
     }
@@ -75,7 +77,7 @@ fun SkillItemCard(
                 .alpha(contentAlpha)
                 .clip(CircleShape)
                 .background(
-                    if (isEnabled) colorScheme.primaryContainer else colorScheme.surfaceVariant
+                    if (isEnabled) colorScheme.selectedBackground else colorScheme.surfaceVariant
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -83,7 +85,7 @@ fun SkillItemCard(
                 imageVector = Icons.Default.Bolt,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = if (isEnabled) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant
+                tint = if (isEnabled) colorScheme.onSurface else colorScheme.onSurfaceVariant
             )
         }
 
@@ -101,8 +103,7 @@ fun SkillItemCard(
                 Text(
                     text = skill.name,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp
+                        fontWeight = FontWeight.SemiBold
                     ),
                     color = colorScheme.onSurface,
                     maxLines = 1,
@@ -113,7 +114,6 @@ fun SkillItemCard(
             Text(
                 text = skill.description,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 11.sp,
                     lineHeight = 15.sp
                 ),
                 color = colorScheme.onSurfaceVariant,
@@ -126,12 +126,7 @@ fun SkillItemCard(
         Switch(
             checked = isEnabled,
             onCheckedChange = onToggle,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = colorScheme.onPrimary,
-                checkedTrackColor = colorScheme.primary,
-                uncheckedThumbColor = colorScheme.outline,
-                uncheckedTrackColor = colorScheme.surfaceVariant
-            ),
+            colors = colorScheme.appSwitchColors(),
             modifier = Modifier.padding(start = spacing.extraSmall)
         )
     }

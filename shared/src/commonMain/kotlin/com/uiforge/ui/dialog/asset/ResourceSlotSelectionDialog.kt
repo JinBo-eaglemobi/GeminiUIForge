@@ -23,6 +23,8 @@ import com.uiforge.model.ui.UIBlock
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 
 /**
  * 通用组件多资源槽位（Resource Slots）多选应用弹窗。
@@ -67,14 +69,14 @@ fun ResourceSlotSelectionDialog(
                 ) {
                     Surface(
                         shape = AppShapes.small,
-                        color = MaterialTheme.colorScheme.primaryContainer,
+                        color = MaterialTheme.colorScheme.selectedBackground,
                         modifier = Modifier.size(36.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.Layers,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -107,11 +109,11 @@ fun ResourceSlotSelectionDialog(
 
                         Surface(
                             shape = AppShapes.medium,
-                            color = if (isChecked) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+                            color = if (isChecked) MaterialTheme.colorScheme.selectedBackground
                             else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
                             border = androidx.compose.foundation.BorderStroke(
                                 1.dp,
-                                if (isChecked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                if (isChecked) MaterialTheme.colorScheme.selectedBorder else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()

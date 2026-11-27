@@ -26,7 +26,6 @@ import com.uiforge.ui.theme.badgeContent
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -39,7 +38,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.PopupProperties
 import com.uiforge.model.skill.UiStudioSkill
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
@@ -57,9 +55,7 @@ fun CommonSkillSelectionMenu(
     onDismissRequest: () -> Unit,
     onRefresh: (() -> Unit)? = null,
     onOpenDirectory: (() -> Unit)? = null,
-    minMenuWidth: Dp = 380.dp,
-    maxMenuWidth: Dp = 500.dp,
-    maxMenuHeight: Dp = 520.dp,
+    anchorWidth: Dp? = null,
     offset: DpOffset = DpOffset(0.dp, (-8).dp),
     modifier: Modifier = Modifier
 ) {
@@ -72,8 +68,8 @@ fun CommonSkillSelectionMenu(
         onDismissRequest = onDismissRequest,
         onItemSelected = { },
         tier = AppMenuTier.WIDE,
+        anchorWidth = anchorWidth,
         offset = offset,
-        maxMenuHeight = maxMenuHeight,
         modifier = modifier,
         headerContent = {
             // 1. 顶部 Header：技能列表信息与总览徽章

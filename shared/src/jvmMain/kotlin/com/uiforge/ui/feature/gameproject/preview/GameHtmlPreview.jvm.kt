@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.uiforge.ui.theme.success
 import uiforge.composeapp.generated.resources.Res
 import uiforge.composeapp.generated.resources.gp_cef_auto_download
 import uiforge.composeapp.generated.resources.gp_cef_dl_stats
@@ -732,7 +733,7 @@ actual fun GameHtmlPreview(
                             modifier = Modifier.fillMaxWidth(0.7f).height(4.dp),
                             color = when (chunk.status) {
                                 ChunkStatus.ACTIVE -> MaterialTheme.colorScheme.primary
-                                ChunkStatus.DONE -> Color(0xFF4CAF50)
+                                ChunkStatus.DONE -> MaterialTheme.colorScheme.success
                                 ChunkStatus.SKIPPED -> MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                                 ChunkStatus.PENDING -> MaterialTheme.colorScheme.outlineVariant
                             }

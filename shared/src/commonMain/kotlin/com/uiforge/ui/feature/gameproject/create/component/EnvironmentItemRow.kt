@@ -9,6 +9,7 @@ import uiforge.composeapp.generated.resources.Res
 import uiforge.composeapp.generated.resources.gp_env_installed
 import uiforge.composeapp.generated.resources.gp_env_missing
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.success
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -37,7 +38,7 @@ fun EnvironmentItemRow(
                 stringResource(Res.string.gp_env_missing)
             },
             style = MaterialTheme.typography.bodyMedium,
-            color = if (installed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+            color = if (installed) MaterialTheme.colorScheme.success else MaterialTheme.colorScheme.error
         )
     }
 }

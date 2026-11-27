@@ -53,6 +53,7 @@ import com.uiforge.ui.component.tip
 import com.uiforge.ui.dialog.doc.DocumentPreviewDialog
 import com.uiforge.service.canvas.CanvasSnapshotMode
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.utils.Toast
 
 /**
@@ -271,7 +272,7 @@ fun CommonChatStudioContent(
                                                     Icons.Default.ChatBubbleOutline,
                                                     contentDescription = null,
                                                     modifier = Modifier.size(13.dp),
-                                                    tint = MaterialTheme.colorScheme.primary
+                                                    tint = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Spacer(Modifier.width(4.dp))
                                                 Text(
@@ -396,7 +397,7 @@ fun CommonChatStudioContent(
                                                     Icons.Default.AutoAwesome,
                                                     contentDescription = "智能压缩",
                                                     modifier = Modifier.size(19.dp),
-                                                    tint = if (isHighContext) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                    tint = if (isHighContext) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                             }
                                         }
@@ -408,8 +409,8 @@ fun CommonChatStudioContent(
                                             contentPadding = PaddingValues(horizontal = spacing.small, vertical = 4.dp),
                                             colors = if (isHighContext) {
                                                 ButtonDefaults.textButtonColors(
-                                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                                                    contentColor = MaterialTheme.colorScheme.primary
+                                                    containerColor = MaterialTheme.colorScheme.selectedBackground,
+                                                    contentColor = MaterialTheme.colorScheme.onSurface
                                                 )
                                             } else {
                                                 ButtonDefaults.textButtonColors(

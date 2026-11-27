@@ -88,7 +88,7 @@ fun AdvancedSettingsDialog(
                         Icon(
                             imageVector = Icons.Default.Palette,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(Modifier.width(spacing.small))
@@ -123,7 +123,7 @@ fun AdvancedSettingsDialog(
                     text = "🎨 风格参考图 (图生图全局美术先验)",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(spacing.small))
 
@@ -157,7 +157,7 @@ fun AdvancedSettingsDialog(
                                         Icons.Default.AddPhotoAlternate,
                                         contentDescription = null,
                                         modifier = Modifier.size(48.dp),
-                                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+                                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                     )
                                     Spacer(Modifier.height(spacing.small))
                                     Text(
@@ -217,7 +217,7 @@ fun AdvancedSettingsDialog(
                     text = "📝 全局风格提示词 (自动附加于所有模块的生成指令)",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(spacing.extraSmall))
 

@@ -23,6 +23,9 @@ import kotlinx.serialization.json.*
 import com.uiforge.model.ui.ResourceItem
 import com.uiforge.model.ui.UIBlock
 import com.uiforge.ui.common.VerticalScrollbarAdapter
+import com.uiforge.ui.component.AppMenu
+import com.uiforge.ui.component.AppMenuItemRow
+import com.uiforge.ui.component.AppMenuTier
 import com.uiforge.ui.component.dialog.AppDraggableAlertDialog
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.utils.looseJson
@@ -146,7 +149,7 @@ fun ResourceBindingDialog(
                             Text(
                                 text = stringResource(Res.string.res_binding_parent_limit),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
@@ -192,7 +195,7 @@ fun ResourceBindingDialog(
                             Text(
                                 text = stringResource(Res.string.res_binding_level_label, i + 1),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.width(36.dp)
                             )
 
@@ -219,38 +222,28 @@ fun ResourceBindingDialog(
                                     )
                                 }
 
-                                DropdownMenu(
+                                AppMenu(
                                     expanded = expandedStates[i] ?: false,
                                     onDismissRequest = { expandedStates[i] = false },
-                                    modifier = Modifier.width(280.dp)
+                                    tier = AppMenuTier.COMPACT
                                 ) {
                                     if (options.isEmpty()) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(Res.string.res_binding_empty), style = MaterialTheme.typography.bodySmall) },
-                                            onClick = { expandedStates[i] = false },
-                                            enabled = false
+                                        AppMenuItemRow(
+                                            title = stringResource(Res.string.res_binding_empty),
+                                            isEnabled = false,
+                                            onClick = { expandedStates[i] = false }
                                         )
                                     } else {
                                         options.forEach { optionItem ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Column {
-                                                        val displayName = if (!optionItem.type.isNullOrBlank()) {
-                                                            "${optionItem.type}（${optionItem.key}）"
-                                                        } else {
-                                                            optionItem.key
-                                                        }
-                                                        Text(displayName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                                                        if (optionItem.description.isNotBlank()) {
-                                                            Text(
-                                                                text = optionItem.description, 
-                                                                style = MaterialTheme.typography.labelSmall, 
-                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                lineHeight = 14.sp
-                                                            )
-                                                        }
-                                                    }
-                                                },
+                                            val displayName = if (!optionItem.type.isNullOrBlank()) {
+                                                "${optionItem.type}（${optionItem.key}）"
+                                            } else {
+                                                optionItem.key
+                                            }
+                                            AppMenuItemRow(
+                                                title = displayName,
+                                                subtitle = optionItem.description.takeIf { it.isNotBlank() },
+                                                isSelected = optionItem.key == selectedValue,
                                                 onClick = {
                                                     // 更改值：清除后面所有级别的选择，防止数据不一致
                                                     while (selections.size > i) {
@@ -354,7 +347,7 @@ fun ResourceBindingDialog(
                         Text(
                             text = stringResource(Res.string.res_binding_explanation),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold
                         )
                         // 资源说明支持选择复制（绑定决策时可直接复制描述文本）

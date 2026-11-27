@@ -46,6 +46,10 @@ import com.uiforge.service.mcp.McpTrafficRecord
 import com.uiforge.ui.component.markdown.AppMarkdownCodeBlock
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.AppShapes
+import com.uiforge.ui.theme.inboundBadge
+import com.uiforge.ui.theme.outboundBadge
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.utils.looseJson
 import com.uiforge.utils.unwrapJsonStringsForDisplay
 import kotlin.time.Instant
@@ -64,7 +68,7 @@ fun TrafficRecordItem(
     modifier: Modifier = Modifier
 ) {
     val isInbound = record.direction == McpTrafficDirection.INBOUND
-    val dirColor = if (isInbound) Color(0xFF00ACC1) else Color(0xFF8E24AA)
+    val dirColor = if (isInbound) MaterialTheme.colorScheme.inboundBadge else MaterialTheme.colorScheme.outboundBadge
 
     val timeStr = remember(record.timestamp) {
         Instant.fromEpochMilliseconds(record.timestamp)
@@ -266,8 +270,8 @@ fun TrafficRecordItem(
                     // 【指令用途解释卡片】
                     Surface(
                         shape = AppShapes.small,
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                        color = MaterialTheme.colorScheme.selectedBackground,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder.copy(alpha = 0.35f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -277,7 +281,7 @@ fun TrafficRecordItem(
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(14.dp)
                             )
                             Spacer(Modifier.width(6.dp))

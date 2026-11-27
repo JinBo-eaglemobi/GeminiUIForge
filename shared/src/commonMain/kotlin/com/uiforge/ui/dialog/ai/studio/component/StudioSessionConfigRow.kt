@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.PopupProperties
 import com.uiforge.model.GeminiModel
 import com.uiforge.model.ModelStudioGroup
 import com.uiforge.model.ModelStudioMeta
@@ -49,8 +48,6 @@ fun StudioSessionConfigRow(
     onCountSelected: (Int) -> Unit,
     currentThinkingLevel: ThinkingLevel = ThinkingLevel.OFF,
     onThinkingLevelSelected: (ThinkingLevel) -> Unit = {},
-    maxMenuWidth: Dp = 480.dp,
-    maxMenuHeight: Dp? = null,
     modifier: Modifier = Modifier
 ) {
     val spacing = LocalAppSpacing.current
@@ -108,7 +105,7 @@ fun StudioSessionConfigRow(
                         AppMenuSectionHeader(
                             title = group.title,
                             icon = group.icon,
-                            iconTint = group.brandColor
+                            iconTint = group.resolveBrandColor()
                         )
 
                         groupModels.forEach { meta ->
@@ -248,14 +245,14 @@ private fun ModelMenuItemCard(
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                     Surface(
                         shape = CircleShape,
-                        color = meta.group.brandColor.copy(alpha = 0.15f),
+                        color = meta.group.resolveBrandColor().copy(alpha = 0.15f),
                         modifier = Modifier.size(20.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = meta.group.icon,
                                 contentDescription = null,
-                                tint = meta.group.brandColor,
+                                tint = meta.group.resolveBrandColor(),
                                 modifier = Modifier.size(12.dp)
                             )
                         }

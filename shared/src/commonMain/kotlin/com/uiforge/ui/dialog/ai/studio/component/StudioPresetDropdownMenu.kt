@@ -23,7 +23,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.PopupProperties
 import com.uiforge.manager.MattingPreset
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.component.AppMenu
@@ -63,8 +62,6 @@ fun StudioPresetDropdownMenu(
     presets: List<MattingPreset>,
     selectedPresetId: String?,
     onPresetSelected: (MattingPreset) -> Unit,
-    maxMenuWidth: Dp = 680.dp,
-    maxMenuHeight: Dp? = null,
     modifier: Modifier = Modifier
 ) {
     val spacing = LocalAppSpacing.current

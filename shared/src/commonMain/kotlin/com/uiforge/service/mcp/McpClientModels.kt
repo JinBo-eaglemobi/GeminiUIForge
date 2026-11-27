@@ -13,7 +13,8 @@ enum class McpClientType(
     CLAUDE_CODE("Claude Code", "支持 ~/.claude.json"),
     CLAUDE_DESKTOP("Claude Desktop", "支持 Claude Desktop 官方桌面端客户端配置"),
     GEMINI_CLI("Gemini CLI", "支持 ~/.gemini/settings.json"),
-    CURSOR("Cursor", "支持 ~/.cursor/mcp.json", supportsDisabledConfig = true, disabledSyntaxTip = "\"disabled\": true")
+    CURSOR("Cursor", "支持 ~/.cursor/mcp.json", supportsDisabledConfig = true, disabledSyntaxTip = "\"disabled\": true"),
+    ANTIGRAVITY("Antigravity", "支持 ~/.gemini/config/mcp_config.json", supportsDisabledConfig = true, disabledSyntaxTip = "\"disabled\": true")
 }
 
 /**

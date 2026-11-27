@@ -21,6 +21,7 @@ import com.uiforge.ui.component.AppMenuItemRow
 import com.uiforge.ui.component.AppMenuTier
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -75,7 +76,7 @@ fun TrafficListToolbar(
                 Box(
                     modifier = Modifier
                         .clip(AppShapes.extraSmall)
-                        .background(if (isAllSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+                        .background(if (isAllSelected) MaterialTheme.colorScheme.selectedBackground else androidx.compose.ui.graphics.Color.Transparent)
                         .clickable(enabled = isEnabled) { onDirectionFilterChange(null) }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center
@@ -83,7 +84,7 @@ fun TrafficListToolbar(
                     Text(
                         text = stringResource(Res.string.traffic_filter_all),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isAllSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (isAllSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -92,7 +93,7 @@ fun TrafficListToolbar(
                 Box(
                     modifier = Modifier
                         .clip(AppShapes.extraSmall)
-                        .background(if (isReqSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+                        .background(if (isReqSelected) MaterialTheme.colorScheme.selectedBackground else androidx.compose.ui.graphics.Color.Transparent)
                         .clickable(enabled = isEnabled) { onDirectionFilterChange(TrafficDirection.REQ) }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center
@@ -100,7 +101,7 @@ fun TrafficListToolbar(
                     Text(
                         text = stringResource(Res.string.traffic_filter_req),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isReqSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (isReqSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -109,7 +110,7 @@ fun TrafficListToolbar(
                 Box(
                     modifier = Modifier
                         .clip(AppShapes.extraSmall)
-                        .background(if (isRespSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+                        .background(if (isRespSelected) MaterialTheme.colorScheme.selectedBackground else androidx.compose.ui.graphics.Color.Transparent)
                         .clickable(enabled = isEnabled) { onDirectionFilterChange(TrafficDirection.RESP) }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center
@@ -117,7 +118,7 @@ fun TrafficListToolbar(
                     Text(
                         text = stringResource(Res.string.traffic_filter_resp),
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isRespSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (isRespSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

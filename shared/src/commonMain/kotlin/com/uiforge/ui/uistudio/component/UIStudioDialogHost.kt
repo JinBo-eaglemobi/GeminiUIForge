@@ -1,0 +1,297 @@
+package com.uiforge.ui.uistudio.component
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import com.uiforge.data.repository.TemplateRepository
+import com.uiforge.model.app.AppScreen
+import com.uiforge.model.assetsheet.NormalizedAssetItem
+import com.uiforge.ui.component.AppButton
+import com.uiforge.ui.component.AppButtonTier
+import com.uiforge.ui.component.AppButtonVariant
+import com.uiforge.ui.component.dialog.AppDraggableAlertDialog
+import com.uiforge.ui.dialog.system.AppConfirmDialog
+import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.uistudio.UIStudioViewModel
+import com.uiforge.ui.uistudio.chat.UIProjectAiStudioDialog
+import com.uiforge.ui.uistudio.dialog.*
+import com.uiforge.ui.uistudio.verify.AssetSliceVerifyDialog
+import com.uiforge.viewmodel.AppViewModel
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.*
+
+/**
+ * UI Studio 全局顶层弹窗与悬浮拖拽镜像统一宿主组件。
+ * 集中管理工程弹窗、切片流程弹窗、AI 排版确认、未保存导出拦截弹窗等覆层渲染。
+ */
+@Composable
+fun UIStudioDialogHost(
+    viewModel: UIStudioViewModel,
+    appViewModel: AppViewModel,
+    templateRepository: TemplateRepository
+) {
+    val state = viewModel.state
+    val spacing = LocalAppSpacing.current
+    var pendingSliceItems by remember { mutableStateOf<List<NormalizedAssetItem>?>(null) }
+    var isSaveLocationDialogOpen by remember { mutableStateOf(false) }
+    var customSliceSubPath by remember { mutableStateOf("") }
+
+    val currentTargetFolderDisplayName = remember(customSliceSubPath, state.selectedFolderId, state.assetLibrary.folders) {
+        if (customSliceSubPath.isNotBlank()) {
+            customSliceSubPath
+        } else {
+            val f = state.assetLibrary.folders.find { it.id == state.selectedFolderId }
+            f?.name ?: "根目录"
+        }
+    }
+
+    // 挂载新建视图界面弹窗
+    if (state.isNewViewDialogVisible) {
+        NewViewDialog(
+            defaultWidth = state.canvasWidth,
+            defaultHeight = state.canvasHeight,
+            existingViewIds = state.project?.studioPages?.map { it.id } ?: emptyList(),
+            onDismiss = { viewModel.pageManager.closeNewViewDialog() },
+            onConfirm = { name, w, h ->
+                viewModel.pageManager.createView(name, w, h, templateRepository)
+            }
+        )
+    }
+
+    // 挂载新建素材文件夹弹窗
+    if (state.isNewFolderDialogVisible) {
+        NewFolderDialog(
+            onDismiss = { viewModel.assetLibrary.closeNewFolderDialog() },
+            onConfirm = { name ->
+                viewModel.assetLibrary.createAssetFolder(name)
+            }
+        )
+    }
+
+    // 挂载项目级 AI Studio 智能工作台全景弹窗 (0.92f 视口规格)
+    if (state.isAiChatDialogVisible) {
+        UIProjectAiStudioDialog(
+            viewModel = viewModel,
+            onDismiss = { viewModel.pageManager.closeAiChatDialog() }
+        )
+    }
+
+    // 挂载未完成切片草稿恢复对话框
+    if (state.isDraftPromptVisible) {
+        val draft = state.importDraft
+        if (draft != null) {
+            AssetImportDraftDialog(
+                draft = draft,
+                onResume = { viewModel.resumeDraft() },
+                onDiscard = { viewModel.discardDraft() }
+            )
+        }
+    }
+
+    // 挂载导入图集配置与解析预览弹窗 (阶段二)
+    if (state.isImportSheetDialogVisible) {
+        ImportAssetSheetDialog(
+            viewModel = viewModel,
+            onProceedToVerify = {
+                viewModel.sliceImport.proceedToVerifyDialog()
+            }
+        )
+    }
+
+    // 挂载切图前交互式预审与微调弹窗 (阶段三)
+    if (state.isVerifySliceDialogVisible) {
+        AssetSliceVerifyDialog(
+            visible = state.isVerifySliceDialogVisible,
+            imagePath = state.sourceImagePath,
+            initialItems = state.verifySliceItems,
+            autoRemoveBg = state.autoRemoveBgOnSlice,
+            onToggleAutoRemoveBg = { viewModel.assetLibrary.updateAutoRemoveBgOnSlice(it) },
+            onDismiss = { viewModel.sliceImport.closeVerifySliceDialog() },
+            onConfirmSlice = { items ->
+                pendingSliceItems = items
+            },
+            onSaveDraft = { items -> viewModel.saveDraft(items) },
+            mattingSourceImage = { bytes, onProgress -> viewModel.sliceImport.mattingSourceImage(bytes, onProgress) },
+            targetFolderDisplayName = currentTargetFolderDisplayName,
+            onSelectTargetFolder = { isSaveLocationDialogOpen = true }
+        )
+    }
+
+    // 挂载确认切片前置保存位置弹窗
+    if (isSaveLocationDialogOpen || pendingSliceItems != null) {
+        SaveChatImageToAssetDialog(
+            isOpen = true,
+            initialFileName = "",
+            folders = state.assetLibrary.folders,
+            showFileNameField = false,
+            titleText = stringResource(Res.string.slice_save_dialog_title),
+            showRemoveBgOption = !viewModel.sliceImport.isPreMattingApplied,
+            initialRemoveBgChecked = true,
+            onDismissRequest = {
+                isSaveLocationDialogOpen = false
+                pendingSliceItems = null
+            },
+            onConfirmSaveWithOptions = { _, subPath, removeBgAfterSlice ->
+                customSliceSubPath = subPath
+                val selectedFolderId = if (subPath.isNotBlank()) {
+                    state.assetLibrary.folders.find { it.name.equals(subPath, ignoreCase = true) }?.id
+                } else null
+
+                val pending = pendingSliceItems
+                if (pending != null) {
+                    viewModel.sliceImport.onConfirmSlice(
+                        items = pending,
+                        repo = templateRepository,
+                        onProjectUpdated = { updatedProject ->
+                            appViewModel.loadProject(updatedProject.projectId, updatedProject)
+                        },
+                        targetSubPath = subPath,
+                        targetFolderId = selectedFolderId,
+                        removeBgAfterSlice = removeBgAfterSlice
+                    )
+                    pendingSliceItems = null
+                }
+                isSaveLocationDialogOpen = false
+            }
+        )
+    }
+
+    // 挂载切片中全景进度遮罩 (阶段四)
+    if (state.isSlicingAssets) {
+        AssetSlicingProgressOverlay(
+            progress = state.sliceProgress,
+            statusText = state.sliceStatusText,
+            stage = state.sliceCurrentStage,
+            taskItems = state.sliceTaskItems,
+            currentItemName = state.sliceCurrentItemName,
+            startTimeMillis = state.sliceStartTimeMillis
+        )
+    }
+
+    // 顶层全局悬浮拖拽光标跟随镜像 (Drag Ghost Badge)
+    val draggedAsset = remember(state.draggedAssetHash, state.assetLibrary.items) {
+        state.assetLibrary.items.find { it.hash == state.draggedAssetHash }
+    }
+    UIStudioDragGhostBadge(
+        asset = draggedAsset,
+        cursorPos = state.dragCursorPosition
+    )
+
+    // 顶层全局悬浮页面拖拽光标跟随胶囊 (Page Drag Ghost Badge)
+    UIStudioPageDragGhostBadge(
+        pageId = state.draggedPageId,
+        cursorPos = state.dragCursorPosition
+    )
+
+    // 挂载最大工具轮询续轮确认弹窗
+    if (state.showMaxToolRoundsContinueDialog) {
+        AppDraggableAlertDialog(
+            onDismissRequest = { viewModel.aiAgent.cancelToolLoop() },
+            modifier = Modifier.width(spacing.dialogAlertWidth),
+            title = { Text("工具轮询上限提醒") },
+            text = {
+                Text(
+                    "AI Agent 已达到当前单次最大轮询上限（${state.currentToolLoopRound} 轮），当前仍在全力推演中。\n\n是否继续追加 ${state.maxToolLoopRoundLimit} 轮继续推演？"
+                )
+            },
+            confirmButton = {
+                AppButton(
+                    text = "继续执行 (+${state.maxToolLoopRoundLimit}轮)",
+                    onClick = { viewModel.aiAgent.continueToolLoop() },
+                    tier = AppButtonTier.STANDARD,
+                    variant = AppButtonVariant.PRIMARY
+                )
+            },
+            dismissButton = {
+                AppButton(
+                    text = "停止推演",
+                    onClick = { viewModel.aiAgent.cancelToolLoop() },
+                    tier = AppButtonTier.STANDARD,
+                    variant = AppButtonVariant.GHOST
+                )
+            }
+        )
+    }
+
+    // 挂载退出未保存确认弹窗 (三选：保存并退出 / 不保存退出 / 取消)
+    if (state.showExitConfirmDialog) {
+        AppDraggableAlertDialog(
+            onDismissRequest = { viewModel.dismissExitDialog() },
+            modifier = Modifier.width(spacing.dialogConfigWidth),
+            title = { Text("提醒") },
+            text = { Text("项目有未保存的修改或视口调整，是否保存后退出？") },
+            confirmButton = {
+                AppButton(
+                    text = "保存并退出",
+                    onClick = {
+                        viewModel.saveProject(templateRepository)
+                        viewModel.dismissExitDialog()
+                        appViewModel.navigateTo(AppScreen.HOME)
+                    },
+                    tier = AppButtonTier.STANDARD,
+                    variant = AppButtonVariant.PRIMARY
+                )
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+                    AppButton(
+                        text = "不保存退出",
+                        onClick = {
+                            viewModel.dismissExitDialog()
+                            appViewModel.navigateTo(AppScreen.HOME)
+                        },
+                        tier = AppButtonTier.STANDARD,
+                        variant = AppButtonVariant.OUTLINED
+                    )
+                    AppButton(
+                        text = stringResource(Res.string.game_activation_btn_cancel),
+                        onClick = { viewModel.dismissExitDialog() },
+                        tier = AppButtonTier.STANDARD,
+                        variant = AppButtonVariant.GHOST
+                    )
+                }
+            }
+        )
+    }
+
+    // 挂载 AI 生成界面排版应用确认弹窗 (当 AI 全景弹窗关闭时的全局宿主兜底)
+    val pendingLayout = state.pendingLayoutResult
+    if (pendingLayout != null && !state.isAiChatDialogVisible) {
+        ApplyLayoutConfirmDialog(
+            layoutResult = pendingLayout,
+            currentViewName = state.currentView?.id ?: "当前视图",
+            existingViewNames = state.project?.studioPages?.map { it.id } ?: emptyList(),
+            onDismiss = { viewModel.aiLayout.cancelApplyLayout() },
+            onConfirm = { replaceCurrent, customName ->
+                viewModel.aiLayout.confirmApplyLayout(replaceCurrent, customName)
+            }
+        )
+    }
+
+    if (state.isGameActivationDialogVisible) {
+        GameProjectActivationDialog(
+            viewModel = viewModel,
+            templateRepo = templateRepository
+        )
+    }
+
+    // 未保存页面修改拦截提示：导出/初始化/运行预览前确认自动保存
+    if (state.pendingExportAction != null) {
+        val dirtyNames = state.dirtyPageIds.toList()
+        val message = if (dirtyNames.isNotEmpty()) {
+            stringResource(Res.string.uistudio_export_dirty_msg, dirtyNames.joinToString(", "))
+        } else {
+            stringResource(Res.string.uistudio_export_dirty_generic_msg)
+        }
+        AppConfirmDialog(
+            title = stringResource(Res.string.uistudio_export_dirty_title),
+            message = message,
+            confirmText = stringResource(Res.string.uistudio_action_save_and_export),
+            onConfirm = { viewModel.gameExport.confirmPendingExportWithAutoSave(templateRepository) },
+            onDismiss = { viewModel.gameExport.cancelPendingExport() }
+        )
+    }
+}

@@ -18,6 +18,7 @@ import com.uiforge.state.ProjectWorkspaceState
 import com.uiforge.viewmodel.ProjectWorkspaceViewModel
 import com.uiforge.viewmodel.delegate.AssetGenerationDelegate
 import com.uiforge.ui.theme.AppShapes
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.model.ui.BlockProperties
 
 /**
@@ -67,7 +68,7 @@ fun ButtonStateGenDialog(
                 Text(
                     text = "按下态 (Pressed) 提示词",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 SelectAllOutlinedTextField(
                     value = state.buttonPressedPrompt,
@@ -81,7 +82,7 @@ fun ButtonStateGenDialog(
                 Text(
                     text = "禁用态 (Disabled) 提示词",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 SelectAllOutlinedTextField(
                     value = state.buttonDisabledPrompt,
@@ -231,7 +232,7 @@ fun PreviewCard(
                 containerColor = if (isNew) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f) 
                                 else Color.Black.copy(alpha = 0.05f)
             ),
-            border = if (isNew && uri != null) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null
+            border = if (isNew && uri != null) BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder) else null
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (uri != null) {
@@ -246,6 +247,6 @@ fun PreviewCard(
                 }
             }
         }
-        Text(label, style = MaterialTheme.typography.labelSmall, color = if(isNew) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = if(isNew) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

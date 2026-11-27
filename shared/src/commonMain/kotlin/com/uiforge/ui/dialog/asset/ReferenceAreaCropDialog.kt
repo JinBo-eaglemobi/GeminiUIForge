@@ -67,7 +67,7 @@ fun ReferenceAreaCropDialog(
                 Text(
                     text = "设置区域参考图 - 模块: $blockId",
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = "框选当前模块在原图上的对应区域，生成时将仅以该区域作为参考图。",
@@ -95,7 +95,7 @@ fun ReferenceAreaCropDialog(
                         Text(
                             text = "当前选区大小: $selW x $selH",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     } else {
                         Text(

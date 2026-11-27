@@ -243,7 +243,7 @@ fun UIProjectAiStudioDialog(
                                 Icons.Default.Psychology,
                                 contentDescription = "系统指令",
                                 modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
 
@@ -256,7 +256,7 @@ fun UIProjectAiStudioDialog(
                                 Icons.AutoMirrored.Filled.ReceiptLong,
                                 contentDescription = "通信报文",
                                 modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
 
@@ -289,7 +289,7 @@ fun UIProjectAiStudioDialog(
                                 Icons.AutoMirrored.Filled.ViewSidebar,
                                 contentDescription = stringResource(Res.string.ui_studio_dialog_dock_to_sidebar_tip),
                                 modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
 

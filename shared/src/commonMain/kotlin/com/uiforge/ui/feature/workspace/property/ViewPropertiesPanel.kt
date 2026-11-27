@@ -24,6 +24,7 @@ import com.uiforge.model.ui.UIBlock
 import com.uiforge.ui.component.ColorPickerField
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.appSwitchColors
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -73,7 +74,8 @@ fun ViewPropertiesPanel(
             checked = props.clipOverflow,
             onCheckedChange = { checked ->
                 onPropertiesChanged(props.copy(clipOverflow = checked))
-            }
+            },
+            colors = MaterialTheme.colorScheme.appSwitchColors()
         )
     }
 }

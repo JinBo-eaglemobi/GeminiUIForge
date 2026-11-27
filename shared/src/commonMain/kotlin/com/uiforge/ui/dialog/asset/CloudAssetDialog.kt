@@ -11,7 +11,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -28,6 +27,9 @@ import com.uiforge.utils.rememberFilePicker
 import org.jetbrains.compose.resources.stringResource
 import uiforge.composeapp.generated.resources.*
 import com.uiforge.ui.theme.AppShapes
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.success
+import com.uiforge.ui.theme.warning
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -131,7 +133,7 @@ fun CloudAssetDialog(
                             Text(
                                 text = stringResource(Res.string.cloud_assets_selected, selectedFileNames.size),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -163,7 +165,7 @@ fun CloudAssetDialog(
 
                         // 上传按钮
                         IconButton(onClick = { imagePicker() }) {
-                            Icon(Icons.Default.Add, contentDescription = "Upload", tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Default.Add, contentDescription = "Upload", tint = MaterialTheme.colorScheme.onSurface)
                         }
 
                         // 刷新按钮
@@ -203,7 +205,7 @@ fun CloudAssetDialog(
                             item(key = "upload_$name") {
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f))
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.selectedBackground)
                                 ) {
                                     Column(modifier = Modifier.padding(12.dp)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -216,7 +218,7 @@ fun CloudAssetDialog(
                                             progress = { info.first },
                                             modifier = Modifier.fillMaxWidth(),
                                         )
-                                        Text(info.second, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                        Text(info.second, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
                                     }
                                 }
                             }
@@ -311,7 +313,7 @@ fun CloudAssetItem(
     Card(
         modifier = Modifier.fillMaxWidth().clickable(enabled = !isProcessing) { onSelectToggle() },
         colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+            containerColor = if (isSelected) MaterialTheme.colorScheme.selectedBackground else MaterialTheme.colorScheme.surfaceVariant
         )
     ) {
         Box {
@@ -344,8 +346,8 @@ fun CloudAssetItem(
                         Spacer(modifier = Modifier.height(2.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             val statusColor = when (asset.state) {
-                                "ACTIVE" -> Color(0xFF4CAF50)
-                                "PROCESSING" -> Color(0xFFFF9800)
+                                "ACTIVE" -> MaterialTheme.colorScheme.success
+                                "PROCESSING" -> MaterialTheme.colorScheme.warning
                                 "FAILED" -> MaterialTheme.colorScheme.error
                                 else -> MaterialTheme.colorScheme.onSurfaceVariant
                             }
@@ -371,7 +373,7 @@ fun CloudAssetItem(
                 }
                 
                 IconButton(onClick = onDelete, enabled = !isProcessing) {
-                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = if (isProcessing) Color.Gray else MaterialTheme.colorScheme.error)
+                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = if (isProcessing) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
                 }
             }
 

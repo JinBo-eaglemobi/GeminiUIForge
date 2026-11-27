@@ -18,6 +18,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
+import com.uiforge.ui.theme.success
 import com.uiforge.ui.uistudio.verify.model.MattingStepItem
 import com.uiforge.ui.uistudio.verify.model.MattingStepStatus
 
@@ -36,11 +39,11 @@ fun MattingTaskStepRow(
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = when {
-            isRunning -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+            isRunning -> MaterialTheme.colorScheme.selectedBackground
             isCompleted -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
             else -> Color.Transparent
         },
-        border = if (isRunning) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)) else null,
+        border = if (isRunning) BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder) else null,
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
@@ -66,7 +69,7 @@ fun MattingTaskStepRow(
                     }
                     MattingStepStatus.RUNNING -> {
                         CircularProgressIndicator(
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             strokeWidth = 2.dp,
                             modifier = Modifier.size(16.dp)
                         )
@@ -75,7 +78,7 @@ fun MattingTaskStepRow(
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = "已完成",
-                            tint = Color(0xFF10B981),
+                            tint = MaterialTheme.colorScheme.success,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -93,7 +96,7 @@ fun MattingTaskStepRow(
                         fontWeight = if (isRunning) FontWeight.Bold else FontWeight.Medium
                     ),
                     color = when {
-                        isRunning -> MaterialTheme.colorScheme.primary
+                        isRunning -> MaterialTheme.colorScheme.onSurface
                         isCompleted -> MaterialTheme.colorScheme.onSurface
                         else -> MaterialTheme.colorScheme.outline
                     },
@@ -105,7 +108,7 @@ fun MattingTaskStepRow(
                 if (isRunning && step.progressRatio != null) {
                     LinearProgressIndicator(
                         progress = { step.progressRatio },
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -130,7 +133,7 @@ fun MattingTaskStepRow(
             Surface(
                 shape = RoundedCornerShape(6.dp),
                 color = when {
-                    isRunning -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                    isRunning -> MaterialTheme.colorScheme.selectedBackground
                     isCompleted -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)
                     else -> Color.Transparent
                 }
@@ -147,7 +150,7 @@ fun MattingTaskStepRow(
                         fontSize = 11.sp
                     ),
                     color = when {
-                        isRunning -> MaterialTheme.colorScheme.primary
+                        isRunning -> MaterialTheme.colorScheme.onSurface
                         isCompleted -> MaterialTheme.colorScheme.onSurfaceVariant
                         else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                     },

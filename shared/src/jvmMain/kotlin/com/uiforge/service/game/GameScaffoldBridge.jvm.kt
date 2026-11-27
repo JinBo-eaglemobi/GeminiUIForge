@@ -2,7 +2,9 @@ package com.uiforge.service.game
 
 import com.uiforge.model.gameproject.ForgeGameProjectConfig
 import com.uiforge.model.gameproject.GameProjectInspection
+import com.uiforge.model.export.UIExportConfig
 import com.uiforge.model.ui.UIStudioPage
+import com.uiforge.model.ui.UIViewFolder
 import com.uiforge.ui.uistudio.model.UIAssetLibrary
 import java.io.File
 
@@ -42,6 +44,8 @@ class JvmGameScaffoldBridge : GameScaffoldBridge {
         projectName: String,
         canvasWidth: Int,
         canvasHeight: Int,
+        resBasePath: String,
+        subPageKeys: List<String>,
         onProgress: (step: Int, total: Int, message: String) -> Unit,
         onLog: (String) -> Unit
     ): Result<ForgeGameProjectConfig> =
@@ -50,7 +54,33 @@ class JvmGameScaffoldBridge : GameScaffoldBridge {
             projectName = projectName,
             canvasWidth = canvasWidth,
             canvasHeight = canvasHeight,
+            resBasePath = resBasePath,
+            subPageKeys = subPageKeys,
             onProgress = onProgress,
+            onLog = onLog
+        )
+
+    override suspend fun isExportUpToDate(
+        gameRootDirPath: String,
+        projectId: String,
+        projectUpdatedAt: Long,
+        pages: List<UIStudioPage>,
+        exportConfig: UIExportConfig
+    ): Boolean =
+        GameUiExportService.isExportUpToDate(
+            gameRootDir = File(gameRootDirPath),
+            projectId = projectId,
+            projectUpdatedAt = projectUpdatedAt,
+            pages = pages,
+            exportConfig = exportConfig
+        )
+
+    override suspend fun compileGameSourceIfNeeded(
+        gameRootDirPath: String,
+        onLog: (String) -> Unit
+    ): Result<Boolean> =
+        GameScaffoldService.compileGameSourceIfNeeded(
+            gameRootDir = File(gameRootDirPath),
             onLog = onLog
         )
 
@@ -78,7 +108,8 @@ class JvmGameScaffoldBridge : GameScaffoldBridge {
         page: UIStudioPage,
         assetLibrary: UIAssetLibrary?,
         allPages: List<UIStudioPage>,
-        exportConfig: com.uiforge.model.export.UIExportConfig,
+        viewFolders: List<UIViewFolder>,
+        exportConfig: UIExportConfig,
         onLog: (String) -> Unit
     ): Result<Unit> =
         GameUiExportService.exportPageToGameProject(
@@ -86,6 +117,7 @@ class JvmGameScaffoldBridge : GameScaffoldBridge {
             page = page,
             assetLibrary = assetLibrary,
             allPages = allPages,
+            viewFolders = viewFolders,
             exportConfig = exportConfig,
             onLog = onLog
         )

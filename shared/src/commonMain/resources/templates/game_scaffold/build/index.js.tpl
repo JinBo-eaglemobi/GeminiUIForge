@@ -24,6 +24,8 @@ let arr = [
         res: [
             {key: 'reflect.min.js', v: 1},
             {key: 'laya.spine.min.js', v: 1},
+            {key: 'assets/configs/gameConfig.js', v: 1},
+            {key: 'assets/configs/gameRes.js', v: 1},
         ]
     },
     {
@@ -88,7 +90,7 @@ function startInit() {
     window.crashUrl = () => {
         return window.gameCrash + (window["conch"] ? "app-crash" : "wap-crash")
     }
-    window.sendErrorVerifies = (msg, url)=> {
+    window.sendErrorVerifies = (msg, url) => {
         if (typeof msg === "string" && msg.containsIgnore("NS_ERROR_FAILURE",
             "NS_ERROR_OUT_OF_MEMORY", "out of memory")) {
             return false

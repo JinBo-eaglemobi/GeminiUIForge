@@ -25,6 +25,8 @@ import com.uiforge.ui.component.tip
 import com.uiforge.ui.dialog.system.AppConfirmDialog
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -60,7 +62,10 @@ fun StudioSessionSidebar(
                 onClick = onNewChat,
                 modifier = Modifier.fillMaxWidth().height(38.dp).tip(stringResource(Res.string.ai_studio_new_chat)),
                 shape = AppShapes.medium,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.onSurface,
+                    contentColor = MaterialTheme.colorScheme.surface
+                )
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(spacing.extraSmall))
@@ -93,10 +98,10 @@ fun StudioSessionSidebar(
                             .fillMaxWidth()
                             .clip(AppShapes.medium)
                             .clickable { onSelectSession(session) },
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+                        color = if (isSelected) MaterialTheme.colorScheme.selectedBackground
                                 else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
                         shape = AppShapes.medium,
-                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
+                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.selectedBorder)
                                  else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
                     ) {
                         Row(
@@ -107,7 +112,7 @@ fun StudioSessionSidebar(
                                 Icons.Default.ChatBubbleOutline,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
-                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(Modifier.width(8.dp))
                             Column(modifier = Modifier.weight(1f)) {
@@ -115,7 +120,7 @@ fun StudioSessionSidebar(
                                     text = session.title,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )

@@ -34,6 +34,7 @@ import com.uiforge.ui.component.tip
 import com.uiforge.ui.dialog.ai.component.RefineLogSidePanel
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.canvasSelection
 import com.uiforge.utils.calculateMd5
 import com.uiforge.utils.cropImage
 import com.uiforge.utils.findBlockById
@@ -108,7 +109,7 @@ fun VisualRefineDialog(
                         Text(
                             text = stringResource(Res.string.action_refine_area) + titleSuffix,
                             style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
 
                         if (!isSidePanelExpanded) {
@@ -144,7 +145,7 @@ fun VisualRefineDialog(
                             Text(
                                 text = "当前重塑选区: $selW x $selH",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         } else {
                             Text(
@@ -166,7 +167,7 @@ fun VisualRefineDialog(
                             initialRect = selectedRect,
                             showThirdsGrid = true,
                             showDimensionBadge = true,
-                            selectionBorderColor = Color(0xFF00E5FF),
+                            selectionBorderColor = MaterialTheme.colorScheme.canvasSelection,
                             modifier = Modifier.fillMaxSize().clip(AppShapes.medium),
                             onSelectionChange = { if (!isExecuting) selectedRect = it },
                             onSelectionConfirmed = { if (!isExecuting) selectedRect = it }
@@ -233,7 +234,10 @@ fun VisualRefineDialog(
                                 Button(
                                     onClick = { showDiffInspector = true },
                                     shape = AppShapes.medium,
-                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.onSurface,
+                                        contentColor = MaterialTheme.colorScheme.surface
+                                    ),
                                     modifier = Modifier.tip("打开左右对称代码审查窗体，比对原代码与生成的新代码段")
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.CompareArrows, null, modifier = Modifier.size(16.dp))

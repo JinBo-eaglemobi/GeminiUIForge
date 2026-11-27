@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.NearMe
+import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material3.*
@@ -14,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -24,6 +24,15 @@ import com.uiforge.service.mcp.McpClientType
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.appSwitchColors
+import com.uiforge.ui.theme.brandNeutral
+import com.uiforge.ui.theme.info
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
+import com.uiforge.ui.theme.success
+import com.uiforge.ui.theme.successContainer
+import com.uiforge.ui.theme.warning
+import com.uiforge.ui.theme.warningContainer
 import com.uiforge.userHomePath
 
 /**
@@ -45,13 +54,15 @@ fun ClientBentoCard(
         McpClientType.CLAUDE_DESKTOP -> Icons.Default.Computer
         McpClientType.GEMINI_CLI -> Icons.Default.AutoAwesome
         McpClientType.CURSOR -> Icons.Default.NearMe
+        McpClientType.ANTIGRAVITY -> Icons.Default.RocketLaunch
     }
 
     val brandTint = when (status.clientType) {
-        McpClientType.OPEN_CODE -> Color(0xFF00C853)
-        McpClientType.CLAUDE_CODE, McpClientType.CLAUDE_DESKTOP -> Color(0xFFFF9800)
-        McpClientType.GEMINI_CLI -> Color(0xFF2979FF)
-        McpClientType.CURSOR -> Color(0xFF9C27B0)
+        McpClientType.OPEN_CODE -> MaterialTheme.colorScheme.success
+        McpClientType.CLAUDE_CODE, McpClientType.CLAUDE_DESKTOP -> MaterialTheme.colorScheme.warning
+        McpClientType.GEMINI_CLI -> MaterialTheme.colorScheme.brandNeutral
+        McpClientType.CURSOR -> MaterialTheme.colorScheme.tertiary
+        McpClientType.ANTIGRAVITY -> MaterialTheme.colorScheme.info
     }
 
     // 将长绝对路径智能缩写为 ~ 开头友好形态展示
@@ -67,14 +78,14 @@ fun ClientBentoCard(
         shape = AppShapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = if (status.isConfigured) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+                MaterialTheme.colorScheme.selectedBackground
             } else {
                 MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
             }
         ),
         modifier = modifier.border(
             width = 1.dp,
-            color = if (status.isConfigured) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
+            color = if (status.isConfigured) MaterialTheme.colorScheme.selectedBorder else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
             shape = AppShapes.medium
         )
     ) {
@@ -111,6 +122,7 @@ fun ClientBentoCard(
                 Switch(
                     checked = status.isConfigured,
                     onCheckedChange = onToggle,
+                    colors = MaterialTheme.colorScheme.appSwitchColors(),
                     modifier = Modifier.height(24.dp)
                 )
             }
@@ -121,8 +133,8 @@ fun ClientBentoCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     color = when {
-                        status.isConfigured && status.isServiceDisabled -> Color(0xFFFF9800).copy(alpha = 0.15f)
-                        status.isConfigured -> Color(0xFF4CAF50).copy(alpha = 0.15f)
+                        status.isConfigured && status.isServiceDisabled -> MaterialTheme.colorScheme.warningContainer
+                        status.isConfigured -> MaterialTheme.colorScheme.successContainer
                         status.isFileExists -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
                         else -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
                     },
@@ -137,8 +149,8 @@ fun ClientBentoCard(
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = when {
-                            status.isConfigured && status.isServiceDisabled -> Color(0xFFE65100)
-                            status.isConfigured -> Color(0xFF2E7D32)
+                            status.isConfigured && status.isServiceDisabled -> MaterialTheme.colorScheme.warning
+                            status.isConfigured -> MaterialTheme.colorScheme.success
                             status.isFileExists -> MaterialTheme.colorScheme.onSurfaceVariant
                             else -> MaterialTheme.colorScheme.error
                         },

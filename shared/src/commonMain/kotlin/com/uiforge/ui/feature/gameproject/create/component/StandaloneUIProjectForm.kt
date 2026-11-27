@@ -37,6 +37,8 @@ import com.uiforge.ui.component.ToastType
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.selectedBackground
+import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.utils.LocalFileStorage
 import com.uiforge.utils.Toast
 import com.uiforge.viewmodel.AppViewModel
@@ -120,7 +122,7 @@ fun StandaloneUIProjectForm(
                     text = "基本信息 (Project Metadata)",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 OutlinedTextField(
@@ -132,7 +134,7 @@ fun StandaloneUIProjectForm(
                         Icon(
                             imageVector = Icons.Default.Palette,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     },
                     singleLine = true,
@@ -181,7 +183,7 @@ fun StandaloneUIProjectForm(
                                 imageVector = Icons.Default.ContentCopy,
                                 contentDescription = null,
                                 modifier = Modifier.size(15.dp),
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -207,14 +209,14 @@ fun StandaloneUIProjectForm(
                     Icon(
                         imageVector = Icons.Default.AspectRatio,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = "画布分辨率 (Canvas Resolution)",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -225,8 +227,8 @@ fun StandaloneUIProjectForm(
                 ) {
                     presets.forEachIndexed { index, preset ->
                         val isSelected = selectedIndex == index
-                        val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        val bgColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surface
+                        val borderColor = if (isSelected) MaterialTheme.colorScheme.selectedBorder else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        val bgColor = if (isSelected) MaterialTheme.colorScheme.selectedBackground else MaterialTheme.colorScheme.surface
 
                         Surface(
                             shape = RoundedCornerShape(spacing.small),
@@ -247,15 +249,15 @@ fun StandaloneUIProjectForm(
                                     modifier = Modifier
                                         .width(if (preset.isPortrait) 16.dp else 24.dp)
                                         .height(if (preset.isPortrait) 24.dp else 16.dp)
-                                        .border(1.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(2.dp))
-                                        .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else Color.Transparent)
+                                        .border(1.dp, if (isSelected) MaterialTheme.colorScheme.selectedBorder else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(2.dp))
+                                        .background(if (isSelected) MaterialTheme.colorScheme.selectedBackground else Color.Transparent)
                                 )
                                 Spacer(Modifier.height(spacing.extraSmall))
                                 Text(
                                     text = preset.title,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                    color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = preset.subtitle,
@@ -272,9 +274,9 @@ fun StandaloneUIProjectForm(
                         shape = RoundedCornerShape(spacing.small),
                         border = BorderStroke(
                             if (isCustomSelected) 1.5.dp else 1.dp,
-                            if (isCustomSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            if (isCustomSelected) MaterialTheme.colorScheme.selectedBorder else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                         ),
-                        color = if (isCustomSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surface,
+                        color = if (isCustomSelected) MaterialTheme.colorScheme.selectedBackground else MaterialTheme.colorScheme.surface,
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(spacing.small))
@@ -288,7 +290,7 @@ fun StandaloneUIProjectForm(
                             Icon(
                                 imageVector = Icons.Default.Tune,
                                 contentDescription = null,
-                                tint = if (isCustomSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (isCustomSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.height(spacing.extraSmall))
@@ -296,7 +298,7 @@ fun StandaloneUIProjectForm(
                                 text = "自定义",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isCustomSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isCustomSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                color = if (isCustomSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "自由指定",
