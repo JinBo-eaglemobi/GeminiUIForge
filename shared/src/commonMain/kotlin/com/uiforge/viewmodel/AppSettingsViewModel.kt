@@ -158,6 +158,23 @@ class AppSettingsViewModel(
     suspend fun getAiMaxRetryCount(): Int {
         return configManager.loadKey("AI_MAX_RETRY_COUNT")?.toIntOrNull()?.coerceAtLeast(0) ?: 10
     }
+
+    /**
+     * 保存 UI Studio 画布最大历史撤销步数（10..2000，默认 500）
+     */
+    fun saveMaxHistorySteps(steps: Int) {
+        val safeSteps = steps.coerceIn(10, 2000)
+        viewModelScope.launch {
+            configManager.saveKey("CANVAS_MAX_HISTORY_STEPS", safeSteps.toString())
+        }
+    }
+
+    /**
+     * 获取 UI Studio 画布最大历史撤销步数（默认 500）
+     */
+    suspend fun getMaxHistorySteps(): Int {
+        return configManager.loadKey("CANVAS_MAX_HISTORY_STEPS")?.toIntOrNull()?.coerceIn(10, 2000) ?: 500
+    }
     
     /**
      * 获取 ConfigManager 实例，用于初始化加载

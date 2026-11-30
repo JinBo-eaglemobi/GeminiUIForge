@@ -149,7 +149,9 @@ fun CommonChatStudioContent(
     messageActions: @Composable RowScope.(message: VisualChatMessage) -> Unit = {},
     inputLeadingActions: @Composable RowScope.() -> Unit = {},
     inputTrailingActions: @Composable RowScope.() -> Unit = {},
-    draggableModifier: Modifier = Modifier
+    draggableModifier: Modifier = Modifier,
+    targetScrollMessageId: String? = null,
+    onTargetScrollConsumed: () -> Unit = {}
 ) {
     val spacing = LocalAppSpacing.current
     val density = LocalDensity.current
@@ -452,6 +454,8 @@ fun CommonChatStudioContent(
                         readyAssetCount = readyAssetCount,
                         designMemoryContext = designMemoryContext,
                         onRecompressRequested = onCompressRequested,
+                        targetScrollMessageId = targetScrollMessageId,
+                        onTargetScrollConsumed = onTargetScrollConsumed,
                         onSuggestionClick = { suggestion ->
                             inputTextToInject = suggestion
                         },

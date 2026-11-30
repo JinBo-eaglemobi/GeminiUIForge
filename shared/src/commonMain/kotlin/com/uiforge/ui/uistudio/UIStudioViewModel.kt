@@ -101,7 +101,8 @@ class UIStudioViewModel {
             isFitToViewport = false,
             isViewportInitialized = false,
             isDirty = false,
-            selectedBlockId = null
+            selectedBlockId = null,
+            expandedFolderIds = emptySet()
         )
 
         // 异步加载各视图视口记忆缓存 (viewport_cache.json)
@@ -352,7 +353,8 @@ class UIStudioViewModel {
         jsonHelper = jsonHelper,
         storage = storage,
         mattingService = mattingService,
-        canvasEditor = canvasEditor
+        canvasEditor = canvasEditor,
+        onSaveWorkspaceLayout = { viewport.saveWorkspaceLayout() }
     )
 
     /**
@@ -383,7 +385,8 @@ class UIStudioViewModel {
         scope = scope,
         mattingService = mattingService,
         assetLibrary = assetLibrary,
-        saveDraft = ::saveDraft
+        saveDraft = ::saveDraft,
+        onSaveWorkspaceLayout = { viewport.saveWorkspaceLayout() }
     )
 
     /**

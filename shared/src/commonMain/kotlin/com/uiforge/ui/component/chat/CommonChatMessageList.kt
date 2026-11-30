@@ -22,6 +22,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import com.uiforge.model.chat.VisualChatMessage
@@ -69,6 +71,8 @@ fun CommonChatMessageList(
     onSwitchProtocolRequested: ((VisualChatMessage) -> Unit)? = null,
     designMemoryContext: String? = null,
     onRecompressRequested: (() -> Unit)? = null,
+    targetScrollMessageId: String? = null,
+    onTargetScrollConsumed: () -> Unit = {},
     imageActions: (@Composable (imageUri: String) -> Unit)? = null,
     messageActions: @Composable RowScope.(message: VisualChatMessage) -> Unit = {},
     modifier: Modifier = Modifier
@@ -76,6 +80,7 @@ fun CommonChatMessageList(
     val spacing = LocalAppSpacing.current
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
+    val messagePositions = remember(sessionId) { mutableStateMapOf<String, Int>() }
 
     // 标记当前 session 是否已有主动的用户滚动介入与是否已完成初次历史位置恢复
     var isUserInteracted by remember(sessionId) { mutableStateOf(false) }
@@ -262,34 +267,56 @@ fun CommonChatMessageList(
                             }
 
                             if (msg.role == "user") {
-                                CommonUserBubble(
-                                    message = msg,
-                                    maxBubbleWidth = maxBubbleWidth,
-                                    onImageClick = onImageClick,
-                                    onMentionClick = onMentionClick,
-                                    onEditRequested = onEditRequested,
-                                    onRegenerateRequested = onRegenerateRequested,
-                                    onDeleteRequested = onDeleteRequested
-                                )
+                                Box(
+                                    modifier = Modifier.onGloballyPositioned { coords ->
+                                        messagePositions[msg.id] = coords.positionInParent().y.toInt()
+                                    }
+                                ) {
+                                    CommonUserBubble(
+                                        message = msg,
+                                        maxBubbleWidth = maxBubbleWidth,
+                                        onImageClick = onImageClick,
+                                        onMentionClick = onMentionClick,
+                                        onEditRequested = onEditRequested,
+                                        onRegenerateRequested = onRegenerateRequested,
+                                        onDeleteRequested = onDeleteRequested
+                                    )
+                                }
                             } else {
                                 val isCurrentModelGenerating = isGenerating && (index == effectiveMessages.lastIndex)
-                                CommonModelBubble(
-                                    message = msg,
-                                    maxBubbleWidth = maxBubbleWidth,
-                                    isGenerating = isCurrentModelGenerating,
-                                    streamingText = if (isCurrentModelGenerating) streamingText else "",
-                                    onImageClick = onImageClick,
-                                    onVariantIndexChanged = { newIdx ->
-                                        onVariantIndexChanged?.invoke(msg, newIdx)
-                                    },
-                                    onRegenerateRequested = onRegenerateRequested,
-                                    onDeleteRequested = onDeleteRequested,
-                                    onOpenViewRequested = onOpenViewRequested,
-                                    onFallbackFlashModelRequested = onFallbackFlashModelRequested,
-                                    onSwitchProtocolRequested = onSwitchProtocolRequested,
-                                    imageActions = imageActions,
-                                    messageActions = messageActions
-                                )
+                                Box(
+                                    modifier = Modifier.onGloballyPositioned { coords ->
+                                        messagePositions[msg.id] = coords.positionInParent().y.toInt()
+                                    }
+                                ) {
+                                    CommonModelBubble(
+                                        message = msg,
+                                        maxBubbleWidth = maxBubbleWidth,
+                                        isGenerating = isCurrentModelGenerating,
+                                        streamingText = if (isCurrentModelGenerating) streamingText else "",
+                                        onImageClick = onImageClick,
+                                        onVariantIndexChanged = { newIdx ->
+                                            onVariantIndexChanged?.invoke(msg, newIdx)
+                                        },
+                                        onRegenerateRequested = onRegenerateRequested,
+                                        onDeleteRequested = onDeleteRequested,
+                                        onOpenViewRequested = onOpenViewRequested,
+                                        onFallbackFlashModelRequested = onFallbackFlashModelRequested,
+                                        onSwitchProtocolRequested = onSwitchProtocolRequested,
+                                        imageActions = imageActions,
+                                        messageActions = messageActions
+                                    )
+                                }
+                            }
+                        }
+
+                        // 定向跳转至指定消息位置（来自 AI 生图资产管理等外部导航）
+                        val targetY = targetScrollMessageId?.let { messagePositions[it] }
+                        LaunchedEffect(targetScrollMessageId, targetY) {
+                            if (targetScrollMessageId != null && targetY != null) {
+                                shouldStickToBottom = false
+                                scrollState.animateScrollTo((targetY - 16).coerceAtLeast(0))
+                                onTargetScrollConsumed()
                             }
                         }
 

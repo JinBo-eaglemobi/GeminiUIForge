@@ -66,9 +66,15 @@ fun UIStudioScreen(
     LaunchedEffect(projectState) {
         viewModel.loadProject(projectState)
         viewModel.checkDraft()
+        viewModel.canvasEditor.updateMaxHistorySteps(appViewModel.state.value.globalState.maxHistorySteps)
         try {
             focusRequester.requestFocus()
         } catch (_: Exception) {}
+    }
+
+    val globalMaxHistorySteps = appViewModel.state.collectAsState().value.globalState.maxHistorySteps
+    LaunchedEffect(globalMaxHistorySteps) {
+        viewModel.canvasEditor.updateMaxHistorySteps(globalMaxHistorySteps)
     }
 
     // 收集全局快捷键中枢分发的事件

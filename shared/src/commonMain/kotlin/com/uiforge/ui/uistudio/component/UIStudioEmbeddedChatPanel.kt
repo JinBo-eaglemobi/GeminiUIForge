@@ -5,6 +5,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -41,6 +42,13 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.coroutines.launch
 import com.uiforge.model.chat.VisualChatMessage
 import com.uiforge.getCurrentTimeMillis
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.uistudio_chat_ai_gallery_tip
+import uiforge.composeapp.generated.resources.uistudio_chat_system_instruction_cd
+import uiforge.composeapp.generated.resources.uistudio_chat_system_instruction_tip
+import uiforge.composeapp.generated.resources.uistudio_chat_traffic_log_cd
+import uiforge.composeapp.generated.resources.uistudio_chat_traffic_log_tip
 
 /**
  * UI Studio 右侧边栏嵌入式 AI 对话面板 (Embedded AI Chat Panel)。
@@ -180,31 +188,12 @@ fun UIStudioEmbeddedChatPanel(
             viewSizeText = if (state.currentView != null) "${state.currentView?.width?.toInt() ?: 0} × ${state.currentView?.height?.toInt() ?: 0}" else "",
             readyAssetCount = state.assetLibrary.items.size,
             config = studioConfig,
+            targetScrollMessageId = state.targetScrollChatMessageId,
+            onTargetScrollConsumed = { viewModel.chatSession.consumeTargetScrollMessage() },
             imageActions = { uri ->
                 ChatImageActionRow(
                     imageUri = uri,
-                    onSaveToAsset = { pendingSaveImageUri = uri },
-                    onAddToPage = { targetUri ->
-                        coroutineScope.launch {
-                            @OptIn(ExperimentalEncodingApi::class)
-                            val bytes = if (targetUri.startsWith("data:image")) {
-                                val pureB64 = if (targetUri.contains(",")) targetUri.substringAfter(",") else targetUri
-                                try { Base64.decode(pureB64) } catch (_: Throwable) { null }
-                            } else {
-                                readLocalFileBytes(targetUri)
-                            } ?: return@launch
-
-                            val defaultName = "ai_img_${getCurrentTimeMillis()}"
-                            viewModel.assetLibrary.addChatImageToCurrentView(
-                                imageBytes = bytes,
-                                fileName = defaultName,
-                                width = 200f,
-                                height = 200f,
-                                subPath = "",
-                                isPng = targetUri.contains("png", ignoreCase = true)
-                            )
-                        }
-                    }
+                    onSaveToAsset = { pendingSaveImageUri = uri }
                 )
             },
             chatNoticeContent = {
@@ -217,18 +206,24 @@ fun UIStudioEmbeddedChatPanel(
                 }
             },
             topBarActions = {
+                // 0. AI 生图资产管理入口
+                AppIconButton(
+                    imageVector = Icons.Default.PhotoLibrary,
+                    onClick = { viewModel.chatSession.openAiAssetGallery() },
+                    tier = AppIconButtonTier.STANDARD,
+                    tooltip = stringResource(Res.string.uistudio_chat_ai_gallery_tip),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
                 // 1. 系统人设配置
-                IconButton(
+                AppIconButton(
+                    imageVector = Icons.Default.Psychology,
+                    contentDescription = stringResource(Res.string.uistudio_chat_system_instruction_cd),
                     onClick = { viewModel.aiConfig.openSystemInstructionDialog() },
-                    modifier = Modifier.size(32.dp).tip("配置当前项目 AI 系统人设指令")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Psychology,
-                        contentDescription = "系统指令",
-                        modifier = Modifier.size(19.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                    tier = AppIconButtonTier.STANDARD,
+                    tooltip = stringResource(Res.string.uistudio_chat_system_instruction_tip),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
                 // 2. 清空当前会话
                 val canClear = (currentSession?.messages?.isNotEmpty() == true) && !state.isAiChatSending
@@ -258,17 +253,14 @@ fun UIStudioEmbeddedChatPanel(
                 )
 
                 // 3. 通信抓包与报文日志
-                IconButton(
+                AppIconButton(
+                    imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
+                    contentDescription = stringResource(Res.string.uistudio_chat_traffic_log_cd),
                     onClick = { showTrafficLogDialog = true },
-                    modifier = Modifier.size(32.dp).tip("查看网络通信报文与 API 真实日志")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
-                        contentDescription = "报文档案",
-                        modifier = Modifier.size(19.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                    tier = AppIconButtonTier.STANDARD,
+                    tooltip = stringResource(Res.string.uistudio_chat_traffic_log_tip),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             },
             modifier = Modifier.fillMaxSize()
         )

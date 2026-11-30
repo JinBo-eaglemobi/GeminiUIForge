@@ -414,4 +414,91 @@ class ChatSessionDelegate(
         }
         Toast.show("当前会话消息已清空", ToastType.INFO)
     }
+
+    // ====== AI 生图资产管理弹窗与对话定位跳转 ======
+
+    fun openAiAssetGallery() {
+        state = state.copy(isAiAssetGalleryVisible = true)
+    }
+
+    fun closeAiAssetGallery() {
+        state = state.copy(isAiAssetGalleryVisible = false)
+    }
+
+    /**
+     * 聚合收集 AI 对话回合中返回的生成图片条目，保留其所在会话与消息位置索引。
+     */
+    fun collectAiGeneratedAssets(scopeToCurrentSession: Boolean): List<com.uiforge.ui.uistudio.model.AiGeneratedAssetEntry> {
+        val targetSessions = if (scopeToCurrentSession) {
+            listOfNotNull(state.currentChatSession)
+        } else {
+            state.chatSessions
+        }
+        val entries = mutableListOf<com.uiforge.ui.uistudio.model.AiGeneratedAssetEntry>()
+        targetSessions.forEach { session ->
+            val msgs = session.messages
+            msgs.forEachIndexed { idx, msg ->
+                val imgUri = msg.generatedImageUri?.takeIf { it.isNotBlank() }
+                if (msg.role == "model" && imgUri != null) {
+                    val userPrompt = msgs.take(idx).lastOrNull { it.role == "user" }?.effectiveText
+                        ?: msg.effectiveText
+                    entries.add(
+                        com.uiforge.ui.uistudio.model.AiGeneratedAssetEntry(
+                            imageUri = imgUri,
+                            messageId = msg.id,
+                            sessionId = session.id,
+                            sessionTitle = session.title,
+                            promptSummary = userPrompt.replace("\n", " ").take(60),
+                            modelName = msg.modelName,
+                            timestamp = msg.timestamp,
+                            isMessageStillExists = true
+                        )
+                    )
+                }
+            }
+        }
+        return entries.sortedByDescending { it.timestamp }
+    }
+
+    /**
+     * 跳转到指定生成图片所在的对话消息位置（若消息仍在当前或目标会话中）。
+     */
+    fun jumpToChatMessage(sessionId: String, messageId: String) {
+        val targetSession = state.chatSessions.find { it.id == sessionId }
+        val exists = targetSession?.messages?.any { it.id == messageId } == true
+        if (!exists) {
+            Toast.show("该生图记录对应的对话消息已不存在或已被清理", ToastType.INFO)
+            return
+        }
+        state = state.copy(
+            currentChatSessionId = sessionId,
+            targetScrollChatMessageId = messageId,
+            isAiAssetGalleryVisible = false
+        )
+    }
+
+    fun consumeTargetScrollMessage() {
+        if (state.targetScrollChatMessageId != null) {
+            state = state.copy(targetScrollChatMessageId = null)
+        }
+    }
+
+    /**
+     * 从会话消息中移除已删除的生成图片引用（并同步落盘会话）。
+     */
+    fun clearGeneratedImageReference(imageUri: String) {
+        val updatedSessions = state.chatSessions.map { session ->
+            val hasHit = session.messages.any { it.generatedImageUri == imageUri }
+            if (!hasHit) session
+            else {
+                val updatedMsgs = session.messages.map { m ->
+                    if (m.generatedImageUri == imageUri) m.copy(generatedImageUri = null) else m
+                }
+                val updated = session.copy(messages = updatedMsgs, updatedAt = getCurrentTimeMillis())
+                saveSession(updated)
+                updated
+            }
+        }
+        state = state.copy(chatSessions = updatedSessions)
+    }
 }

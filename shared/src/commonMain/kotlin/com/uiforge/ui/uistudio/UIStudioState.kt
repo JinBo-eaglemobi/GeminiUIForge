@@ -197,7 +197,12 @@ data class UIStudioState(
     val gameActivationError: String? = null,
     val pendingNestingRepair: NestingRepairPlan? = null,
     val isRepairingNesting: Boolean = false,
-    val pendingExportAction: PendingExportAction? = null
+    val pendingExportAction: PendingExportAction? = null,
+    val maxHistorySteps: Int = 500,
+    val isHistoryDialogVisible: Boolean = false,
+    val editingImageTarget: com.uiforge.ui.uistudio.model.UIStudioImageEditTarget? = null,
+    val isAiAssetGalleryVisible: Boolean = false,
+    val targetScrollChatMessageId: String? = null
 ) {
     val canUndo: Boolean get() = undoStack.isNotEmpty()
     val canRedo: Boolean get() = redoStack.isNotEmpty()
@@ -275,7 +280,8 @@ data class DragRemoveLastChildContext(
 data class UIStudioHistoryEntry(
     val label: String,
     val project: ProjectState,
-    val timestamp: Long = com.uiforge.getCurrentTimeMillis()
+    val timestamp: Long = com.uiforge.getCurrentTimeMillis(),
+    val id: String = "hist_${com.uiforge.getCurrentTimeMillis()}_${(0..9999).random()}"
 )
 
 /**
@@ -305,7 +311,9 @@ data class UIStudioLayoutConfig(
     /** 上次打开的视图标签页 ID 列表（持久化记忆恢复） */
     val openViewIds: List<String> = emptyList(),
     /** 上次处于激活状态的视图 ID */
-    val currentViewId: String? = null
+    val currentViewId: String? = null,
+    /** 素材库已展开的文件夹 ID 列表（持久化记忆恢复） */
+    val expandedAssetFolderIds: List<String> = emptyList()
 )
 
 /**

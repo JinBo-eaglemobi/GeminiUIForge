@@ -182,6 +182,7 @@ class AppViewModel(
             val compileOutputDir = configManager.loadKey("COMPILE_OUTPUT_DIR") ?: ""
             val defaultImageGenModel = configManager.loadKey("DEFAULT_IMAGE_GEN_MODEL")?.ifBlank { null }
             val autoSwitchImageModel = configManager.loadKey("AUTO_SWITCH_IMAGE_GEN_MODEL")?.toBooleanStrictOrNull() ?: true
+            val maxHistorySteps = configManager.loadKey("CANVAS_MAX_HISTORY_STEPS")?.toIntOrNull()?.coerceIn(10, 2000) ?: 500
 
             _state.update {
                 it.copy(
@@ -197,6 +198,7 @@ class AppViewModel(
                         apiFlavor = apiFlavor,
                         defaultImageGenModel = defaultImageGenModel,
                         isAutoSwitchImageGenModelEnabled = autoSwitchImageModel,
+                        maxHistorySteps = maxHistorySteps,
                         compileConfig = CompileConfig(
                             rootDir = compileRootDir,
                             scriptPath = compileScriptPath,
@@ -247,6 +249,11 @@ class AppViewModel(
     fun setLayoutMode(mode: LayoutMode) =
         _state.update {
             it.copy(globalState = it.globalState.copy(layoutMode = mode))
+        }
+
+    fun setMaxHistorySteps(steps: Int) =
+        _state.update {
+            it.copy(globalState = it.globalState.copy(maxHistorySteps = steps.coerceIn(10, 2000)))
         }
 
     // --- 数据加载与共享 ---

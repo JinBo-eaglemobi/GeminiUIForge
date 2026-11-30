@@ -56,10 +56,24 @@ import com.uiforge.data.TemplateFile
 import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.extend.rememberClipboardAction
 import com.uiforge.utils.toShortHash
+import com.uiforge.ui.component.AppButton
+import com.uiforge.ui.component.AppButtonTier
+import com.uiforge.ui.component.AppButtonVariant
+import com.uiforge.ui.component.AppIconButton
+import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.component.AppMenu
 import com.uiforge.ui.component.AppMenuItemRow
 import com.uiforge.ui.component.AppMenuTier
+import com.uiforge.ui.component.dialog.AppDraggableAlertDialog
 import com.uiforge.ui.component.tip
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.uistudio_asset_batch_move_title
+import uiforge.composeapp.generated.resources.uistudio_asset_more_cd
+import uiforge.composeapp.generated.resources.uistudio_asset_more_tip
+import uiforge.composeapp.generated.resources.uistudio_asset_move_title
+import uiforge.composeapp.generated.resources.uistudio_asset_select_target_folder
+import uiforge.composeapp.generated.resources.uistudio_common_cancel
 import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.ui.theme.selectedBorder
@@ -108,6 +122,7 @@ fun UIStudioAssetTreeLeafItem(
     var showMoveFolderDialog by remember { mutableStateOf(false) }
     var showBatchMoveFolderDialog by remember { mutableStateOf(false) }
     var rowCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var lastTapTimeMillis by remember { mutableStateOf(0L) }
     val isBeingDragged = state.draggedAssetHash == item.hash
 
     LaunchedEffect(item.relativePath, item.updatedAt) {
@@ -186,10 +201,17 @@ fun UIStudioAssetTreeLeafItem(
                             viewModel.viewport.updateDragCursorPosition(null)
                             onDragEnd()
                         } else if (totalDistance <= 6f) {
-                            if (onSelect != null) {
-                                onSelect(isCtrl, isShift)
+                            val now = com.uiforge.getCurrentTimeMillis()
+                            if (!isCtrl && !isShift && (now - lastTapTimeMillis) <= 350L) {
+                                lastTapTimeMillis = 0L
+                                viewModel.assetLibrary.openImageEditorForAsset(item)
                             } else {
-                                viewModel.assetLibrary.selectAsset(item.hash, isCtrl, isShift)
+                                lastTapTimeMillis = now
+                                if (onSelect != null) {
+                                    onSelect(isCtrl, isShift)
+                                } else {
+                                    viewModel.assetLibrary.selectAsset(item.hash, isCtrl, isShift)
+                                }
                             }
                         }
                     }
@@ -247,19 +269,14 @@ fun UIStudioAssetTreeLeafItem(
                 )
 
                 // 右侧更多操作图标（触控端与移动端便捷入口）
-                IconButton(
+                AppIconButton(
+                    imageVector = Icons.Default.MoreVert,
+                    contentDescription = stringResource(Res.string.uistudio_asset_more_cd),
+                    tooltip = stringResource(Res.string.uistudio_asset_more_tip),
                     onClick = { showContextMenu = true },
-                    modifier = Modifier
-                        .size(20.dp)
-                        .tip("更多操作")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = "更多",
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.outline
-                    )
-                }
+                    tier = AppIconButtonTier.MICRO,
+                    tint = MaterialTheme.colorScheme.outline
+                )
             }
         }
 
@@ -412,11 +429,11 @@ fun UIStudioAssetTreeLeafItem(
 
     // 移动素材至文件夹弹窗
     if (showMoveFolderDialog) {
-        AlertDialog(
+        AppDraggableAlertDialog(
             onDismissRequest = { showMoveFolderDialog = false },
             title = {
                 Text(
-                    text = "移动素材至文件夹",
+                    text = stringResource(Res.string.uistudio_asset_move_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -428,7 +445,7 @@ fun UIStudioAssetTreeLeafItem(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "请选择目标文件夹：",
+                        text = stringResource(Res.string.uistudio_asset_select_target_folder),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -507,20 +524,23 @@ fun UIStudioAssetTreeLeafItem(
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { showMoveFolderDialog = false }) {
-                    Text("取消")
-                }
+                AppButton(
+                    text = stringResource(Res.string.uistudio_common_cancel),
+                    onClick = { showMoveFolderDialog = false },
+                    tier = AppButtonTier.COMPACT,
+                    variant = AppButtonVariant.GHOST
+                )
             }
         )
     }
 
     // 批量移动多选素材至文件夹弹窗
     if (showBatchMoveFolderDialog) {
-        AlertDialog(
+        AppDraggableAlertDialog(
             onDismissRequest = { showBatchMoveFolderDialog = false },
             title = {
                 Text(
-                    text = "批量移动 ${state.selectedAssetHashes.size} 项素材至文件夹",
+                    text = stringResource(Res.string.uistudio_asset_batch_move_title, state.selectedAssetHashes.size),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -532,7 +552,7 @@ fun UIStudioAssetTreeLeafItem(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "请选择目标文件夹：",
+                        text = stringResource(Res.string.uistudio_asset_select_target_folder),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -594,9 +614,12 @@ fun UIStudioAssetTreeLeafItem(
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { showBatchMoveFolderDialog = false }) {
-                    Text("取消")
-                }
+                AppButton(
+                    text = stringResource(Res.string.uistudio_common_cancel),
+                    onClick = { showBatchMoveFolderDialog = false },
+                    tier = AppButtonTier.COMPACT,
+                    variant = AppButtonVariant.GHOST
+                )
             }
         )
     }

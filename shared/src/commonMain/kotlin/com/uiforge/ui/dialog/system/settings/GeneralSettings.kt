@@ -18,6 +18,7 @@ import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.component.AppIconButtonVariant
 import com.uiforge.ui.component.DropdownInputField
+import com.uiforge.ui.component.NumberOutlinedTextField
 import com.uiforge.ui.component.SelectAllOutlinedTextField
 import com.uiforge.ui.dialog.system.settings.component.SettingGroupHeader
 import com.uiforge.ui.dialog.system.settings.component.SettingItemRow
@@ -150,6 +151,32 @@ fun GeneralSettings(
                 )
             }
         }
+    }
+
+    // 最大历史撤销步数（默认 500）
+    var historyStepsInput by remember(globalState.maxHistorySteps) {
+        mutableStateOf(globalState.maxHistorySteps.toString())
+    }
+    SettingItemRow(
+        title = stringResource(Res.string.settings_max_history_steps_title),
+        subtitle = stringResource(Res.string.settings_max_history_steps_subtitle)
+    ) {
+        NumberOutlinedTextField(
+            value = historyStepsInput,
+            onValueChange = { text ->
+                historyStepsInput = text
+                text.toIntOrNull()?.let { parsed ->
+                    val clamped = parsed.coerceIn(10, 2000)
+                    settingsViewModel.saveMaxHistorySteps(clamped)
+                    appViewModel.setMaxHistorySteps(clamped)
+                }
+            },
+            isFloat = false,
+            step = 10f,
+            minVal = 10f,
+            maxVal = 2000f,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 
     // ── 2. 界面与外观分组 ──

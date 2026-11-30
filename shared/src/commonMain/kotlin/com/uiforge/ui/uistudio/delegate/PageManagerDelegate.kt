@@ -949,7 +949,8 @@ class PageManagerDelegate(
             page.copy(blocks = page.blocks.map { it.copy() })
         })
         val undoEntry = com.uiforge.ui.uistudio.UIStudioHistoryEntry(label = "一键修复内嵌子页面", project = snapshot)
-        val newUndo = (state.undoStack + undoEntry).let { if (it.size > 50) it.drop(1) else it }
+        val maxSteps = state.maxHistorySteps.coerceIn(10, 2000)
+        val newUndo = (state.undoStack + undoEntry).let { if (it.size > maxSteps) it.drop(it.size - maxSteps) else it }
 
         val repairResult = StudioNestingRepairService.repairAll(proj)
         val updatedProject = repairResult.repairedProject

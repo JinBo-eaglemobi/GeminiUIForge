@@ -28,7 +28,7 @@ import org.jetbrains.compose.resources.stringResource
 fun ChatImageActionRow(
     imageUri: String,
     onSaveToAsset: (imageUri: String) -> Unit,
-    onAddToPage: (imageUri: String) -> Unit,
+    onAddToPage: ((imageUri: String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val spacing = LocalAppSpacing.current
@@ -76,23 +76,25 @@ fun ChatImageActionRow(
                     )
                 }
 
-                // 2. 添加到当前页面
-                Button(
-                    onClick = { onAddToPage(imageUri) },
-                    contentPadding = PaddingValues(horizontal = spacing.small, vertical = 0.dp),
-                    modifier = Modifier.height(28.dp),
-                    shape = RoundedCornerShape(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AddCircleOutline,
-                        contentDescription = null,
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(Res.string.chat_image_add_to_page),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp)
-                    )
+                // 2. 添加到当前页面（仅在显式提供回调时展示）
+                if (onAddToPage != null) {
+                    Button(
+                        onClick = { onAddToPage(imageUri) },
+                        contentPadding = PaddingValues(horizontal = spacing.small, vertical = 0.dp),
+                        modifier = Modifier.height(28.dp),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AddCircleOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(Res.string.chat_image_add_to_page),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp)
+                        )
+                    }
                 }
             }
         }

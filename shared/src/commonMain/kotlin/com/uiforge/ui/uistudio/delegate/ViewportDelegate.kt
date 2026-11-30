@@ -192,6 +192,7 @@ class ViewportDelegate(
                                 propertyPanelHeightRatio = layout.propertyPanelHeightRatio.coerceIn(0.05f, 0.95f),
                                 openViewIds = validOpenIds,
                                 currentViewId = restoredCurrentViewId,
+                                expandedFolderIds = layout.expandedAssetFolderIds.toSet(),
                                 canvasWidth = targetPage?.width ?: state.canvasWidth,
                                 canvasHeight = targetPage?.height ?: state.canvasHeight
                             )
@@ -226,7 +227,8 @@ class ViewportDelegate(
                     activeRightTabName = state.activeRightTab.name,
                     isRightSidebarVisible = state.isRightSidebarVisible,
                     openViewIds = state.openViewIds,
-                    currentViewId = state.currentViewId
+                    currentViewId = state.currentViewId,
+                    expandedAssetFolderIds = state.expandedFolderIds.toList()
                 )
                 val tFile = TemplateFile(path)
                 tFile.createParentDirs()

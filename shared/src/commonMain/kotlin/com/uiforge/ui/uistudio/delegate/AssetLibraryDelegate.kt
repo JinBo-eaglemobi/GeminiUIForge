@@ -8,6 +8,9 @@ import com.uiforge.data.TemplateFile
 import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.getCurrentTimeMillis
 import com.uiforge.getPlatform
+import com.uiforge.model.ui.BlockProperties
+import com.uiforge.model.ui.ImageResizeMode
+import com.uiforge.model.ui.NinePatchConfig
 import com.uiforge.model.ui.SerialRect
 import com.uiforge.model.ui.UIBlockType
 import com.uiforge.model.ui.UIStudioBlock
@@ -18,6 +21,7 @@ import com.uiforge.ui.uistudio.UIStudioState
 import com.uiforge.ui.uistudio.model.UIAssetFolder
 import com.uiforge.ui.uistudio.model.UIAssetItem
 import com.uiforge.ui.uistudio.model.UIAssetLibrary
+import com.uiforge.ui.uistudio.model.UIStudioImageEditTarget
 import com.uiforge.ui.uistudio.model.ImportConflictFile
 import com.uiforge.ui.uistudio.model.ImportConflictState
 import com.uiforge.ui.uistudio.model.ImportConflictStrategy
@@ -53,7 +57,8 @@ class AssetLibraryDelegate(
     private val jsonHelper: Json,
     internal val storage: LocalFileStorage,
     private val mattingService: LocalMattingService,
-    private val canvasEditor: CanvasEditorDelegate
+    private val canvasEditor: CanvasEditorDelegate,
+    private val onSaveWorkspaceLayout: () -> Unit = {}
 ) {
     /** 宿主状态桥接属性：使迁入方法体内的 state 读写零改动平移 */
     private var state: UIStudioState
@@ -411,9 +416,10 @@ class AssetLibraryDelegate(
                     validItems.any { it.hash == state.selectedAssetHash } -> state.selectedAssetHash
                     else -> null
                 }
+                val prevExpandedFolderIds = state.expandedFolderIds
                 val newExpandedFolderIds = if (focusedItem?.folderId != null) {
-                    state.expandedFolderIds + focusedItem.folderId
-                } else state.expandedFolderIds
+                    prevExpandedFolderIds + focusedItem.folderId
+                } else prevExpandedFolderIds
 
                 // 4. 更新 UI 状态
                 state = state.copy(
@@ -422,6 +428,11 @@ class AssetLibraryDelegate(
                     expandedFolderIds = newExpandedFolderIds,
                     isRefreshingAssetLibrary = false
                 )
+
+                // 若聚焦素材触发了新文件夹展开，同步持久化折叠状态
+                if (newExpandedFolderIds != prevExpandedFolderIds) {
+                    onSaveWorkspaceLayout()
+                }
 
                 // 5. 若有变动（剔除或新增），自动持久化更新 asset_library.json
                 if (prunedCount > 0 || addedCount > 0) {
@@ -995,17 +1006,18 @@ class AssetLibraryDelegate(
     }
 
     /**
-     * 切换素材文件夹的展开/折叠状态。
+     * 切换素材文件夹的展开/折叠状态，并持久化到工作台布局配置。
      */
     fun toggleFolderExpanded(folderId: String) {
         val current = state.expandedFolderIds
         state = state.copy(
             expandedFolderIds = if (current.contains(folderId)) current - folderId else current + folderId
         )
+        onSaveWorkspaceLayout()
     }
 
     /**
-     * 一键全部展开或全部折叠所有素材文件夹。
+     * 一键全部展开或全部折叠所有素材文件夹，并持久化到工作台布局配置。
      */
     fun toggleAllFoldersExpanded() {
         val folders = state.assetLibrary.folders
@@ -1014,6 +1026,7 @@ class AssetLibraryDelegate(
         state = state.copy(
             expandedFolderIds = if (allExpanded) emptySet() else folders.map { it.id }.toSet()
         )
+        onSaveWorkspaceLayout()
     }
 
     fun setDraggedAssetHash(hash: String?) { state = state.copy(draggedAssetHash = hash) }
@@ -1217,5 +1230,192 @@ class AssetLibraryDelegate(
             Toast.show("添加到视图失败: ${e.message}", ToastType.ERROR)
             false
         }
+    }
+
+    // ====== 图片编辑器 (ImageEditorDialog) 接入与双向持久化 ======
+
+    /**
+     * 双击素材库中的图片打开图片编辑器。
+     */
+    fun openImageEditorForAsset(asset: UIAssetItem) {
+        val absPath = TemplateFile(asset.relativePath).getAbsolutePath()
+        state = state.copy(
+            editingImageTarget = UIStudioImageEditTarget(
+                assetHash = asset.hash,
+                blockId = null,
+                displayName = asset.name,
+                imagePath = absPath,
+                targetWidth = asset.width.toFloat().coerceAtLeast(1f),
+                targetHeight = asset.height.toFloat().coerceAtLeast(1f),
+                resizeMode = ImageResizeMode.STRETCH,
+                ninePatchConfig = NinePatchConfig()
+            )
+        )
+    }
+
+    /**
+     * 双击画布中间渲染的 IMAGE 图元打开图片编辑器。
+     */
+    fun openImageEditorForBlock(block: UIStudioBlock) {
+        if (block.type != UIBlockType.IMAGE) return
+        val asset = block.assetHash?.let { h -> state.assetLibrary.items.firstOrNull { it.hash == h } }
+        if (asset == null) {
+            Toast.show("该图片图元尚未绑定本地素材，请先绑定图片资源", ToastType.INFO)
+            return
+        }
+        val imgProps = block.properties as? BlockProperties.ImageProperties
+        val absPath = TemplateFile(asset.relativePath).getAbsolutePath()
+        state = state.copy(
+            editingImageTarget = UIStudioImageEditTarget(
+                assetHash = asset.hash,
+                blockId = block.id,
+                displayName = block.id.ifBlank { asset.name },
+                imagePath = absPath,
+                targetWidth = block.bounds.width.coerceAtLeast(1f),
+                targetHeight = block.bounds.height.coerceAtLeast(1f),
+                resizeMode = imgProps?.resizeMode ?: ImageResizeMode.STRETCH,
+                ninePatchConfig = imgProps?.ninePatchConfig ?: NinePatchConfig()
+            )
+        )
+    }
+
+    fun closeImageEditor() {
+        state = state.copy(editingImageTarget = null)
+    }
+
+    /**
+     * 应用图片编辑结果：
+     * - overwriteOriginal == true：覆写原素材物理文件、更新像素尺寸与哈希，并同步刷新所有引用该原哈希的图元；
+     * - overwriteOriginal == false：另存为新素材入库；若从画布图元打开，则自动将图元绑定切换为新素材并应用拉伸/九宫格配置。
+     */
+    fun applyEditedImage(
+        target: UIStudioImageEditTarget,
+        editedBytes: ByteArray,
+        resizeMode: ImageResizeMode,
+        ninePatchConfig: NinePatchConfig,
+        overwriteOriginal: Boolean,
+        repo: TemplateRepository = TemplateRepository(),
+        onBlockUpdated: (blockId: String, newHash: String, ImageResizeMode, NinePatchConfig) -> Unit
+    ) {
+        val proj = state.project?.projectId ?: return
+        scope.launch {
+            try {
+                val (newW, newH) = runCatching {
+                    val img = Image.makeFromEncoded(editedBytes)
+                    img.width to img.height
+                }.getOrDefault(target.targetWidth.toInt() to target.targetHeight.toInt())
+
+                val originAsset = target.assetHash?.let { h -> state.assetLibrary.items.firstOrNull { it.hash == h } }
+                val storage = LocalFileStorage()
+
+                if (overwriteOriginal && originAsset != null) {
+                    storage.saveBytesToFile(originAsset.relativePath, editedBytes)
+                    val newHash = calculateShortFileHash(originAsset.relativePath)
+                        ?: originAsset.hash
+                    val updatedItems = state.assetLibrary.items.map { item ->
+                        if (item.hash == originAsset.hash || item.relativePath == originAsset.relativePath) {
+                            item.copy(hash = newHash, width = newW, height = newH)
+                        } else item
+                    }
+                    val updatedLib = state.assetLibrary.copy(items = updatedItems)
+                    state = state.copy(assetLibrary = updatedLib, editingImageTarget = null)
+                    saveAssetLibrary()
+
+                    // 同步更新画布中引用该旧哈希的图元（含当前编辑图元与全工程同哈希图元）
+                    if (target.blockId != null) {
+                        onBlockUpdated(target.blockId, newHash, resizeMode, ninePatchConfig)
+                    }
+                    if (newHash != originAsset.hash) {
+                        val currentProject = state.project
+                        if (currentProject != null) {
+                            val newlyDirtyPageIds = mutableSetOf<String>()
+                            val updatedPages = currentProject.studioPages.map { page ->
+                                val replaced = replaceAssetHashRecursive(page.blocks, originAsset.hash, newHash)
+                                if (replaced != page.blocks) {
+                                    newlyDirtyPageIds.add(page.id)
+                                    page.copy(blocks = replaced)
+                                } else {
+                                    page
+                                }
+                            }
+                            if (newlyDirtyPageIds.isNotEmpty()) {
+                                state = state.copy(
+                                    project = currentProject.copy(studioPages = updatedPages),
+                                    dirtyPageIds = state.dirtyPageIds + newlyDirtyPageIds
+                                )
+                            }
+                        }
+                    }
+                    Toast.show("已保存图片修改并更新素材库", ToastType.SUCCESS)
+                } else {
+                    val baseName = target.displayName.substringBeforeLast('.').ifBlank { "edited_image" }
+                    val newFileName = "${baseName}_edited_${getCurrentTimeMillis() % 10000}.png"
+                    val subPath = originAsset?.relativePath
+                        ?.substringAfter("assets/", "")
+                        ?.removePrefix("image/")
+                        ?.substringBeforeLast('/', "")
+                        ?: ""
+                    val saveResult = com.uiforge.service.studio.StudioAssetManagerService.saveImageToLibrary(
+                        projectName = proj,
+                        imageBytes = editedBytes,
+                        fileName = newFileName,
+                        folderPath = subPath,
+                        isTransparent = true,
+                        autoRemoveBg = false,
+                        conflictPolicy = com.uiforge.service.studio.NameConflictPolicy.AUTO_RENAME,
+                        storage = storage,
+                        syncActiveWorkspace = true,
+                        showToast = false
+                    )
+                    val savedItem = saveResult.getOrNull()
+                    if (savedItem != null) {
+                        if (target.blockId != null) {
+                            onBlockUpdated(target.blockId, savedItem.hash, resizeMode, ninePatchConfig)
+                        }
+                        state = state.copy(editingImageTarget = null)
+                        Toast.show("已另存为新素材: ${savedItem.name}", ToastType.SUCCESS)
+                    } else {
+                        Toast.show("另存素材失败", ToastType.ERROR)
+                    }
+                }
+            } catch (e: Exception) {
+                AppLogger.e("UIStudioViewModel", "应用图片编辑结果失败", e)
+                Toast.show("保存图片编辑失败: ${e.message}", ToastType.ERROR)
+            }
+        }
+    }
+
+    /**
+     * 对 AI 聊天生成的本地图片执行一键去背景，返回透明通道 PNG 字节流。
+     */
+    suspend fun removeBgForChatImageBytes(imageUri: String): ByteArray? {
+        return try {
+            val bytes = readLocalFileBytes(imageUri) ?: return null
+            val resultBytes = mattingService.removeBackground(bytes)
+            if (resultBytes != null) {
+                Toast.show("去背景处理完成，已保存至素材库", ToastType.SUCCESS)
+            } else {
+                Toast.show("去背景未能生成有效结果", ToastType.ERROR)
+            }
+            resultBytes
+        } catch (e: Exception) {
+            AppLogger.e("UIStudioViewModel", "AI 生图去背景失败", e)
+            Toast.show("去背景失败: ${e.message}", ToastType.ERROR)
+            null
+        }
+    }
+
+    private fun replaceAssetHashRecursive(
+        blocks: List<UIStudioBlock>,
+        oldHash: String,
+        newHash: String
+    ): List<UIStudioBlock> = blocks.map { blk ->
+        val nextHash = if (blk.assetHash == oldHash) newHash else blk.assetHash
+        val nextChildren = if (blk.children.isNotEmpty()) {
+            replaceAssetHashRecursive(blk.children, oldHash, newHash)
+        } else blk.children
+        if (nextHash != blk.assetHash || nextChildren !== blk.children) {
+            blk.copy(assetHash = nextHash, children = nextChildren)
+        } else blk
     }
 }

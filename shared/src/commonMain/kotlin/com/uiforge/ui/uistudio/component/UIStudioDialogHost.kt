@@ -18,8 +18,12 @@ import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.uistudio.UIStudioViewModel
 import com.uiforge.ui.uistudio.chat.UIProjectAiStudioDialog
 import com.uiforge.ui.uistudio.dialog.*
+import com.uiforge.ui.uistudio.model.AiGeneratedAssetEntry
 import com.uiforge.ui.uistudio.verify.AssetSliceVerifyDialog
+import com.uiforge.utils.deleteLocalFile
+import com.uiforge.utils.readLocalFileBytes
 import com.uiforge.viewmodel.AppViewModel
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import uiforge.composeapp.generated.resources.*
 
@@ -293,5 +297,102 @@ fun UIStudioDialogHost(
             onConfirm = { viewModel.gameExport.confirmPendingExportWithAutoSave(templateRepository) },
             onDismiss = { viewModel.gameExport.cancelPendingExport() }
         )
+    }
+
+    // 历史操作记录弹窗 (HistoryPanelDialog UI Studio 专属重构版)
+    if (state.isHistoryDialogVisible) {
+        UIStudioHistoryDialog(
+            undoStack = state.undoStack,
+            redoStack = state.redoStack,
+            maxHistorySteps = state.maxHistorySteps,
+            onJumpToHistory = { entryId -> viewModel.canvasEditor.jumpToHistory(entryId) },
+            onResetToInitial = { viewModel.canvasEditor.resetToInitialHistory() },
+            onDismiss = { viewModel.canvasEditor.closeHistoryDialog() }
+        )
+    }
+
+    // 图片编辑器弹窗 (双击素材库图片或画布 IMAGE 图元触发)
+    val imageEditTarget = state.editingImageTarget
+    if (imageEditTarget != null) {
+        UIStudioImageEditorDialog(
+            target = imageEditTarget,
+            onDismiss = { viewModel.assetLibrary.closeImageEditor() },
+            onApplyResult = { editedBytes, resizeMode, ninePatchConfig, overwriteOriginal ->
+                viewModel.assetLibrary.applyEditedImage(
+                    target = imageEditTarget,
+                    editedBytes = editedBytes,
+                    resizeMode = resizeMode,
+                    ninePatchConfig = ninePatchConfig,
+                    overwriteOriginal = overwriteOriginal,
+                    repo = templateRepository,
+                    onBlockUpdated = { blockId, newHash, rMode, npConfig ->
+                        viewModel.canvasEditor.updateBlockImageBinding(blockId, newHash, rMode, npConfig)
+                    }
+                )
+            }
+        )
+    }
+
+    // AI 生图资产管理弹窗 (专职查看 AI 返回生成的图片、跳转对话位置、保存至素材库，不可直接添加到画布)
+    if (state.isAiAssetGalleryVisible) {
+        val coroutineScope = rememberCoroutineScope()
+        var pendingSaveGalleryEntry by remember { mutableStateOf<AiGeneratedAssetEntry?>(null) }
+
+        UIStudioAiAssetGalleryDialog(
+            currentSessionId = state.currentChatSessionId,
+            collectAssets = { scopeToCurrent ->
+                viewModel.chatSession.collectAiGeneratedAssets(scopeToCurrent)
+            },
+            onJumpToChatMessage = { sessionId, messageId ->
+                viewModel.chatSession.jumpToChatMessage(sessionId, messageId)
+            },
+            onSaveToAssetLibrary = { entry ->
+                pendingSaveGalleryEntry = entry
+            },
+            onRemoveBackground = { entry ->
+                val resultBytes = viewModel.assetLibrary.removeBgForChatImageBytes(entry.imageUri)
+                if (resultBytes != null) {
+                    val rawName = entry.imageUri.substringAfterLast('/').substringAfterLast('\\')
+                        .substringBeforeLast('.').ifBlank { "ai_nobg" }
+                    viewModel.assetLibrary.saveChatImageToAssetLibrary(
+                        imageBytes = resultBytes,
+                        fileName = "${rawName}_nobg.png",
+                        isPng = true
+                    )
+                }
+            },
+            onDeleteEntry = { entry ->
+                coroutineScope.launch {
+                    deleteLocalFile(entry.imageUri)
+                    viewModel.chatSession.clearGeneratedImageReference(entry.imageUri)
+                }
+            },
+            onDismiss = { viewModel.chatSession.closeAiAssetGallery() }
+        )
+
+        val saveEntry = pendingSaveGalleryEntry
+        if (saveEntry != null) {
+            val defaultName = saveEntry.imageUri.substringAfterLast('/').substringAfterLast('\\')
+                .ifBlank { "ai_generated_${com.uiforge.getCurrentTimeMillis() % 10000}.png" }
+            SaveChatImageToAssetDialog(
+                isOpen = true,
+                initialFileName = defaultName,
+                folders = state.assetLibrary.folders,
+                onDismissRequest = { pendingSaveGalleryEntry = null },
+                onConfirmSave = { fileName, subPath ->
+                    pendingSaveGalleryEntry = null
+                    coroutineScope.launch {
+                        val bytes = readLocalFileBytes(saveEntry.imageUri) ?: return@launch
+                        val isPng = fileName.lowercase().endsWith(".png")
+                        viewModel.assetLibrary.saveChatImageToAssetLibrary(
+                            imageBytes = bytes,
+                            fileName = fileName,
+                            subPath = subPath,
+                            isPng = isPng
+                        )
+                    }
+                }
+            )
+        }
     }
 }

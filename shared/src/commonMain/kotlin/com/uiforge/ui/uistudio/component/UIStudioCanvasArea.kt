@@ -251,7 +251,20 @@ fun UIStudioCanvasArea(
                                     val refPageId = hitRoot.targetPageId?.takeIf { it.isNotBlank() } ?: listDefaultItem
                                     if (refPageId != null && state.project?.studioPages?.any { it.id == refPageId } == true) {
                                         viewModel.pageManager.openContainerTab(hitRoot.id)
+                                    } else if (hitRoot.type == UIBlockType.IMAGE) {
+                                        viewModel.assetLibrary.openImageEditorForBlock(hitRoot)
                                     }
+                                }
+                            } else {
+                                val activeContainer = state.activeContainerBlock
+                                val hitChild = activeContainer?.children?.findLast { b ->
+                                    if (!b.isVisible || b.isLocked) return@findLast false
+                                    val r = b.bounds
+                                    logicalX >= r.left && logicalX <= r.right &&
+                                    logicalY >= r.top && logicalY <= r.bottom
+                                }
+                                if (hitChild != null && hitChild.type == UIBlockType.IMAGE) {
+                                    viewModel.assetLibrary.openImageEditorForBlock(hitChild)
                                 }
                             }
                         },
@@ -516,7 +529,11 @@ fun UIStudioCanvasArea(
                                             val refPageId = rootBlock.targetPageId?.takeIf { it.isNotBlank() } ?: listDefaultItem
                                             if (refPageId != null && availablePages.any { it.id == refPageId }) {
                                                 viewModel.pageManager.openContainerTab(rootBlock.id)
+                                            } else if (info.block.type == UIBlockType.IMAGE) {
+                                                viewModel.assetLibrary.openImageEditorForBlock(info.block)
                                             }
+                                        } else if (info.block.type == UIBlockType.IMAGE) {
+                                            viewModel.assetLibrary.openImageEditorForBlock(info.block)
                                         }
                                     },
                                     onDragDelta = { dx, dy ->

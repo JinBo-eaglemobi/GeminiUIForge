@@ -5,6 +5,8 @@ import kotlinx.coroutines.launch
 import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.getCurrentTimeMillis
 import com.uiforge.model.ui.BlockProperties
+import com.uiforge.model.ui.ImageResizeMode
+import com.uiforge.model.ui.NinePatchConfig
 import com.uiforge.model.ui.createDefaultPropertiesForType
 import com.uiforge.model.ui.DropPosition
 import com.uiforge.model.ui.SerialRect
@@ -182,13 +184,119 @@ class CanvasEditorDelegate(
     }
 
     /**
-     * 保存当前项目状态至撤销快照栈 (最大深度 50)。
+     * 更新画布最大历史撤销步数上限（若当前栈超出新上限则立即裁剪最旧记录）。
+     */
+    fun updateMaxHistorySteps(steps: Int) {
+        val safeMax = steps.coerceIn(10, 2000)
+        val trimmedUndo = if (state.undoStack.size > safeMax) {
+            state.undoStack.drop(state.undoStack.size - safeMax)
+        } else {
+            state.undoStack
+        }
+        state = state.copy(maxHistorySteps = safeMax, undoStack = trimmedUndo)
+    }
+
+    fun openHistoryDialog() {
+        state = state.copy(isHistoryDialogVisible = true)
+    }
+
+    fun closeHistoryDialog() {
+        state = state.copy(isHistoryDialogVisible = false)
+    }
+
+    /**
+     * 跳转回溯至指定的历史快照条目（支持撤销栈与重做栈双向跳转）。
+     */
+    fun jumpToHistory(entryId: String) {
+        val currentProj = state.project ?: return
+        val undoIdx = state.undoStack.indexOfFirst { it.id == entryId }
+        if (undoIdx >= 0) {
+            val targetEntry = state.undoStack[undoIdx]
+            val movedToRedo = state.undoStack.drop(undoIdx + 1).reversed()
+            val currentSnapshot = UIStudioHistoryEntry(label = "跳转前状态", project = deepCopyProject(currentProj))
+            val newUndo = state.undoStack.take(undoIdx)
+            val newRedo = state.redoStack + movedToRedo + currentSnapshot
+            state = state.copy(
+                project = deepCopyProject(targetEntry.project),
+                undoStack = newUndo,
+                redoStack = newRedo,
+                dirtyPageIds = state.dirtyPageIds + listOfNotNull(state.currentViewId),
+                isHistoryDialogVisible = false
+            )
+            Toast.show("已跳转回溯至: ${targetEntry.label}", ToastType.INFO)
+            return
+        }
+
+        val redoIdx = state.redoStack.indexOfFirst { it.id == entryId }
+        if (redoIdx >= 0) {
+            val targetEntry = state.redoStack[redoIdx]
+            val movedToUndo = state.redoStack.drop(redoIdx + 1).reversed()
+            val currentSnapshot = UIStudioHistoryEntry(label = "跳转前状态", project = deepCopyProject(currentProj))
+            val maxSteps = state.maxHistorySteps.coerceIn(10, 2000)
+            val newUndo = (state.undoStack + currentSnapshot + movedToUndo).let {
+                if (it.size > maxSteps) it.drop(it.size - maxSteps) else it
+            }
+            val newRedo = state.redoStack.take(redoIdx)
+            state = state.copy(
+                project = deepCopyProject(targetEntry.project),
+                undoStack = newUndo,
+                redoStack = newRedo,
+                dirtyPageIds = state.dirtyPageIds + listOfNotNull(state.currentViewId),
+                isHistoryDialogVisible = false
+            )
+            Toast.show("已前向跳转至: ${targetEntry.label}", ToastType.INFO)
+        }
+    }
+
+    /**
+     * 重置回滚至当前历史栈记录的最早初始快照状态。
+     */
+    fun resetToInitialHistory() {
+        val firstEntry = state.undoStack.firstOrNull() ?: run {
+            Toast.show("当前已是最早状态", ToastType.INFO)
+            return
+        }
+        jumpToHistory(firstEntry.id)
+    }
+
+    /**
+     * 更新指定 IMAGE 图元绑定的素材哈希及图片拉伸/九宫格属性，并记录撤销快照。
+     */
+    fun updateBlockImageBinding(
+        blockId: String,
+        newAssetHash: String,
+        resizeMode: ImageResizeMode,
+        ninePatchConfig: NinePatchConfig
+    ) {
+        val viewId = state.currentViewId ?: return
+        val view = state.currentView ?: return
+        saveSnapshot("编辑图片属性")
+        val updatedBlocks = view.blocks.updateBlockInList(blockId) { blk ->
+            blk.copy(
+                assetHash = newAssetHash,
+                properties = BlockProperties.ImageProperties(
+                    resizeMode = resizeMode,
+                    ninePatchConfig = ninePatchConfig
+                )
+            )
+        }
+        val proj = state.project ?: return
+        val updatedPages = proj.studioPages.map { p -> if (p.id == viewId) p.copy(blocks = updatedBlocks) else p }
+        state = state.copy(
+            project = proj.copy(studioPages = updatedPages),
+            dirtyPageIds = state.dirtyPageIds + viewId
+        )
+    }
+
+    /**
+     * 保存当前项目状态至撤销快照栈 (按全局配置 maxHistorySteps 限制上限)。
      */
     fun saveSnapshot(label: String = "操作") {
         val proj = state.project ?: return
         val snapshot = deepCopyProject(proj)
         val entry = UIStudioHistoryEntry(label = label, project = snapshot)
-        val newUndo = (state.undoStack + entry).let { if (it.size > 50) it.drop(1) else it }
+        val maxSteps = state.maxHistorySteps.coerceIn(10, 2000)
+        val newUndo = (state.undoStack + entry).let { if (it.size > maxSteps) it.drop(it.size - maxSteps) else it }
         state = state.copy(undoStack = newUndo, redoStack = emptyList())
     }
 

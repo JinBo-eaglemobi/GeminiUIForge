@@ -51,6 +51,7 @@ import org.jetbrains.skia.Image
  * @param mattingService 本地抠图服务（批量 AI 去背景）
  * @param assetLibrary 素材库域委托（切片完成后持久化 asset_library.json）
  * @param saveDraft 宿主草稿落盘回调（校对弹窗流转时自动保存初始草稿）
+ * @param onSaveWorkspaceLayout 工作台布局持久化回调（自动展开新建文件夹后持久化折叠状态）
  */
 class SliceImportDelegate(
     private val getState: () -> UIStudioState,
@@ -59,6 +60,7 @@ class SliceImportDelegate(
     private val mattingService: LocalMattingService,
     private val assetLibrary: AssetLibraryDelegate,
     private val saveDraft: (List<NormalizedAssetItem>) -> Unit,
+    private val onSaveWorkspaceLayout: () -> Unit = {}
 ) {
 
     /** 状态桥接属性：使平移自宿主的方法体内 `state = state.copy(...)` 零改动生效 */
@@ -732,6 +734,9 @@ class SliceImportDelegate(
 
                 // 持久化素材库到 asset_library.json 并触发全量刷新与高亮聚焦
                 assetLibrary.saveAssetLibrary()
+                if (autoCreatedFolder != null) {
+                    onSaveWorkspaceLayout()
+                }
                 assetLibrary.refreshAssetLibrary(focusAssetPath = newAssetItems.firstOrNull()?.relativePath)
 
                 withContext(Dispatchers.Main) {

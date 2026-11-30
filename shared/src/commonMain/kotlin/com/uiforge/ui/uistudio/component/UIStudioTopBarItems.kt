@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Tune
@@ -36,6 +37,7 @@ import uiforge.composeapp.generated.resources.uistudio_collapse_right_sidebar_ti
 import uiforge.composeapp.generated.resources.uistudio_expand_left_sidebar_tip
 import uiforge.composeapp.generated.resources.uistudio_expand_right_sidebar_tip
 import uiforge.composeapp.generated.resources.uistudio_export_settings_tip
+import uiforge.composeapp.generated.resources.uistudio_history_tip
 import uiforge.composeapp.generated.resources.uistudio_redo_tip
 import uiforge.composeapp.generated.resources.uistudio_save_dirty_tip
 import uiforge.composeapp.generated.resources.uistudio_undo_tip
@@ -119,6 +121,20 @@ fun uiStudioTopBarItems(
                 tier = AppIconButtonTier.LARGE,
                 tooltip = redoTip,
                 tint = if (state.canRedo) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+            )
+        },
+        // 4.5 立即查看操作历史步骤弹窗入口
+        TopBarItem("history") {
+            AppIconButton(
+                imageVector = Icons.Default.History,
+                onClick = { viewModel.canvasEditor.openHistoryDialog() },
+                tier = AppIconButtonTier.LARGE,
+                tooltip = stringResource(Res.string.uistudio_history_tip, state.undoStack.size, state.maxHistorySteps),
+                tint = if (state.undoStack.isNotEmpty() || state.redoStack.isNotEmpty()) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
             )
         },
         // 5. 运行游戏预览按钮

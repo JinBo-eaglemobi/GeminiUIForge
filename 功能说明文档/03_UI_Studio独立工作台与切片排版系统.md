@@ -155,8 +155,14 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
 - **双顶栏合二为一**：
   - 彻底消除了传统外层全局顶栏与工作区顶栏上下叠放的两行并存冗余，整个工作台顶部**恒定保持单一行 52dp 统一专业顶栏**，纵向画布编辑视口高度直接扩容 52dp；
   - **左侧面包屑层级**：单返回键（`←` 返回大厅，带未保存拦截）+ 软件名称（`UI Forge`）+ `/` + `[UI Studio]` 模式胶囊 + 当前项目名称 + 视图基准分辨率药丸（如 `680 × 390`）；
-  - **右侧工作区功能组**：左侧面板开闭手柄、右侧检查器开闭手柄、撤销 (`Ctrl+Z`)、重做 (`Ctrl+Y`)、▶ 运行游戏预览、💾 一键保存工程（带未保存动态橙点提示）；
+  - **右侧工作区功能组**：左侧面板开闭手柄、右侧检查器开闭手柄、撤销 (`Ctrl+Z`)、重做 (`Ctrl+Y`)、历史步骤查看 (`UIStudioHistoryDialog`)、▶ 运行游戏预览、💾 一键保存工程（带未保存动态橙点提示）；
   - **右侧系统通用功能组（用细分割线解耦隔开）**：● MCP 服务中心（带运行态健康绿点指示，点击唤出通信监控面板）、? 使用帮助手册、⚙ 全局设置中心。
+- **历史步骤快速回溯与 500 步可配置上限 (`UIStudioHistoryDialog`)**：
+  - 点击顶栏历史步骤图标按钮即可唤出 `UIStudioHistoryDialog`，集中展示重做栈（Redo）、当前节点与撤销栈（Undo）快照列表；支持点击任意步骤一键跳转到目标历史状态（`jumpToHistory`）或一键还原至初始状态（`resetToInitialHistory`）；
+  - 画布与页面历史记录最大步数默认提升至 **500 步**，并在全局通用设置（`GeneralSettings`）中提供 `10..2000` 步区间持久化配置（`CANVAS_MAX_HISTORY_STEPS`），实时同步至 `UIStudioViewModel`。
+- **素材库切片与 IMAGE 图元双击图片编辑器 (`UIStudioImageEditorDialog`)**：
+  - 双击左侧素材库切片项（`UIStudioAssetTreeLeafItem`）或中间画布中的 `UIBlockType.IMAGE` 图元，直接唤出 `UIStudioImageEditorDialog`（内置 `ImageEditorDialog` 裁剪、旋转、翻转与调色编辑能力）；
+  - 编辑保存时弹出明确操作选择：**覆盖原资产**（原位写回磁盘并同步更新所有引用旧 Hash 的 `IMAGE` 图元）或 **另存为新资产**（在同目录生成独立切片入库，若由画布图元触发则同步将该图元切换绑定至新资产）。
 
 ### 10. 游戏项目激活脚手架与全自动构建运行闭环 (Game Project Activation & Build Lifecycle)
 - **TopBar 【▶ 运行预览】交互入口与智能增量闭环**：
