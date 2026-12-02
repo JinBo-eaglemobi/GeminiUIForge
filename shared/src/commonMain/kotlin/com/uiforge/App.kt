@@ -8,11 +8,18 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.PlatformTextInputInterceptor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -27,6 +34,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.screen_external_sandbox
 import uiforge.composeapp.generated.resources.screen_game_project_manager
 import uiforge.composeapp.generated.resources.screen_game_project_workspace
 import uiforge.composeapp.generated.resources.screen_home
@@ -39,7 +47,9 @@ import com.uiforge.model.app.SettingCategory
 import com.uiforge.model.app.UpdateStatus
 import com.uiforge.service.AIGenerationService
 import com.uiforge.service.CompilerService
+import com.uiforge.service.sandbox.ExternalSandboxManager
 import com.uiforge.ui.component.*
+import com.uiforge.ui.component.chat.drop.onFileDrop
 import com.uiforge.ui.component.topbar.homeTopBarItems
 import com.uiforge.ui.component.topbar.workspaceTopBarItems
 import com.uiforge.ui.dialog.system.*
@@ -51,6 +61,9 @@ import com.uiforge.ui.feature.HomeScreen
 import com.uiforge.ui.feature.ProjectWorkspaceScreen
 import com.uiforge.ui.feature.gameproject.GameProjectCreateScreen
 import com.uiforge.ui.feature.gameproject.GameProjectWorkspaceScreen
+import com.uiforge.ui.sandbox.ExternalSandboxScreen
+import com.uiforge.ui.sandbox.component.LocalSandboxDropRouter
+import com.uiforge.ui.sandbox.component.SandboxDropOverlay
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.AppSpacing
 import com.uiforge.ui.theme.AppTheme
@@ -100,10 +113,12 @@ fun App(typography: Typography? = null) {
     val templateRepo = remember { TemplateRepository(storage) }
     val focusRequester = remember { FocusRequester() }
     val tooltipState = remember { GlobalTooltipState() }
+    val focusCoordinator = remember { AppFocusCoordinator() }
 
     CompositionLocalProvider(
         LocalAppSpacing provides AppSpacing(),
-        LocalGlobalTooltip provides tooltipState
+        LocalGlobalTooltip provides tooltipState,
+        LocalAppFocusCoordinator provides focusCoordinator
     ) {
         key(languageKey) {
             val configManager = remember { ConfigManager() }
@@ -128,6 +143,10 @@ fun App(typography: Typography? = null) {
             val gameProjectViewModel: GameProjectViewModel = viewModel {
                 GameProjectViewModel(storage = storage, configManager = configManager)
             }
+
+            // 外部文件只读隔离沙盒管理器（与工程主状态完全解耦）
+            val sandboxManager = remember { ExternalSandboxManager() }
+            val sandboxState by sandboxManager.state.collectAsState()
 
             val appState by appViewModel.state.collectAsState()
             val updateStatus by updateViewModel.status.collectAsState()
@@ -340,37 +359,96 @@ fun App(typography: Typography? = null) {
             ) {
                 val coroutineScope = rememberCoroutineScope()
                 val toastData by Toast.toastData.collectAsState()
+                @OptIn(ExperimentalComposeUiApi::class)
+                val textInputInterceptor = remember(focusCoordinator) {
+                    PlatformTextInputInterceptor { request, nextHandler ->
+                        // 实时跟踪全局任意 TextField 输入会话，防止输入空格时误触发画布抓手
+                        focusCoordinator.beginTextInputSession()
+                        AppLogger.d(
+                            "AppFocus",
+                            "文本输入会话开始: isTextInputActive=${focusCoordinator.isTextInputActive}, owner=${focusCoordinator.activeNonTextFocusOwner}"
+                        )
+                        try {
+                            nextHandler.startInputMethod(request)
+                        } finally {
+                            focusCoordinator.endTextInputSession()
+                            AppLogger.d(
+                                "AppFocus",
+                                "文本输入会话结束: isTextInputActive=${focusCoordinator.isTextInputActive}"
+                            )
+                        }
+                    }
+                }
 
-                Box(
-                    modifier = Modifier.fillMaxSize()
-                        .focusRequester(focusRequester)
-                        .focusable()
-                        .pointerInput(Unit) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                                    if (event.type == PointerEventType.Press) {
-                                        try {
-                                            focusRequester.requestFocus()
-                                        } catch (e: Exception) {
-                                            // 忽略焦点请求异常
+                @OptIn(ExperimentalComposeUiApi::class)
+                CompositionLocalProvider(
+                    LocalSandboxDropRouter provides { paths ->
+                        sandboxManager.openDroppedFiles(
+                            paths = paths,
+                            currentScreen = globalState.currentScreen,
+                            onNavigateToSandbox = { appViewModel.navigateTo(AppScreen.EXTERNAL_SANDBOX) }
+                        )
+                    }
+                ) {
+                    InterceptPlatformTextInput(interceptor = textInputInterceptor) {
+                        Box(
+                        modifier = Modifier.fillMaxSize()
+                            .focusRequester(focusRequester)
+                            .focusable()
+                            .onFileDrop(
+                                onDragStateChanged = { hovering -> sandboxManager.setDragHovering(hovering) },
+                                onFilesDropped = { paths ->
+                                    sandboxManager.openDroppedFiles(
+                                        paths = paths,
+                                        currentScreen = globalState.currentScreen,
+                                        onNavigateToSandbox = { appViewModel.navigateTo(AppScreen.EXTERNAL_SANDBOX) }
+                                    )
+                                }
+                            )
+                            .pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        if (event.type == PointerEventType.Press) {
+                                            // 仅当当前无已登记的非文本工作区（如画布/视图树/素材库）持焦时才由根容器收回焦点，
+                                            // 避免在画布按压/触控板双击拖动时先抢走焦点再归还导致空格按住状态被误清空
+                                            if (focusCoordinator.activeNonTextFocusOwner == null) {
+                                                try {
+                                                    focusRequester.requestFocus()
+                                                } catch (e: Exception) {
+                                                    // 忽略焦点请求异常
+                                                }
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
-                        .onKeyEvent { event ->
-                            AppLogger.d("App", "⌨️ 捕获到按键: ${event.key}, type: ${event.type}")
-                            // 全局快捷键处理
-                            globalState.shortcuts.forEach { (action, shortcut) ->
-                                if (ShortcutUtils.isMatch(event, shortcut)) {
-                                    appViewModel.dispatchShortcutEvent(action)
-                                    return@onKeyEvent true
+                            .onKeyEvent { event ->
+                                // 过滤 Unknown 噪音按键，避免无意义的日志刷屏
+                                if (event.type != KeyEventType.Unknown && event.key != Key.Unknown && event.key != Key.Spacebar) {
+                                    AppLogger.d("App", "⌨️ 捕获到按键: ${event.key}, type: ${event.type}")
                                 }
+                                // 当无活跃文本框输入时，由根容器兜底安全转发画布抓手快捷键（Spacebar、无修饰键 H/V/Escape）
+                                val isUnmodifiedPanShortcut = (event.key == Key.H || event.key == Key.V || event.key == Key.Escape) &&
+                                    !event.isCtrlPressed && !event.isMetaPressed && !event.isAltPressed && !event.isShiftPressed
+                                if (!focusCoordinator.isTextInputActive && (event.key == Key.Spacebar || isUnmodifiedPanShortcut)) {
+                                    if (focusCoordinator.spacebarHandler?.invoke(event) == true) {
+                                        return@onKeyEvent true
+                                    }
+                                }
+                                // 沙盒隔离页面下屏蔽全局工程快捷键，彻底杜绝误触发保存/撤销/编译等主工程状态变更
+                                if (globalState.currentScreen != AppScreen.EXTERNAL_SANDBOX) {
+                                    // 全局快捷键处理
+                                    globalState.shortcuts.forEach { (action, shortcut) ->
+                                        if (ShortcutUtils.isMatch(event, shortcut)) {
+                                            appViewModel.dispatchShortcutEvent(action)
+                                            return@onKeyEvent true
+                                        }
+                                    }
+                                }
+                                false
                             }
-                            false
-                        }
-                ) {
+                    ) {
                     if (showCompileDialog) {
                         CompileConfigDialog(
                             initialConfig = globalState.compileConfig,
@@ -525,6 +603,7 @@ fun App(typography: Typography? = null) {
                                     AppScreen.PROJECT_WORKSPACE -> Res.string.screen_project_workspace
                                     AppScreen.GAME_PROJECT_MANAGER -> Res.string.screen_game_project_manager
                                     AppScreen.GAME_PROJECT_WORKSPACE -> Res.string.screen_game_project_workspace
+                                    AppScreen.EXTERNAL_SANDBOX -> Res.string.screen_external_sandbox
                                     else -> Res.string.screen_home
                                 }
                                 val leadingItems = when (globalState.currentScreen) {
@@ -544,7 +623,11 @@ fun App(typography: Typography? = null) {
                                     modeBadge = stringResource(modeNameRes),
                                     showBackButton = globalState.currentScreen != AppScreen.HOME,
                                     onNavigateBack = {
-                                        if (appState.isDirty) {
+                                        if (globalState.currentScreen == AppScreen.EXTERNAL_SANDBOX) {
+                                            sandboxManager.closeAllAndClear { target ->
+                                                appViewModel.navigateTo(target)
+                                            }
+                                        } else if (appState.isDirty) {
                                             showExitConfirmDialog = true
                                         } else {
                                             appViewModel.navigateTo(AppScreen.HOME)
@@ -706,9 +789,23 @@ fun App(typography: Typography? = null) {
                                         }
                                     )
                                 }
+
+                                AppScreen.EXTERNAL_SANDBOX -> {
+                                    ExternalSandboxScreen(
+                                        state = sandboxState,
+                                        sandboxManager = sandboxManager,
+                                        onAllTabsClosed = { appViewModel.navigateTo(sandboxState.returnScreen) }
+                                    )
+                                }
                             }
                         }
                     }
+
+                    // 全局拖放沙盒轻量悬浮指示层
+                    SandboxDropOverlay(
+                        visible = sandboxState.isDragHovering,
+                        modifier = Modifier.fillMaxSize()
+                    )
 
                     // AI 自动执行且开启视觉跟随模式时：主界面手势拦截阻断层（仅放行底部 30.dp 状态栏）
                     val isAiExecuting by com.uiforge.service.mcp.UiRoadmapRegistry.isAiExecuting.collectAsState()
@@ -749,6 +846,8 @@ fun App(typography: Typography? = null) {
 
                     // 挂载 MCP 外部 AI 助手人机交互弹窗与通知宿主
                     com.uiforge.ui.dialog.system.McpInteractionHost()
+                        }
+                    }
                 }
             }
         }

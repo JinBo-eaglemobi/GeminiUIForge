@@ -79,7 +79,8 @@ import kotlin.math.roundToInt
 fun AppMarkdownCodeBlock(
     code: String,
     language: String?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fillAvailableHeight: Boolean = false
 ) {
     val spacing = LocalAppSpacing.current
     val density = LocalDensity.current
@@ -263,9 +264,15 @@ fun AppMarkdownCodeBlock(
     )
 
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = spacing.extraSmall),
+        modifier = modifier.then(
+            if (fillAvailableHeight) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = spacing.extraSmall)
+            }
+        ),
         shape = shape,
         color = codeBackgroundColor,
         border = BorderStroke(1.dp, codeBorderColor),
@@ -285,15 +292,12 @@ fun AppMarkdownCodeBlock(
             )
         } else {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = maxCodeBlockHeight)
+                modifier = (if (fillAvailableHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth().heightIn(max = maxCodeBlockHeight))
                     .nestedScroll(localNestedScrollConnection)
             ) {
                 // 1. 【代码内容与左侧固定 Gutter 同步纵向滚动区】
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
+                    modifier = (if (fillAvailableHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
                         .verticalScroll(verticalScrollState)
                         .padding(
                             top = spacing.codeBlockHeaderOverlaySpace,

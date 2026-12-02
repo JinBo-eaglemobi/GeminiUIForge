@@ -56,6 +56,12 @@ actual suspend fun isFileExists(filePath: String): Boolean {
 }
 
 @OptIn(ExperimentalForeignApi::class)
+actual suspend fun isLocalDirectory(dirPath: String): Boolean = memScoped {
+    val isDir = alloc<BooleanVar>()
+    NSFileManager.defaultManager.fileExistsAtPath(dirPath, isDir.ptr) && isDir.value
+}
+
+@OptIn(ExperimentalForeignApi::class)
 actual suspend fun appendToLocalFile(filePath: String, content: String): Boolean {
     val fileManager = NSFileManager.defaultManager
     if (!fileManager.fileExistsAtPath(filePath)) {

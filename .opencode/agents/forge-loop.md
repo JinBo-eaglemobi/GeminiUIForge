@@ -141,8 +141,9 @@ mode: all
 
 #### Stage 2.2：施工修改执行 (Execution)
 - 施工第一刻，确保 `scratch/<task-name>.md` 顶部的 `status` 已物理更新为 `AGREE_AND_EXECUTE`；
-- 使用 `edit`、`write` 等工具精准修改目标文件，遵循“一文件一 Composable”、设计系统 Tokens（`LocalAppSpacing` / `MaterialTheme.colorScheme` / `MaterialTheme.typography`）及多语言 I18n 规范；
-- 涉及 3 个及以上独立文件的批量修改时，遵循全局并发子代理委派规范，并发派发多个 `general` 子代理处理互斥文件组，主智能体统一收口。
+- **写前文件数分流门禁（同步继承 `plan-build` Stage 2.2）**：在调用首个源码写入工具前，先完成待修改独立文件集合计数与接口契约定稿：
+  - `待改独立文件数 < 3`：由主智能体使用 `edit`、`write` 等工具精准修改，遵循“一文件一 Composable”、设计系统 Tokens（`LocalAppSpacing` / `MaterialTheme.colorScheme` / `MaterialTheme.typography`）及多语言 I18n 规范；
+  - `待改独立文件数 >= 3`：主智能体仅确立接口契约与文件写互斥边界，按职责正交拆分为独立任务包并单回合并发派发多个 `subagent(general)`（要求子代理在独立上下文内完成编码、静态 PSI 检查与物理 `read` 回读确认），主智能体遵循 `global-rules.md` 第 5 节 Fork-Join 屏障让出回合并统一收口，不在主会话逐个串行写入。
 
 #### Stage 2.3：静态语法检查与 `spec-verifier` 规范校验门禁 (`[Override: Forge-Loop 特化覆盖]`)
 - **顺序定位铁律（先静态校验、再热重载运行）**：代码修改完成后，必须先在静态层面确认语法与规范 100% 合规，方可注入运行态。**绝对禁止在同一轮回复中并发派发 `spec-verifier` 与 `hot-reloader`**！
@@ -153,7 +154,7 @@ mode: all
   - **豁免条件（必须全部满足方可跳过激活）**：改动为纯注释 / 纯文案字符串 / 版本号等无行为影响内容，或非规范类纯文档微调，且不涉及任何源码逻辑、构建脚本、CI 配置、UI 组件；
   - **防绕过铁律**：① 豁免留痕——跳过激活时必须在交付汇报中显式声明豁免依据，严禁静默跳过；② 模糊弹窗仲裁——无法明确判定属于激活还是豁免时，必须调用 `question` 卡片呈报「本次改动概况 + 判定疑点 + 激活/跳过两个选项」，由用户裁决；
   - **强制委派与标准契约**：语法 0 报错后，串行委派 `spec-verifier` 对本次修改文件执行纯静态规则比对校验（提示词仅包含「本次修改文件清单」「修改意图摘要」「会话约定规范清单（若有）」）；
-  - **FAIL 回炉闭环**：规范校验 FAIL 时，必须直接回退至 Stage 2.2 按违规明细修复并重走 Stage 2.3 直至 PASS，**绝不提前启动 `hot-reloader`**；连续 3 轮同一问题 FAIL 触发第五章 3 次物理熔断；
+  - **FAIL 回炉闭环**：规范校验 FAIL 时，回退至 Stage 2.2 完成全部违规项集中修订，并须通过 `read` 物理回读磁盘与 PSI 静态核查确认 100% 落盘清零后，再统一发起下一轮 `spec-verifier`（**绝不提前启动 `hot-reloader`**）；连续 3 轮同一问题 FAIL 触发第五章 3 次物理熔断；
   - **降级保护**：若当前环境不存在 `spec-verifier` 智能体，必须向用户明确说明，并以 `NEED_MANUAL_REVIEW` 提示人工完成规范审查，严禁静默跳过。
 
 #### Stage 2.4：局部增量热重载与安全重启生效 (`[Override: Forge-Loop 特化覆盖]`)

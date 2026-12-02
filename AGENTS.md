@@ -52,6 +52,7 @@
     7. 修改 JVM 堆内存或管理员提权配置。
   - **结果处置**：`success == true` ➔ 推进实机审查；`errorType == "TOOL_UNAVAILABLE"` ➔ 触发断连熔断弹窗移交用户决策；`errorType == "SYNTAX_ERROR"` ➔ 按行号修复后重新委派。
 - **Kotlin 守护进程健康保障**：`gradle.properties` 锁定 `kotlin.compiler.execution.strategy=daemon`，确保热更稳定运行于常驻增量 Daemon 模式。当热更耗时异常（`> 20s`）或 `%TEMP%\kotlin-daemon*.log` 出现 `LastSession` 选举异常时，仅定点清理对应僵尸 `KotlinCompileDaemon` PID 与孤儿 `%LOCALAPPDATA%\kotlin\daemon\*.run` 注册文件。
+- **Compose Resources (`Res.string.*`) 静态校验豁免与预生成约定**：当本次改动包含新增 `strings.xml` 词条时，在编译或热重载生成访问器前，`Res.string.*` 符号的暂态未解析属于预期状态，静态 PSI 核查与规范校验阶段自动豁免该符号解析报错，核验聚焦于双语 `values`/`values-zh` 键值一致性、占位符实参匹配与源码显式 `import uiforge.composeapp.generated.resources.*` 声明；`Res` 访问器统一交由后续 `hot-reloader`（或按需执行轻量 `:shared:generateResourceAccessorsForCommonMain` 任务）增量生成生效。
 
 ### 2.3 `xdebug` 运行态断点取证闭环
 当需要核验运行态内存中的真实数据（如 `StateFlow` 状态、函数实参/返回值、图元计算数值、条件分支路径）且同时满足 **IDEA MCP 在线** 与 **目标应用处于 Debug 模式**（`tools.idea.xdebug_get_debugger_status` 存在活跃 `sessionId`）时，按以下闭环取证（普通 Run 模式下先提示用户切换 Debug 模式或经许可通过 `xdebug_start_debugger_session` 拉起）：

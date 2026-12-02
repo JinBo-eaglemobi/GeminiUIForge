@@ -132,7 +132,39 @@ data class AppSpacing(
     val codeBlockTallMaxHeight: Dp = 560.dp,
     val codeBlockShortMinHeight: Dp = 160.dp,
     val codeBlockShortMaxHeight: Dp = 360.dp,
-    val codeLineNumberWidth: Dp = 36.dp
+    val codeLineNumberWidth: Dp = 36.dp,
+
+    /** 外部沙盒检查器与节点树专属语义化尺寸 Tokens */
+    val sandboxNodeTypeTagWidth: Dp = if (isCompact) 44.dp else 48.dp,
+    val sandboxTreeIndentStep: Dp = 10.dp,
+    val sandboxTreeScrollbarClearance: Dp = 10.dp,
+    val sandboxBadgePaddingH: Dp = 6.dp,
+    val sandboxBadgePaddingV: Dp = 2.dp,
+    val sandboxTreeRowSpacing: Dp = 2.dp,
+    val sandboxThinBorderWidth: Dp = 1.dp,
+    val sandboxLeftTreeWidth: Dp = if (isCompact) 256.dp else 280.dp,
+    val sandboxLeftTreeMinWidth: Dp = 200.dp,
+    val sandboxLeftTreeMaxWidth: Dp = 400.dp,
+    val sandboxRightInspectorWidth: Dp = if (isCompact) 340.dp else 380.dp,
+    val sandboxRightInspectorMinWidth: Dp = 260.dp,
+    val sandboxRightInspectorMaxWidth: Dp = 500.dp,
+    val sandboxPropLabelWidth: Dp = if (isCompact) 76.dp else 88.dp,
+    val sandboxTinyCornerRadius: Dp = 3.dp,
+    val sandboxFocusBorderWidth: Dp = 2.dp,
+    val sandboxOverlayStrokeWidth: Dp = 1.5.dp,
+    val sandboxSelectedBorderWidth: Dp = 2.5.dp,
+    val sandboxOverlayIconSize: Dp = if (isCompact) 20.dp else 22.dp,
+    val sandboxToolbarInlineIconSize: Dp = if (isCompact) 13.dp else 14.dp,
+    val sandboxMissingAssetIconSize: Dp = if (isCompact) 20.dp else 22.dp,
+    val sandboxTreeArrowSpacerWidth: Dp = if (isCompact) 14.dp else 16.dp,
+    val sandboxTreePillPaddingH: Dp = 4.dp,
+    val sandboxTreePillPaddingV: Dp = 1.dp,
+    val sandboxJsonTreeWidthDefault: Dp = 360.dp,
+    val sandboxJsonTreeWidthMin: Dp = 240.dp,
+    val sandboxJsonTreeWidthMax: Dp = 560.dp,
+    val sandboxHeaderTagSpacing: Dp = 6.dp,
+    val sandboxHairlineBorderWidth: Dp = 1.dp,
+    val sandboxBadgeCornerRadius: Dp = 3.dp
 )
 
 /**

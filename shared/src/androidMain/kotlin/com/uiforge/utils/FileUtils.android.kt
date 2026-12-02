@@ -171,3 +171,12 @@ actual suspend fun streamLocalFileLines(filePath: String, onChunk: (List<String>
         com.uiforge.utils.AppLogger.e("FileUtils", "流式读取失败: ${e.message}", e)
     }
 }
+
+actual suspend fun isLocalDirectory(dirPath: String): Boolean = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    try {
+        val file = File(dirPath)
+        file.exists() && file.isDirectory
+    } catch (_: Exception) {
+        false
+    }
+}

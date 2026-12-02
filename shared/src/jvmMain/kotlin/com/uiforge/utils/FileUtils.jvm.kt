@@ -211,3 +211,12 @@ actual suspend fun streamLocalFileLines(filePath: String, onChunk: (List<String>
         com.uiforge.utils.AppLogger.e("FileUtils", "流式读取失败: ${e.message}", e)
     }
 }
+
+actual suspend fun isLocalDirectory(dirPath: String): Boolean = withContext(Dispatchers.IO) {
+    try {
+        val file = File(resolve(dirPath))
+        file.exists() && file.isDirectory
+    } catch (_: Exception) {
+        false
+    }
+}

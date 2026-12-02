@@ -60,6 +60,11 @@ expect fun ByteArray.calculateMd5(): String
 expect suspend fun isFileExists(filePath: String): Boolean
 
 /**
+ * 跨平台判定本地路径是否为目录（用于精准分流空目录与单文件，避免与不存在路径混淆）
+ */
+expect suspend fun isLocalDirectory(dirPath: String): Boolean
+
+/**
  * 跨平台执行系统命令并捕获日志。
  * @param command 命令 (如 "python")
  * @param args 参数列表

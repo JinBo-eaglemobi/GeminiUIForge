@@ -12,5 +12,7 @@ enum class AppScreen {
     /** 游戏项目专属工作台：资源树 / HTML 预览 / 调试面板 */
     GAME_PROJECT_WORKSPACE,
     /** 全新独立 UI 编辑工作室：素材驱动排版 / 智能拼凑 / 画布编辑 */
-    UI_STUDIO
+    UI_STUDIO,
+    /** 外部文件只读隔离沙盒预览页（拖入 .json / .md 临时创建，关闭即焚） */
+    EXTERNAL_SANDBOX
 }

@@ -56,6 +56,8 @@ actual suspend fun isFileExists(filePath: String): Boolean {
     return storage.exists(filePath)
 }
 
+actual suspend fun isLocalDirectory(dirPath: String): Boolean = false
+
 actual suspend fun appendToLocalFile(filePath: String, content: String): Boolean {
     return try {
         val storage = LocalFileStorage()

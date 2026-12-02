@@ -11,9 +11,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import com.uiforge.ui.component.LocalAppFocusCoordinator
 import com.uiforge.ui.uistudio.model.UIStudioFocusArea
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -79,10 +81,14 @@ import com.uiforge.ui.component.AppMenu
 import com.uiforge.ui.component.AppMenuItemRow
 import com.uiforge.ui.component.AppMenuTier
 import com.uiforge.ui.component.chat.drop.onFileDrop
+import com.uiforge.ui.sandbox.component.LocalSandboxDropRouter
 import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.ui.component.tip
 import com.uiforge.utils.SUPPORTED_IMAGE_EXTENSIONS
+import com.uiforge.utils.isLocalDirectory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.uiforge.ui.dialog.system.AppConfirmDialog
 import com.uiforge.ui.dialog.system.AppImportConflictDialog
 import com.uiforge.ui.theme.LocalAppSpacing
@@ -115,6 +121,7 @@ fun UIStudioAssetPanel(
     val copy = rememberClipboardAction()
     val density = LocalDensity.current.density.coerceAtLeast(0.1f)
     val coroutineScope = rememberCoroutineScope()
+    val sandboxDropRouter = LocalSandboxDropRouter.current
 
     var renamingFolderTarget by remember { mutableStateOf<UIAssetFolder?>(null) }
     var renamingAssetTarget by remember { mutableStateOf<UIAssetItem?>(null) }
@@ -212,6 +219,17 @@ fun UIStudioAssetPanel(
         }
     }
 
+    // 注册素材面板的非文本持焦令牌，防止点击面板时全局根容器误抢焦点
+    val focusCoordinator = LocalAppFocusCoordinator.current
+    val focusOwnerToken = remember { Any() }
+    DisposableEffect(focusCoordinator) {
+        onDispose {
+            if (focusCoordinator?.activeNonTextFocusOwner === focusOwnerToken) {
+                focusCoordinator.activeNonTextFocusOwner = null
+            }
+        }
+    }
+
     Surface(
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
@@ -219,12 +237,22 @@ fun UIStudioAssetPanel(
             .fillMaxWidth()
             .focusRequester(focusRequester)
             .focusable()
+            .onFocusChanged { focusState ->
+                // 同步素材面板焦点状态至全局焦点协调器
+                if (focusState.isFocused) {
+                    focusCoordinator?.activeNonTextFocusOwner = focusOwnerToken
+                } else if (focusCoordinator?.activeNonTextFocusOwner === focusOwnerToken) {
+                    focusCoordinator.activeNonTextFocusOwner = null
+                }
+            }
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
                         val ev = awaitPointerEvent(PointerEventPass.Initial)
                         if (ev.type == PointerEventType.Press) {
+                            // 任意按压优先声明非文本持焦并激活面板焦点
                             viewModel.pageManager.setFocusArea(UIStudioFocusArea.ASSET_PANEL)
+                            focusCoordinator?.activeNonTextFocusOwner = focusOwnerToken
                             runCatching { focusRequester.requestFocus() }
                         }
                     }
@@ -239,12 +267,40 @@ fun UIStudioAssetPanel(
                     } else false
                 } else false
             }
-            // 外部系统拖放导入：拖入图片文件或文件夹直接批量入库（哈希唯一去重）
+            // 外部系统拖放导入：图片/目录由素材库导入，非图片单文件透传转交根级沙盒预览
             .onFileDrop(
                 onDragStateChanged = { isDragging -> isExternalDragHovered = isDragging },
                 onFilesDropped = { paths ->
                     isExternalDragHovered = false
-                    if (paths.isNotEmpty()) viewModel.assetLibrary.importExternalPaths(paths)
+                    if (paths.isEmpty()) return@onFileDrop
+                    val router = sandboxDropRouter
+                    if (router == null) {
+                        viewModel.assetLibrary.importExternalPaths(paths)
+                    } else {
+                        coroutineScope.launch {
+                            val assetPaths = mutableListOf<String>()
+                            val sandboxPaths = mutableListOf<String>()
+                            withContext(Dispatchers.Default) {
+                                paths.forEach { raw ->
+                                    val clean = raw.trim()
+                                    val ext = clean.substringAfterLast('.', "").lowercase()
+                                    val isImg = ext in SUPPORTED_IMAGE_EXTENSIONS
+                                    val isDir = isLocalDirectory(clean)
+                                    if (isImg || isDir) {
+                                        assetPaths += clean
+                                    } else {
+                                        sandboxPaths += clean
+                                    }
+                                }
+                            }
+                            if (assetPaths.isNotEmpty()) {
+                                viewModel.assetLibrary.importExternalPaths(assetPaths)
+                            }
+                            if (sandboxPaths.isNotEmpty()) {
+                                router(sandboxPaths)
+                            }
+                        }
+                    }
                 }
             )
     ) {

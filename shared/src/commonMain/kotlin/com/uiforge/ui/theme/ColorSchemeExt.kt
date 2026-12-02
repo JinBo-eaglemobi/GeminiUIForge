@@ -104,6 +104,18 @@ val ColorScheme.canvasBackground: Color
     get() = surfaceContainerLowest
 
 /**
+ * UI Studio 默认画板（Artboard）参考底色（与外层深炭黑舞台形成清晰柔和的明度阶梯，便于辨识画板空间大小）
+ */
+val ColorScheme.artboardBackground: Color
+    get() = surfaceContainerHigh
+
+/**
+ * UI Studio 画板（Artboard）轮廓描边（保障任意底色下画板边界清晰可见）
+ */
+val ColorScheme.artboardBorder: Color
+    get() = outline.copy(alpha = 0.65f)
+
+/**
  * 画布图元选中与区域框选的中性冷白高光（替代历史电光青 0xFF00E5FF / Color.Cyan）
  */
 val ColorScheme.canvasSelection: Color
@@ -120,6 +132,58 @@ val ColorScheme.canvasGuideLine: Color
  */
 val ColorScheme.codeAccent: Color
     get() = onSurfaceVariant
+
+/**
+ * 沙盒图元线框类型色彩映射（统一收拢至主题扩展，避免业务层硬编码 Color）
+ */
+fun ColorScheme.sandboxFrameColor(nodeType: String): Color = when (nodeType.lowercase()) {
+    "panel", "container", "group" -> Color(0xFF38BDF8)
+    "button" -> success
+    "list" -> Color(0xFFA78BFA)
+    else -> outline
+}
+
+/**
+ * 沙盒 JSON 结构树节点类型色彩映射
+ */
+fun ColorScheme.sandboxJsonColor(kindName: String): Color = when (kindName.uppercase()) {
+    "OBJECT" -> Color(0xFF8B5CF6)
+    "ARRAY" -> Color(0xFF06B6D4)
+    "STRING" -> success
+    "NUMBER" -> warning
+    "BOOLEAN" -> Color(0xFF3B82F6)
+    else -> onSurfaceVariant
+}
+
+/**
+ * 沙盒资源丢失警示红（对齐 UI Studio 图元红框规则）
+ */
+val ColorScheme.sandboxMissingAsset: Color
+    get() = Color(0xFFEF4444)
+
+/**
+ * 沙盒画布图元选中亮橙边框（对齐 UI Studio 选中规则）
+ */
+val ColorScheme.sandboxNodeSelected: Color
+    get() = Color(0xFFFF9100)
+
+/**
+ * 沙盒控制器标签与状态胶囊高亮青色
+ */
+val ColorScheme.sandboxControllerBadge: Color
+    get() = Color(0xFF06B6D4)
+
+/**
+ * 沙盒关联关系与外部引用组件紫罗兰强调色
+ */
+val ColorScheme.sandboxRelationBadge: Color
+    get() = Color(0xFFA78BFA)
+
+/**
+ * 沙盒程序导出 UIFB 二进制包专属琥珀标识色
+ */
+val ColorScheme.sandboxBinaryBadge: Color
+    get() = Color(0xFFF59E0B)
 
 /**
  * MCP 流量入站指示色（语义绿）
