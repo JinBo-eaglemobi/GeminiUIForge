@@ -13,14 +13,17 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.model.app.AppScreen
 import com.uiforge.model.app.ShortcutAction
 import com.uiforge.ui.component.AppTopBar
+import com.uiforge.ui.component.LocalAppFocusCoordinator
 import com.uiforge.ui.component.VerticalSplitter
 import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.uistudio.component.*
 import com.uiforge.ui.uistudio.model.UIStudioFocusArea
+import com.uiforge.utils.AppLogger
 import com.uiforge.viewmodel.AppViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.skiko.OS
@@ -55,6 +58,106 @@ fun UIStudioScreen(
     val state = viewModel.state
     var containerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val focusRequester = remember { FocusRequester() }
+    // 空格抓手平移状态（按住临时激活）与 H 键抓手工具切换状态（免按住键盘持续生效）
+    var isSpacePressed by remember { mutableStateOf(false) }
+    var isHandToolActive by remember { mutableStateOf(false) }
+    var isHKeyHeld by remember { mutableStateOf(false) }
+    val focusCoordinator = LocalAppFocusCoordinator.current
+    val windowInfo = LocalWindowInfo.current
+    val isRenamingOrModal = state.renamingBlockId != null ||
+        state.renamingView != null ||
+        state.renamingViewFolder != null ||
+        state.deletingView != null ||
+        state.deletingViewFolder != null ||
+        state.isAiChatDialogVisible
+
+    // 窗口失焦、进入重命名/模态弹窗或文本框持焦输入时主动归零空格按住状态，避免切窗/输入导致卡键
+    LaunchedEffect(windowInfo.isWindowFocused, isRenamingOrModal, focusCoordinator?.isTextInputActive) {
+        if (!windowInfo.isWindowFocused || isRenamingOrModal || (focusCoordinator?.isTextInputActive == true)) {
+            isSpacePressed = false
+            isHKeyHeld = false
+        }
+    }
+
+    // 抓手快捷键状态回调：支持按住 Spacebar 临时平移、单按 H 切换抓手模式、Esc/V 退出抓手模式
+    val handleSpacebarKey: (KeyEvent) -> Boolean = remember(viewModel, focusCoordinator) {
+        handler@{ keyEvent ->
+            val s = viewModel.state
+            val blockPan = s.renamingBlockId != null ||
+                s.renamingView != null ||
+                s.renamingViewFolder != null ||
+                s.deletingView != null ||
+                s.deletingViewFolder != null ||
+                s.isAiChatDialogVisible
+            val isSafeContext = !blockPan && (focusCoordinator?.isSafeForSpacebarPan ?: true)
+            val hasModifiers = keyEvent.isCtrlPressed || keyEvent.isMetaPressed || keyEvent.isAltPressed || keyEvent.isShiftPressed
+
+            when (keyEvent.key) {
+                Key.Spacebar -> {
+                    if (blockPan) {
+                        if (isSpacePressed) isSpacePressed = false
+                        return@handler false
+                    }
+                    when (keyEvent.type) {
+                        KeyEventType.KeyDown -> {
+                            if (!isSafeContext) return@handler false
+                            if (!isSpacePressed) {
+                                AppLogger.d("SpacePan", "[UIStudioScreen] Spacebar 激活临时抓手")
+                            }
+                            isSpacePressed = true
+                            true
+                        }
+                        KeyEventType.KeyUp -> {
+                            val shouldConsume = isSpacePressed || isSafeContext
+                            if (isSpacePressed) {
+                                AppLogger.d("SpacePan", "[UIStudioScreen] Spacebar 释放临时抓手")
+                            }
+                            isSpacePressed = false
+                            shouldConsume
+                        }
+                        else -> false
+                    }
+                }
+                Key.H -> {
+                    if (!isSafeContext || hasModifiers) return@handler false
+                    when (keyEvent.type) {
+                        KeyEventType.KeyDown -> {
+                            if (!isHKeyHeld) {
+                                isHKeyHeld = true
+                                isHandToolActive = !isHandToolActive
+                                AppLogger.d("SpacePan", "[UIStudioScreen] H 键切换抓手模式: isHandToolActive=$isHandToolActive")
+                            }
+                            true
+                        }
+                        KeyEventType.KeyUp -> {
+                            isHKeyHeld = false
+                            true
+                        }
+                        else -> false
+                    }
+                }
+                Key.Escape, Key.V -> {
+                    if (!isSafeContext || hasModifiers || !isHandToolActive) return@handler false
+                    if (keyEvent.type == KeyEventType.KeyDown) {
+                        isHandToolActive = false
+                        AppLogger.d("SpacePan", "[UIStudioScreen] ${keyEvent.key} 退出抓手模式")
+                        true
+                    } else false
+                }
+                else -> false
+            }
+        }
+    }
+
+    // 向全局焦点协同器挂载/卸载 UI Studio 空格转发处理器
+    DisposableEffect(focusCoordinator, handleSpacebarKey) {
+        focusCoordinator?.spacebarHandler = handleSpacebarKey
+        onDispose {
+            if (focusCoordinator?.spacebarHandler === handleSpacebarKey) {
+                focusCoordinator.spacebarHandler = null
+            }
+        }
+    }
 
     DisposableEffect(viewModel) {
         com.uiforge.service.mcp.McpUiActionPipeline.registerActiveUiStudioViewModel(viewModel)
@@ -148,6 +251,10 @@ fun UIStudioScreen(
             .fillMaxSize()
             .focusRequester(focusRequester)
             .focusable()
+            // 在 Preview 阶段优先拦截非文本焦点下的空格键，防止聚焦的按钮/标签页吞掉空格抓手事件
+            .onPreviewKeyEvent { event ->
+                handleSpacebarKey(event)
+            }
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 val isCtrl = event.isCtrlPressed || event.isMetaPressed
@@ -306,6 +413,15 @@ fun UIStudioScreen(
                     // 核心交互画布
                     UIStudioCanvasArea(
                         viewModel = viewModel,
+                        isSpacePressed = isSpacePressed,
+                        isHandToolActive = isHandToolActive,
+                        onToggleHandTool = {
+                            isHandToolActive = !isHandToolActive
+                            AppLogger.d("SpacePan", "[UIStudioScreen] 工具栏切换抓手模式: isHandToolActive=$isHandToolActive")
+                        },
+                        onSpacePressedChange = { pressed ->
+                            isSpacePressed = pressed && !isRenamingOrModal
+                        },
                         assetPathResolver = { hash -> viewModel.assetLibrary.findAssetByHash(hash)?.relativePath },
                         assetUpdatedAtResolver = { hash -> viewModel.assetLibrary.findAssetByHash(hash)?.updatedAt },
                         modifier = Modifier

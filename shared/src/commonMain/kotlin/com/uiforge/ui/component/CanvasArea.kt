@@ -28,6 +28,7 @@ import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isAltPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -36,6 +37,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.uiforge.utils.UiGeometryHelper
 import com.uiforge.ui.dialog.ai.component.FormattedCodeViewer
 import androidx.compose.ui.text.font.FontWeight
@@ -88,9 +90,96 @@ fun CanvasArea(
     var zoom by remember { mutableStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
     var isSpacePressed by remember { mutableStateOf(false) }
+    var isHandToolActive by remember { mutableStateOf(false) }
+    var isHKeyHeld by remember { mutableStateOf(false) }
+    var isSpaceDragging by remember { mutableStateOf(false) }
     var isRightButtonDragging by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
+    // 非文本焦点协调器、持焦令牌与窗口聚焦感知状态，确保空格抓手与 H 抓手切换跨按键/触控板双击稳定生效
+    val focusCoordinator = LocalAppFocusCoordinator.current
+    val focusOwnerToken = remember { Any() }
+    val windowInfo = LocalWindowInfo.current
     val density = LocalDensity.current
+
+    // 窗口失焦或文本框激活输入时重置空格与拖拽锁定状态，防止切窗/输入卡键
+    LaunchedEffect(windowInfo.isWindowFocused, focusCoordinator?.isTextInputActive) {
+        if (!windowInfo.isWindowFocused || (focusCoordinator?.isTextInputActive == true)) {
+            isSpacePressed = false
+            isHKeyHeld = false
+            isSpaceDragging = false
+        }
+    }
+
+    // 抓手快捷键状态回调：支持按住 Spacebar 临时平移、单按 H 切换抓手模式、Esc/V 退出抓手模式
+    val handleSpacebarKey: (KeyEvent) -> Boolean = remember(focusCoordinator) {
+        handler@{ keyEvent ->
+            val isSafeContext = focusCoordinator?.isSafeForSpacebarPan ?: true
+            val hasModifiers = keyEvent.isCtrlPressed || keyEvent.isMetaPressed || keyEvent.isAltPressed || keyEvent.isShiftPressed
+            when (keyEvent.key) {
+                Key.Spacebar -> {
+                    when (keyEvent.type) {
+                        KeyEventType.KeyDown -> {
+                            if (!isSafeContext) return@handler false
+                            if (!isSpacePressed) {
+                                AppLogger.d("SpacePan", "[CanvasArea] Spacebar 激活临时抓手")
+                            }
+                            isSpacePressed = true
+                            true
+                        }
+                        KeyEventType.KeyUp -> {
+                            val shouldConsume = isSpacePressed || isSafeContext
+                            if (isSpacePressed) {
+                                AppLogger.d("SpacePan", "[CanvasArea] Spacebar 释放临时抓手")
+                            }
+                            isSpacePressed = false
+                            shouldConsume
+                        }
+                        else -> false
+                    }
+                }
+                Key.H -> {
+                    if (!isSafeContext || hasModifiers) return@handler false
+                    when (keyEvent.type) {
+                        KeyEventType.KeyDown -> {
+                            if (!isHKeyHeld) {
+                                isHKeyHeld = true
+                                isHandToolActive = !isHandToolActive
+                                AppLogger.d("SpacePan", "[CanvasArea] H 键切换抓手模式: isHandToolActive=$isHandToolActive")
+                            }
+                            true
+                        }
+                        KeyEventType.KeyUp -> {
+                            isHKeyHeld = false
+                            true
+                        }
+                        else -> false
+                    }
+                }
+                Key.Escape, Key.V -> {
+                    if (!isSafeContext || hasModifiers || !isHandToolActive) return@handler false
+                    if (keyEvent.type == KeyEventType.KeyDown) {
+                        isHandToolActive = false
+                        AppLogger.d("SpacePan", "[CanvasArea] ${keyEvent.key} 退出抓手模式")
+                        true
+                    } else false
+                }
+                else -> false
+            }
+        }
+    }
+
+    // 挂载与清理全局空格转发处理器及非文本焦点令牌
+    DisposableEffect(focusCoordinator, handleSpacebarKey) {
+        focusCoordinator?.spacebarHandler = handleSpacebarKey
+        onDispose {
+            if (focusCoordinator?.spacebarHandler === handleSpacebarKey) {
+                focusCoordinator.spacebarHandler = null
+            }
+            if (focusCoordinator?.activeNonTextFocusOwner === focusOwnerToken) {
+                focusCoordinator.activeNonTextFocusOwner = null
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         runCatching { focusRequester.requestFocus() }
@@ -137,21 +226,15 @@ fun CanvasArea(
             .background(MaterialTheme.colorScheme.background)
             .focusRequester(focusRequester)
             .focusable()
-            .onFocusChanged { if (!it.isFocused) isSpacePressed = false }
+            .onFocusChanged { focusState ->
+                if (focusState.isFocused) {
+                    focusCoordinator?.activeNonTextFocusOwner = focusOwnerToken
+                } else if (focusCoordinator?.activeNonTextFocusOwner === focusOwnerToken) {
+                    focusCoordinator.activeNonTextFocusOwner = null
+                }
+            }
             .onPreviewKeyEvent { keyEvent ->
-                if (keyEvent.key == Key.Spacebar) {
-                    when (keyEvent.type) {
-                        KeyEventType.KeyDown -> {
-                            isSpacePressed = true
-                            true
-                        }
-                        KeyEventType.KeyUp -> {
-                            isSpacePressed = false
-                            true
-                        }
-                        else -> false
-                    }
-                } else false
+                handleSpacebarKey(keyEvent)
             }
     ) {
         val totalHeightPx = with(density) { maxHeight.toPx() }
@@ -309,13 +392,16 @@ fun CanvasArea(
                         val currentBaseScaleState by rememberUpdatedState(baseScale)
                         val currentIsReadOnlyState by rememberUpdatedState(isReadOnly)
                         val currentIsSpacePressedState by rememberUpdatedState(isSpacePressed)
+                        val currentIsHandToolActiveState by rememberUpdatedState(isHandToolActive)
+                        val isPanMode = isSpacePressed || isHandToolActive
+                        val currentIsPanModeState by rememberUpdatedState(isPanMode)
                         val currentDensityState by rememberUpdatedState(density)
                         val currentSelectedBlockIdsState by rememberUpdatedState(state.selectedBlockIds)
                         val currentZoomState by rememberUpdatedState(zoom)
 
                         Box(
                             modifier = Modifier.fillMaxSize()
-                                .pointerHoverIcon(if (isSpacePressed || isRightButtonDragging) PointerIcon.Hand else currentCursorIcon)
+                                .pointerHoverIcon(if (isPanMode || isSpaceDragging || isRightButtonDragging) PointerIcon.Hand else currentCursorIcon)
                                 .pointerInput(Unit) {
                                     awaitPointerEventScope {
                                         while (true) {
@@ -325,8 +411,9 @@ fun CanvasArea(
                                                     event.keyboardModifiers.isMetaPressed
                                             isAltPressed = event.keyboardModifiers.isAltPressed
 
-                                            // ★ 遵照用户要求：仅在画布区域鼠标按下时才请求获取焦点，移动时不随意抢焦点
-                                            if (event.type == PointerEventType.Press && event.buttons.isPrimaryPressed) {
+                                            // ★ 画布任意按键（左键/右键/中键/触控板点击）按下时均登记非文本持焦并获取焦点
+                                            if (event.type == PointerEventType.Press) {
+                                                focusCoordinator?.activeNonTextFocusOwner = focusOwnerToken
                                                 runCatching { focusRequester.requestFocus() }
                                             }
 
@@ -334,7 +421,7 @@ fun CanvasArea(
                                             if (event.type == PointerEventType.Move) {
                                                 val change = event.changes.firstOrNull()
                                                 if (change != null) {
-                                                    if (currentIsSpacePressedState || isRightButtonDragging) {
+                                                    if (currentIsPanModeState || isSpaceDragging || isRightButtonDragging) {
                                                         currentCursorIcon = PointerIcon.Hand
                                                     } else if (activeResizeHandle != null) {
                                                         currentCursorIcon = when (activeResizeHandle) {
@@ -372,22 +459,64 @@ fun CanvasArea(
                                         }
                                     }
                                 }
-                                // ★ 专用鼠标右键平移画布手势（无需 awaitFirstDown，原生帧事件流即时响应）
+                                // ★ 专用右键/中键与「空格 / 抓手模式 + 左键/触控板双击拖动」平移画布手势（PointerEventPass.Initial 原生帧事件流即时响应）
                                 .pointerInput(Unit) {
                                     awaitPointerEventScope {
                                         while (true) {
                                             val event = awaitPointerEvent(PointerEventPass.Initial)
-                                            if (event.buttons.isSecondaryPressed) {
-                                                isRightButtonDragging = true
-                                                if (event.type == PointerEventType.Move) {
-                                                    val change = event.changes.firstOrNull()
-                                                    if (change != null) {
-                                                        val delta = change.position - change.previousPosition
-                                                        pan += delta
-                                                        change.consume()
+                                            val firstChange = event.changes.firstOrNull()
+                                            val hasPressedPointer = event.changes.any { it.pressed }
+                                            val isPrimaryOrTouchActive = event.buttons.isPrimaryPressed || hasPressedPointer
+                                            val isRightOrMiddlePan = event.buttons.isSecondaryPressed || event.buttons.isTertiaryPressed
+                                            val isSpacePanStart = currentIsPanModeState && isPrimaryOrTouchActive
+                                            val isSpacePanActive = isSpaceDragging || isSpacePanStart
+
+                                            if (isSpacePanActive || isRightOrMiddlePan) {
+                                                isRightButtonDragging = isRightOrMiddlePan
+                                                if (isSpacePanStart && (event.type == PointerEventType.Press || event.type == PointerEventType.Move)) {
+                                                    if (!isSpaceDragging) {
+                                                        AppLogger.d("SpacePan", "[CanvasArea] 抓手平移开始 (space=$currentIsSpacePressedState, handTool=$currentIsHandToolActiveState)")
+                                                    }
+                                                    isSpaceDragging = true
+                                                }
+
+                                                when (event.type) {
+                                                    PointerEventType.Press -> {
+                                                        if (isSpacePanActive) {
+                                                            event.changes.forEach { it.consume() }
+                                                        }
+                                                    }
+                                                    PointerEventType.Move -> {
+                                                        val change = event.changes.firstOrNull { it.pressed } ?: firstChange
+                                                        if (change != null) {
+                                                            val delta = change.position - change.previousPosition
+                                                            if (delta.x != 0f || delta.y != 0f) {
+                                                                pan += delta
+                                                            }
+                                                            change.consume()
+                                                        }
+                                                    }
+                                                    PointerEventType.Release -> {
+                                                        if (isSpaceDragging || isSpacePanStart) {
+                                                            event.changes.forEach { it.consume() }
+                                                        }
+                                                        if (!hasPressedPointer && !event.buttons.isPrimaryPressed) {
+                                                            isSpaceDragging = false
+                                                        }
+                                                        if (!isRightOrMiddlePan) {
+                                                            isRightButtonDragging = false
+                                                        }
+                                                    }
+                                                    else -> {
+                                                        if (!isPrimaryOrTouchActive && isSpaceDragging) {
+                                                            isSpaceDragging = false
+                                                        }
                                                     }
                                                 }
                                             } else {
+                                                if (isSpaceDragging && !isPrimaryOrTouchActive) {
+                                                    isSpaceDragging = false
+                                                }
                                                 if (isRightButtonDragging) {
                                                     isRightButtonDragging = false
                                                 }
@@ -398,7 +527,7 @@ fun CanvasArea(
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onDoubleTap = { offset ->
-                                            if (currentIsSpacePressedState || isRightButtonDragging) return@detectTapGestures
+                                            if (currentIsPanModeState || isSpaceDragging || isRightButtonDragging) return@detectTapGestures
                                             val curDensity = currentDensityState
                                             val lx = (offset.x / curDensity.density - currentOffsetXState) / currentBaseScaleState
                                             val ly = (offset.y / curDensity.density - currentOffsetYState) / currentBaseScaleState
@@ -410,7 +539,7 @@ fun CanvasArea(
                                             )
                                         },
                                         onTap = { offset ->
-                                            if (currentIsSpacePressedState || isRightButtonDragging) return@detectTapGestures
+                                            if (currentIsPanModeState || isSpaceDragging || isRightButtonDragging) return@detectTapGestures
                                             val curDensity = currentDensityState
                                             val lx = (offset.x / curDensity.density - currentOffsetXState) / currentBaseScaleState
                                             val ly = (offset.y / curDensity.density - currentOffsetYState) / currentBaseScaleState
@@ -427,7 +556,7 @@ fun CanvasArea(
                                         onDragStart = { offset ->
                                             runCatching { focusRequester.requestFocus() }
                                             if (currentIsReadOnlyState || isRightButtonDragging) return@detectDragGestures
-                                            if (currentIsSpacePressedState) {
+                                            if (currentIsPanModeState) {
                                                 dragTargetId = null
                                                 resizingBlockId = null
                                                 activeResizeHandle = null
@@ -485,7 +614,7 @@ fun CanvasArea(
                                         onDrag = { change, dragAmount ->
                                             if (currentIsReadOnlyState || isRightButtonDragging) return@detectDragGestures
                                             change.consume()
-                                            if (isPanningStage || currentIsSpacePressedState) {
+                                            if (isPanningStage || currentIsPanModeState) {
                                                 pan += dragAmount
                                             } else if (activeResizeHandle != null && resizingBlockId != null) {
                                                 val handle = activeResizeHandle ?: return@detectDragGestures
@@ -663,6 +792,11 @@ fun CanvasArea(
             centerOffset = Offset(containerWidthPx / 2f, (containerHeightPx * currentCanvasWeight) / 2f),
             state = state,
             viewModel = viewModel,
+            isHandToolActive = isHandToolActive,
+            onToggleHandTool = {
+                isHandToolActive = !isHandToolActive
+                AppLogger.d("SpacePan", "[CanvasArea] 工具栏切换抓手模式: isHandToolActive=$isHandToolActive")
+            },
             modifier = Modifier.align(Alignment.TopCenter)
         )
     }

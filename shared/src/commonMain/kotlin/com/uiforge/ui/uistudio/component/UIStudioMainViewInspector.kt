@@ -9,21 +9,39 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.model.ui.UIStudioPage
+import com.uiforge.ui.common.VerticalScrollbarAdapter
 import com.uiforge.ui.component.*
+import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
+import com.uiforge.ui.theme.artboardBackground
 import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.ui.uistudio.UIStudioViewModel
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.uistudio_inspector_bg_custom
+import uiforge.composeapp.generated.resources.uistudio_inspector_bg_default_tip
+import uiforge.composeapp.generated.resources.uistudio_inspector_bg_forest
+import uiforge.composeapp.generated.resources.uistudio_inspector_bg_gray
+import uiforge.composeapp.generated.resources.uistudio_inspector_bg_midnight
+import uiforge.composeapp.generated.resources.uistudio_inspector_bg_preset
+import uiforge.composeapp.generated.resources.uistudio_inspector_bg_reset_cd
+import uiforge.composeapp.generated.resources.uistudio_inspector_bg_reset_tip
+import uiforge.composeapp.generated.resources.uistudio_inspector_bg_section
+import uiforge.composeapp.generated.resources.uistudio_inspector_bg_slate
+import uiforge.composeapp.generated.resources.uistudio_inspector_bg_white
 
 /**
  * UI Studio 主视图（页面）属性检查器组件。
@@ -232,6 +250,126 @@ fun UIStudioMainViewInspector(
                     }
                 }
             }
+
+            // 4. 页面画布参考底色配置（支持默认中灰画板、预设色板、自定义 Hex 颜色与一键重置）
+            var isBgExpanded by remember { mutableStateOf(true) }
+            InspectorSectionHeader(
+                title = stringResource(Res.string.uistudio_inspector_bg_section),
+                isExpanded = isBgExpanded,
+                onToggle = { isBgExpanded = !isBgExpanded }
+            )
+
+            if (isBgExpanded) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(spacing.inspectorRowSpacing),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.extraSmall)
+                ) {
+                    val defaultArtboardBg = MaterialTheme.colorScheme.artboardBackground
+                    val defaultBgHex = remember(defaultArtboardBg) {
+                        "#" + (defaultArtboardBg.toArgb() and 0xFFFFFF).toString(16).padStart(6, '0').uppercase()
+                    }
+                    val presetHexItems = listOf(
+                        "#1E293B" to stringResource(Res.string.uistudio_inspector_bg_slate),
+                        "#0F172A" to stringResource(Res.string.uistudio_inspector_bg_midnight),
+                        "#334155" to stringResource(Res.string.uistudio_inspector_bg_gray),
+                        "#1B3B2B" to stringResource(Res.string.uistudio_inspector_bg_forest),
+                        "#FFFFFF" to stringResource(Res.string.uistudio_inspector_bg_white)
+                    )
+
+                    InspectorPropRow(label = stringResource(Res.string.uistudio_inspector_bg_preset)) {
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(spacing.inspectorControlGap),
+                            verticalArrangement = Arrangement.spacedBy(spacing.inspectorControlGap),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            // 默认参考底色块（与外层深炭黑舞台保持明度对比）
+                            val isDefaultSelected = view.canvasBackgroundColor == null
+                            Box(
+                                modifier = Modifier
+                                    .size(spacing.inspectorChipHeight)
+                                    .clip(AppShapes.small)
+                                    .background(defaultArtboardBg)
+                                    .border(
+                                        width = if (isDefaultSelected) 2.dp else 1.dp,
+                                        color = if (isDefaultSelected) {
+                                            MaterialTheme.colorScheme.selectedBorder
+                                        } else {
+                                            MaterialTheme.colorScheme.outlineVariant
+                                        },
+                                        shape = AppShapes.small
+                                    )
+                                    .clickable {
+                                        viewModel.viewport.updatePageCanvasBackgroundColor(view.id, null, templateRepo)
+                                    }
+                                    .tip(stringResource(Res.string.uistudio_inspector_bg_default_tip))
+                            )
+
+                            presetHexItems.forEach { (hex, desc) ->
+                                val isPresetSelected = view.canvasBackgroundColor.equals(hex, ignoreCase = true)
+                                Box(
+                                    modifier = Modifier
+                                        .size(spacing.inspectorChipHeight)
+                                        .clip(AppShapes.small)
+                                        .background(parseHexColor(hex))
+                                        .border(
+                                            width = if (isPresetSelected) 2.dp else 1.dp,
+                                            color = if (isPresetSelected) {
+                                                MaterialTheme.colorScheme.selectedBorder
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            },
+                                            shape = AppShapes.small
+                                        )
+                                        .clickable {
+                                            viewModel.viewport.updatePageCanvasBackgroundColor(view.id, hex, templateRepo)
+                                        }
+                                        .tip(desc)
+                                )
+                            }
+                        }
+                    }
+
+                    var customColorInput by remember(view.id, view.canvasBackgroundColor, defaultBgHex) {
+                        mutableStateOf(view.canvasBackgroundColor ?: defaultBgHex)
+                    }
+                    InspectorPropRow(label = stringResource(Res.string.uistudio_inspector_bg_custom)) {
+                        ColorPickerField(
+                            label = stringResource(Res.string.uistudio_inspector_bg_section),
+                            hexColor = customColorInput,
+                            onColorChanged = { newHex ->
+                                customColorInput = newHex
+                                if (newHex.matches(Regex("^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"))) {
+                                    viewModel.viewport.updatePageCanvasBackgroundColor(view.id, newHex, templateRepo)
+                                }
+                            },
+                            showFloatingLabel = false,
+                            modifier = Modifier.weight(1f)
+                        )
+                        AppIconButton(
+                            imageVector = Icons.Default.RestartAlt,
+                            contentDescription = stringResource(Res.string.uistudio_inspector_bg_reset_cd),
+                            onClick = {
+                                viewModel.viewport.updatePageCanvasBackgroundColor(view.id, null, templateRepo)
+                            },
+                            enabled = view.canvasBackgroundColor != null,
+                            tier = AppIconButtonTier.COMPACT,
+                            variant = AppIconButtonVariant.GHOST,
+                            tint = if (view.canvasBackgroundColor != null) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            },
+                            tooltip = stringResource(Res.string.uistudio_inspector_bg_reset_tip)
+                        )
+                    }
+                }
+            }
         }
+
+        VerticalScrollbarAdapter(
+            scrollState = scrollState,
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight()
+        )
     }
 }

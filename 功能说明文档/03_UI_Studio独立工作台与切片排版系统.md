@@ -82,7 +82,7 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
   - **图片渲染绝对贴合边界**：画布组件与微缩预览均采用 `ContentScale.FillBounds` 渲染，使图片严格按照用户设定的 `宽 W × 高 H` 矩形外框等比或拉伸贴合，杜绝单边修改宽高图片不变化的现象；
 - **标签页状态管理与职能单一化**：
   - 顶部标签栏统一管理所有根页面与组件子页面 Tab，支持多标签平滑切换、关闭当前/其他/全部标签页（`AppIconButton` COMPACT 阶）；新建视图入口统一且唯一收拢于左侧「视图界面」面板 Header，确保顶栏功能纯粹。
-  - **Tab 未保存标识与脏页关闭拦截**：页面存在未保存修改时，对应 Tab 标题旁实时呈现 `6.dp` 橙色未保存圆点标识（附悬停提示）；执行关闭单个、关闭其他或关闭全部标签页时，若目标包含未保存脏页，自动拦截并弹出三按钮确认弹窗（「保存并关闭」/「不保存」/「取消」），支持单页与多页批量提示；关闭后立即清空对应页面内存图元数据。
+  - **Tab 未保存标识与脏页关闭拦截**：页面存在真实内容修改（增删改图元、调整坐标尺寸/属性、重命名或修改画布分辨率）时，对应 Tab 标题旁实时呈现 `6.dp` 橙色未保存圆点标识（附悬停提示）；纯粹的画板平移/缩放视口相机操作（`onPan`/`onZoom`/`zoomIn`/`zoomOut`/`resetZoomTo100`）仅同步持久化至 `viewport_cache.json`、以及参考底色设置（无变更守卫且即时落盘保存）均不会激活 `dirtyPageIds`；执行关闭单个、关闭其他或关闭全部标签页时，若目标包含未保存脏页，自动拦截并弹出三按钮确认弹窗（「保存并关闭」/「不保存」/「取消」），支持单页与多页批量提示；关闭后立即清空对应页面内存图元数据。
   - **视图删除与失效标签状态感知**：主动删除视图时优先切换至相邻已打开标签页（无已打开标签则清空画布并重置容器编辑态）；若外部或异步操作导致已打开标签指向已删除页面，标签栏显示红色删除线与「已删除」徽章，画布中央显示「视图已被删除」提示卡片与一键关闭失效标签按钮。
 
 ### 4. 素材库 PC 端多选交互与批量管理 (AssetPanel)
@@ -101,8 +101,12 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
   - 8 方向拉伸控制锚点 100% 统一复用 `RectTransformHelper`，光标物理绝对定位。
 
 - **画布点击选中与锁定图元穿透规则**：
-  - 仅对未锁定图元（`!block.isLocked`）挂载画布点击、双击与拖拽手势；被锁定的遮罩或辅助图层（如覆盖在顶层的辅助面板）直接放行指针事件穿透到底层可交互图元，杜绝锁定图层吞噬下层组件点击；
+  - 全量图元（含锁定状态）在 `UIStudioBlockItem` 挂载长效 `.pointerInput(Unit)` + `rememberUpdatedState` 内部守卫判断（绝不因 `isLocked` / `isSpacePressed` 切换重建协程），外层渲染循环配合 `RenderableBlockInfo` 与唯一复合 `key(info.rootBlockId, info.block.id, index)` 避免引用页子图元 key 冲突；被锁定的图元或处于空格抓手模式时直接放行指针事件穿透到底层画布，杜绝锁定图层吞噬下层组件点击或中断触控板拖动；
   - 画布外层点击命中检测统一结合 `scale` 与 `density` 逆映射至 `.dp` 逻辑坐标系，确保在不同 DPI 与布局模式下均能精准命中图元；主视图模式下拖拽嵌套子图元统一路由至顶层根父组件。
+- **画布平移抓手与触控板双击拖动协同规则 (`AppFocusCoordinator`)**：
+  - 支持鼠标右键拖动、中键拖动、「按住空格键 + 左键/触控板双击拖动」，以及 **「`H` 键 / 工具栏 `PanTool` 抓手开关」切换模式**（点按切换后无需按住任何键盘按键，即可直接用触控板双击拖动或左键拖动整个画布，再按 `H` / `V` / `Esc` 退出，彻底绕开 Windows 精确式触控板打字防误触限制）；全部平移手势均在 `PointerEventPass.Initial` 原生帧流中完成 `Press -> Move -> Release`（含 `isSpaceDragging` 锁存与事件全消费），避免与图元点击、双击或拖拽冲突；
+  - 通过全局 `LocalAppFocusCoordinator` 管理非文本持焦令牌（`activeNonTextFocusOwner`）、`InterceptPlatformTextInput` 全局文本输入会话计数（`isTextInputActive`）与画布抓手转发处理器（`spacebarHandler`）：仅当焦点未落在受控非文本画布/面板上时 `App` 根容器才主动收回文本框焦点，确保按住空格或点按 `H`/`V`/`Esc` 在焦点位于顶部栏/按钮/选项卡时均能可靠响应，同时在属性输入框、搜索框与 AI 对话框等文本输入焦点下绝不拦截输入；应用窗口切后台失焦、进入重命名/模态弹窗或激活文本输入时自动归零临时空格抓手状态。
+  - **抓手链路关键状态日志 (`SpacePan`)**：过滤 `KeyEventType.Unknown` / 连续重复 `KeyDown` 噪音，仅在空格/抓手状态跃迁或抓手拖拽起始点记录精简的 `SpacePan` 调试日志，兼顾问题排查与日志可读性。
 
 ### 6. 右侧动态属性检查器 (PropertyPanel) 与工业流线排版体系
 - **100% 纵向全高舒展视口与单一工业流线风 (STUDIO_COMPACT)**：
@@ -110,6 +114,7 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
   - 数值调节与表单组件 100% 统一收拢至极简封装组件体系：**唯一通用行容器 `InspectorPropRow`**（左列固定 `inspectorLabelWidth`、右列统一 `weight(1f)` 锁死全行左起基准线与 50%/50% 双列栅格）、`InspectorSectionHeader`、`InspectorCheckboxRow`、`InspectorSegmentedIconGroup`，以及升级后的统一组件 `DropdownInputField`（底层接入 `AppMenu` + `AppMenuItemRow` + `Modifier.matchParentSize()` 向下 4dp 精准展开防遮挡）、`NumberOutlinedTextField`（支持内嵌前缀标签 `prefixTag` 实现与文本/下拉控件 0 误差左对齐）、`SelectAllOutlinedTextField`（失焦/回车自动提交 + 高对比主色光标）与 `ColorPickerField`（`showFloatingLabel = false` 流线配色行）；
   - 全部尺寸（高度、标签宽度、输入框宽度、间距、图标尺寸）与字号 100% 动态取自 `LocalAppSpacing.current` 与 `MaterialTheme.typography.*`，严禁写死 `.sp` 与静态布局标志；切换 **桌面高密度 (`COMPACT`)** 与 **移动端触控 (`TOUCH`)** 布局模式时，字号、控件热区高度与间距全自动同步缩放；
   - 指针悬停数值输入框即可滚轮/水平拖拽平滑微调。
+  - **主视图页面检查器与画板参考底色 (`UIStudioMainViewInspector`)**：未选中组件时呈现当前视图页面属性（视图 ID 与重命名、分辨率宽高及横竖屏常用预设、舞台缩放与 100% 一键重置），并提供**「参考底色」**配置（支持与外层舞台保持明度对比的默认画板底色 `artboardBackground` / `artboardBorder`、5 组经典预设色块以及复用 `ColorPickerField` 的自定义 Hex 色盘与一键恢复默认底色），右侧集成 `VerticalScrollbarAdapter`。
 - **全组件专属属性配置面板 (UIStudioSpecificProperties)**：
   - 根据选中的图元类型，自动分发呈现对应的无框流线专属配置面板：
     1. **`LIST` (动态列表与网格)**：配置 `listLayout`（SingleColumn/SingleRow/FlowHorizontal/FlowVertical/Pagination）、`lineCount`/`columnCount`（行数/列数）、`lineGap`/`columnGap`（行距/列距）、`itemWidth`/`itemHeight`（项宽/项高）、`align`/`verticalAlign`（业内通用水平/垂直双组三段式图标切换器 `InspectorSegmentedIconGroup`）、`overflow`/`scrollType`、`selectionMode`、`defaultItem`（**子项单页**：禁止手动输入，支持只读下拉列表选取或直接从左侧「视图界面」拖拽页面释放赋值；在画布或图层树**双击 `LIST` 组件**或通过右键菜单可直接打开该子项单页视图），以及默认启用的 `autoResizeItem`（默认 `true`）、`foldHiddenItems`、`scrollItemToViewFully` 复选开关；
@@ -226,7 +231,7 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
 
 1. **【素材唯一主键 Hash 守恒】**：素材切片在整个工作台内以内容 SHA-256 Hash 为唯一不可变标识，杜绝同名重命名引发的资产错乱；
 2. **【分割线手势保活铁律】**：严禁在业务界面裸调手势，必须统一复用[08 全局设计系统与通用基础组件规范](08_全局设计系统与通用基础组件规范.md)中的标准 Splitter 组件，确保拖拽停止时 100% 释放拖拽状态；
-3. **【视口状态无损切换】**：多标签页切换或退出进入容器视口时，原视口的缩放比例与平移偏移行程必须无损保留；
+3. **【视口状态无损切换与脏状态隔离】**：多标签页切换或退出进入容器视口时，原视口的缩放比例与平移偏移行程必须无损保留；视口平移/缩放仅写入 `viewport_cache.json`，严禁污染 `dirtyPageIds` 误标页面未保存状态；
 4. **【排版应用显式授权触发红线】**：AI 生成的排版方案严禁在对话流式结束或生图工具收口时自动向画布中央强推全屏模态弹窗，必须严格遵循“气泡常驻操作胶囊 + 用户主动点击按需唤起确认”的无感原则，保障用户视觉审阅与排版探索的绝对掌控权；
 5. **【全平级页面与多重引用实例架构红线】**：UI Studio 内部所有页面（`UIStudioPage`）地位完全平级，无任何硬编码的“谁是谁的子页面”层级从属。页面间通过组件实例的 `targetPageId` 进行单向或多重随意引用；源页面修改时自动跨页面将内部元素镜像同步到所有引用实例中，而在宿主页面调整实例坐标与宽高仅影响其实例外观，确保任意组件可在全项目多页面中自由复用；
 6. **【页面引用零篡改存储与纯动态按引用渲染架构红线 (Zero-Interference Persistence & Dynamic Reference Rendering)】**：

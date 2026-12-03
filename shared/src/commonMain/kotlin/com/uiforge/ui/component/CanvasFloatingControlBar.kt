@@ -16,6 +16,11 @@ import com.uiforge.model.app.ReferenceDisplayMode
 import com.uiforge.state.ProjectWorkspaceState
 import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.viewmodel.ProjectWorkspaceViewModel
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.canvas_hand_tool_cd
+import uiforge.composeapp.generated.resources.canvas_hand_tool_enter
+import uiforge.composeapp.generated.resources.canvas_hand_tool_exit
 import kotlin.math.roundToInt
 
 /**
@@ -27,6 +32,7 @@ import kotlin.math.roundToInt
  * 3. 视觉模式切换（线框模式与纯视觉模式的切换）。
  * 4. 描边隐藏控制（Hide Outlines）。
  * 5. 参考图的高级控制（隐藏、分屏对比、叠加半透明对比）。
+ * 6. 抓手平移模式切换（H 键 / 点击切换）。
  *
  * @param zoom 当前画布的缩放比例（1.0 代表 100%）。
  * @param updateZoom 触发缩放更新的回调，接收新的缩放值和缩放的中心坐标 (Centroid)。
@@ -34,6 +40,8 @@ import kotlin.math.roundToInt
  * @param centerOffset 当前视口的中心点坐标，用于基于屏幕中心进行缩放。
  * @param state 项目工作区状态
  * @param viewModel 项目工作区视图模型
+ * @param isHandToolActive 是否激活抓手平移模式
+ * @param onToggleHandTool 切换抓手平移模式的回调
  * @param modifier 修饰符。
  */
 @Composable
@@ -44,6 +52,8 @@ fun CanvasFloatingControlBar(
     centerOffset: Offset,
     state: ProjectWorkspaceState,
     viewModel: ProjectWorkspaceViewModel,
+    isHandToolActive: Boolean = false,
+    onToggleHandTool: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val referenceUri = state.referenceImageUri?.getAbsolutePath()
@@ -156,6 +166,24 @@ fun CanvasFloatingControlBar(
                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                 )
             }
+
+            // ==========================================
+            // 3.5. 抓手平移模式开关 (Hand Tool Toggle，快捷键 H)
+            // ==========================================
+            AppIconButton(
+                imageVector = Icons.Default.PanTool,
+                contentDescription = stringResource(Res.string.canvas_hand_tool_cd),
+                onClick = onToggleHandTool,
+                enabled = !isCodeMode,
+                tier = AppIconButtonTier.COMPACT,
+                variant = if (isHandToolActive && !isCodeMode) AppIconButtonVariant.FILLED_TONAL else AppIconButtonVariant.GHOST,
+                tint = when {
+                    isCodeMode -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    isHandToolActive -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.onSurface
+                },
+                tooltip = stringResource(if (isHandToolActive) Res.string.canvas_hand_tool_exit else Res.string.canvas_hand_tool_enter)
+            )
 
             // ==========================================
             // 4. 固定常驻功能：参考图切片预览隐藏/显示开关 (Hide/Show Reference Slices)

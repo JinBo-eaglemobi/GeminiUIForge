@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BorderClear
 import androidx.compose.material.icons.filled.BorderOuter
 import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.*
@@ -22,19 +23,27 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
+import com.uiforge.ui.component.AppIconButtonVariant
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.uistudio.UIStudioViewModel
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.canvas_hand_tool_cd
+import uiforge.composeapp.generated.resources.canvas_hand_tool_enter
+import uiforge.composeapp.generated.resources.canvas_hand_tool_exit
 import kotlin.math.roundToInt
 
 /**
  * 画布右上角悬浮视口缩放与自适应居中工具栏。
- * 包含缩小、当前缩放比（点击重置 100%）、放大、自适应居中。
+ * 包含缩小、当前缩放比（点击重置 100%）、放大、自适应居中、边框开关及抓手平移开关。
  */
 @Composable
 fun UIStudioCanvasToolbar(
     viewModel: UIStudioViewModel,
+    isHandToolActive: Boolean = false,
+    onToggleHandTool: () -> Unit = {},
     modifier: Modifier = Modifier,
     containerSize: IntSize = IntSize.Zero
 ) {
@@ -141,6 +150,27 @@ fun UIStudioCanvasToolbar(
                 tier = AppIconButtonTier.COMPACT,
                 tint = if (isBordersVisible) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 tooltip = if (isBordersVisible) "一键隐藏图元边框 (纯净预览模式)" else "恢复显示图元边框"
+            )
+
+            // 分割线
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(spacing.iconCompactSize)
+                    .padding(horizontal = 2.dp)
+            ) {
+                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+
+            // 7. 抓手平移模式开关（支持触控板免按住键盘直接双击拖动整页平移，快捷键 H）
+            AppIconButton(
+                imageVector = Icons.Default.PanTool,
+                contentDescription = stringResource(Res.string.canvas_hand_tool_cd),
+                onClick = onToggleHandTool,
+                tier = AppIconButtonTier.COMPACT,
+                variant = if (isHandToolActive) AppIconButtonVariant.FILLED_TONAL else AppIconButtonVariant.GHOST,
+                tint = if (isHandToolActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                tooltip = stringResource(if (isHandToolActive) Res.string.canvas_hand_tool_exit else Res.string.canvas_hand_tool_enter)
             )
         }
     }

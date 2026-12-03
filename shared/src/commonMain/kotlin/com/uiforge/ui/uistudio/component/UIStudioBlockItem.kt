@@ -3,8 +3,11 @@ package com.uiforge.ui.uistudio.component
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -16,10 +19,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import org.jetbrains.compose.resources.stringResource
@@ -122,6 +127,13 @@ fun UIStudioBlockItem(
     }
 
     val currentDensity = LocalDensity.current.density.coerceAtLeast(0.1f)
+    val currentIsSpacePressed by rememberUpdatedState(isSpacePressed)
+    val currentIsLocked by rememberUpdatedState(block.isLocked)
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnDoubleTap by rememberUpdatedState(onDoubleTap)
+    val currentOnDragDelta by rememberUpdatedState(onDragDelta)
+    val currentOnDragEnd by rememberUpdatedState(onDragEnd)
+    val currentDensityState by rememberUpdatedState(currentDensity)
     // 边框显隐铁律：当全局一键隐藏边框开启时，仅隐藏常规边框；
     // 选中态（isSelected）以及资源缺失占位（isAssetMissing）的警示红边框绝对不能过滤，确保异常与焦点的强能见度！
     val shouldDrawBorder = isBordersVisible || isSelected || isAssetMissing
@@ -144,31 +156,63 @@ fun UIStudioBlockItem(
                     )
                 } else Modifier
             )
-            // 仅对未锁定且非空格平移状态下的图元挂载点击与拖拽手势；锁定图元或按住空格时直接放行事件穿透到底层画布进行全局平移
-            .then(
-                if (!block.isLocked && !isSpacePressed) {
-                    Modifier
-                        .pointerInput(block.id, block.isLocked) {
-                            detectTapGestures(
-                                onTap = { onClick() },
-                                onDoubleTap = { onDoubleTap() }
-                            )
+            // 统一使用长效 pointerInput(Unit) + rememberUpdatedState 实时感知锁定与空格抓手状态，
+            // 当锁定或空格激活时直接放行不消费事件，杜绝协程重建导致的触控板双击拖动中断
+            .pointerInput(Unit) {
+                var lastTapTime = 0L
+                var lastTapPos = Offset.Zero
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = true)
+                    if (currentIsLocked || currentIsSpacePressed) return@awaitEachGesture
+                    val up = waitForUpOrCancellation()
+                    if (up != null && !currentIsLocked && !currentIsSpacePressed) {
+                        up.consume()
+                        val now = up.uptimeMillis
+                        val dt = now - lastTapTime
+                        val dist = (up.position - lastTapPos).getDistance()
+                        if (dt in viewConfiguration.doubleTapMinTimeMillis..viewConfiguration.doubleTapTimeoutMillis &&
+                            dist <= viewConfiguration.touchSlop * 2f
+                        ) {
+                            lastTapTime = 0L
+                            currentOnDoubleTap()
+                        } else {
+                            lastTapTime = now
+                            lastTapPos = up.position
+                            currentOnClick()
                         }
-                        .pointerInput(block.id, scale, currentDensity) {
-                            detectDragGestures(
-                                onDragStart = { onClick() },
-                                onDrag = { change, dragAmount ->
-                                    change.consume()
-                                    if (dragAmount.x != 0f || dragAmount.y != 0f) {
-                                        onDragDelta(dragAmount.x / currentDensity, dragAmount.y / currentDensity)
-                                    }
-                                },
-                                onDragEnd = onDragEnd,
-                                onDragCancel = onDragEnd
-                            )
+                    }
+                }
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = true)
+                    if (currentIsLocked || currentIsSpacePressed) {
+                        return@awaitEachGesture
+                    }
+                    var started = false
+                    val dragStart = awaitTouchSlopOrCancellation(down.id) { change, _ ->
+                        if (!currentIsLocked && !currentIsSpacePressed) {
+                            change.consume()
+                            started = true
                         }
-                } else Modifier
-            )
+                    }
+                    if (dragStart != null && started) {
+                        currentOnClick()
+                        drag(dragStart.id) { change ->
+                            if (currentIsLocked || currentIsSpacePressed) return@drag
+                            val dragAmount = change.positionChange()
+                            change.consume()
+                            if (dragAmount.x != 0f || dragAmount.y != 0f) {
+                                currentOnDragDelta(
+                                    dragAmount.x / currentDensityState,
+                                    dragAmount.y / currentDensityState
+                                )
+                            }
+                        }
+                        currentOnDragEnd()
+                    }
+                }
+            }
     ) {
         // 渲染切片图片本体（纯容器不渲染底图，保持透明；使用 FillBounds 严格贴合组件边界）
         val bmp = imageBitmap

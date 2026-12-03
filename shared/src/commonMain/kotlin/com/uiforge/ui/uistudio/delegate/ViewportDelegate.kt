@@ -28,14 +28,13 @@ import com.uiforge.utils.findBlockById
  * 工作台布局持久化（workspace_layout.json）、边栏宽度与面板高度比例、
  * 图元几何属性（缩放因数 / 不透明度）与画布窗口包围盒等视口相关状态操作。
  *
- * 通过构造注入宿主的状态读写桥接、协程作用域、脏标记回调、JSON 解析器
+ * 通过构造注入宿主的状态读写桥接、协程作用域、JSON 解析器
  * 以及图元树递归更新函数引用，保持与宿主 UIStudioState 的单一数据源。
  */
 class ViewportDelegate(
     private val getState: () -> UIStudioState,
     private val setState: (UIStudioState) -> Unit,
     private val scope: CoroutineScope,
-    private val markDirty: () -> Unit,
     private val jsonHelper: Json,
     private val updateBlockInTree: (List<UIStudioBlock>, String, (UIStudioBlock) -> UIStudioBlock) -> List<UIStudioBlock>
 ) {
@@ -57,8 +56,8 @@ class ViewportDelegate(
             scale = 1.0f,
             isFitToViewport = false
         )
+        // 视口缩放比例仅写入 viewport_cache.json，不标记页面内容脏状态
         cacheCurrentViewport()
-        markDirty()
     }
 
     /**
@@ -242,14 +241,14 @@ class ViewportDelegate(
 
     fun zoomIn() {
         state = state.copy(scale = (state.scale * 1.2f).coerceIn(0.1f, 5.0f), isFitToViewport = false)
+        // 视口缩放比例仅写入 viewport_cache.json，不标记页面内容脏状态
         cacheCurrentViewport()
-        markDirty()
     }
 
     fun zoomOut() {
         state = state.copy(scale = (state.scale / 1.2f).coerceIn(0.1f, 5.0f), isFitToViewport = false)
+        // 视口缩放比例仅写入 viewport_cache.json，不标记页面内容脏状态
         cacheCurrentViewport()
-        markDirty()
     }
 
     fun updateDensity(density: Float) {
@@ -457,15 +456,17 @@ class ViewportDelegate(
 
     /**
      * 更新指定页面的画布参考底色（用于在编辑中直观区隔渲染区域与无限舞台背景）。
+     * 该配置会立即异步持久化落盘，无需再标记页面未保存脏状态。
      */
     fun updatePageCanvasBackgroundColor(pageId: String, colorHex: String?, repo: TemplateRepository) {
         val proj = state.project ?: return
+        val existingPage = proj.studioPages.find { it.id == pageId } ?: return
+        if (existingPage.canvasBackgroundColor == colorHex) return
         val updatedPages = proj.studioPages.map { page ->
             if (page.id == pageId) page.copy(canvasBackgroundColor = colorHex) else page
         }
         val updatedProject = proj.copy(studioPages = updatedPages)
         state = state.copy(project = updatedProject)
-        markDirty()
         scope.launch(Dispatchers.Default) {
             try {
                 repo.saveTemplate(updatedProject.projectId, updatedProject, unloadedPageIds = state.unloadedPageIds)
@@ -526,8 +527,8 @@ class ViewportDelegate(
             panOffset = Offset(newPanX, newPanY),
             isFitToViewport = false
         )
+        // 视口缩放仅写入 viewport_cache.json，不标记页面内容脏状态
         cacheCurrentViewport()
-        markDirty()
     }
 
     /**
@@ -540,8 +541,8 @@ class ViewportDelegate(
             panOffset = state.panOffset + delta,
             isFitToViewport = false
         )
+        // 视口平移仅写入 viewport_cache.json，不标记页面内容脏状态
         cacheCurrentViewport()
-        markDirty()
     }
 
     /**

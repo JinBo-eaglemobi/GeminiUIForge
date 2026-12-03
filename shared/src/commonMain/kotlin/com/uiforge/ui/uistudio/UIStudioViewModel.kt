@@ -157,7 +157,7 @@ class UIStudioViewModel {
 
     /**
      * 请求退出 UI Studio 工作台（返回大厅）。
-     * 退出前强制暂存当前视口，若当前有未保存的修改或视口调整，拦截并唤起三选确认弹窗；否则直接放行。
+     * 退出前强制暂存当前视口，若当前存在页面内容未保存修改，拦截并唤起三选确认弹窗；纯视口平移/缩放调整直接放行。
      */
     fun requestExit(onDirectExit: () -> Unit) {
         viewport.cacheCurrentViewport()
@@ -336,7 +336,6 @@ class UIStudioViewModel {
         getState = { state },
         setState = { state = it },
         scope = scope,
-        markDirty = ::markDirty,
         jsonHelper = jsonHelper,
         updateBlockInTree = canvasEditor::updateBlockInTreeRecursively
     )

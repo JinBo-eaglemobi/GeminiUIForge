@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -26,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.ui.common.VerticalScrollbarAdapter
+import com.uiforge.ui.component.LocalAppFocusCoordinator
 import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.theme.badgeBackground
 import com.uiforge.ui.theme.badgeContent
@@ -214,11 +216,46 @@ fun UIStudioViewsPanel(
                 rootDropBounds = null
             }
 
+            // 注册当前面板的非文本持焦令牌，确保空面板与列表面板点击时均不会误触发全局根容器抢焦
+            val focusRequester = remember { FocusRequester() }
+            val focusCoordinator = LocalAppFocusCoordinator.current
+            val focusOwnerToken = remember { Any() }
+            DisposableEffect(focusCoordinator) {
+                onDispose {
+                    if (focusCoordinator?.activeNonTextFocusOwner === focusOwnerToken) {
+                        focusCoordinator.activeNonTextFocusOwner = null
+                    }
+                }
+            }
+
             if (treeNodes.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester)
+                        .focusable()
+                        .onFocusChanged { focusState ->
+                            // 同步空状态视图面板的持焦状态到全局协调器
+                            if (focusState.isFocused) {
+                                focusCoordinator?.activeNonTextFocusOwner = focusOwnerToken
+                            } else if (focusCoordinator?.activeNonTextFocusOwner === focusOwnerToken) {
+                                focusCoordinator.activeNonTextFocusOwner = null
+                            }
+                        }
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val ev = awaitPointerEvent(PointerEventPass.Initial)
+                                    if (ev.type == PointerEventType.Press) {
+                                        // 任意鼠标按压立即登记非文本持焦并激活面板焦点
+                                        viewModel.pageManager.setFocusArea(UIStudioFocusArea.VIEWS_PANEL)
+                                        focusCoordinator?.activeNonTextFocusOwner = focusOwnerToken
+                                        runCatching { focusRequester.requestFocus() }
+                                    }
+                                }
+                            }
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -232,7 +269,6 @@ fun UIStudioViewsPanel(
                     )
                 }
             } else {
-                val focusRequester = remember { FocusRequester() }
                 val listState = rememberLazyListState()
                 Box(
                     modifier = Modifier
@@ -246,12 +282,22 @@ fun UIStudioViewsPanel(
                             .padding(end = spacing.small)
                             .focusRequester(focusRequester)
                             .focusable()
+                            .onFocusChanged { focusState ->
+                                // 同步视图列表面板的持焦状态到全局协调器
+                                if (focusState.isFocused) {
+                                    focusCoordinator?.activeNonTextFocusOwner = focusOwnerToken
+                                } else if (focusCoordinator?.activeNonTextFocusOwner === focusOwnerToken) {
+                                    focusCoordinator.activeNonTextFocusOwner = null
+                                }
+                            }
                             .pointerInput(Unit) {
                                 awaitPointerEventScope {
                                     while (true) {
                                         val ev = awaitPointerEvent(PointerEventPass.Initial)
                                         if (ev.type == PointerEventType.Press) {
+                                            // 任意鼠标按压立即登记非文本持焦并激活面板焦点
                                             viewModel.pageManager.setFocusArea(UIStudioFocusArea.VIEWS_PANEL)
+                                            focusCoordinator?.activeNonTextFocusOwner = focusOwnerToken
                                             runCatching { focusRequester.requestFocus() }
                                         }
                                     }
