@@ -45,7 +45,7 @@ jobs:
 
       - name: 压缩绿色版
         shell: pwsh
-        run: Compress-Archive -Path "desktopApp/build/compose/binaries/main/app/GeminiUIForge/*" -DestinationPath "GeminiUIForge-Windows-Portable.zip"
+        run: Compress-Archive -Path "desktopApp/build/compose/binaries/main/app/UIForge/*" -DestinationPath "GeminiUIForge-Windows-Portable.zip"
       
       - name: 打印详细错误日志 (仅在失败时)
         if: failure()
@@ -118,7 +118,7 @@ jobs:
 
       - name: 压缩绿色版
         run: |
-          cd desktopApp/build/compose/binaries/main/app && zip -r ../../../../../GeminiUIForge-macOS-Portable.zip GeminiUIForge.app
+          cd desktopApp/build/compose/binaries/main/app && zip -r ../../../../../../GeminiUIForge-macOS-Portable.zip UIForge.app
       
       - name: 打印详细错误日志 (仅在失败时)
         if: failure()
