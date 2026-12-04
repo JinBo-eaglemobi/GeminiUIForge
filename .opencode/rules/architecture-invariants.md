@@ -1,3 +1,8 @@
+---
+description: UI Studio 工程架构、图元树坐标系、画布 8 手柄、AI 对话四层载荷与统一工具域核心契约
+globs: ["shared/**/ui/uistudio/**", "shared/**/model/ui/**", "shared/**/service/**", "shared/**/data/**", "shared/**/viewmodel/**", "shared/**/state/**", "shared/**/utils/**"]
+---
+
 # 业务架构与核心模型契约
 
 > **按需加载触发说明**：当涉及 UI Studio 工程架构（`UIStudioScreen` / `UIStudioPage` / `UIStudioBlock` / `BaseBlock`）、坐标系推导（`absoluteBounds` / `toLocalBounds` / `RectTransformHelper`）、画布命中域与 8 手柄变换、图层树隐藏联动、生图缓存、AI 对话与四层载荷解耦、统一工具域架构（`com.uiforge.service.tool.*` / `ToolHub`）或三级参数可配置架构时，必须读取并遵循本规范。

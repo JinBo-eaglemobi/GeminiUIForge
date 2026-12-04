@@ -1,3 +1,8 @@
+---
+description: Gradle 依赖管理、版本生成 (ProjectConfig)、GitHub Actions CI 发布、Android 签名与环境脚本规范
+globs: ["*.gradle.kts", "gradle/**", ".github/workflows/**", "gradle.properties", "shared/**/scripts/**"]
+---
+
 # 代码生成、版本与发布 CI
 
 > **按需加载触发说明**：当涉及 `ProjectConfig.kt` 版本生成、GitHub Actions 发布 Tag（`.github/workflows/release.yml`）、Android 签名配置提示、依赖管理（`gradle/libs.versions.toml`）、本地抠图 Python 脚本、桌面端 JVM 启动参数（`app.vmoptions`）、Git 提交规范或项目参考文档查阅时，必须读取并遵循本规范。

@@ -1,3 +1,8 @@
+---
+description: Compose UI 设计系统、颜色/字号/间距 Tokens、公共组件复用、单实体单文件及多语言 I18n 规范
+globs: ["shared/**/*.kt", "shared/**/values*/strings.xml", "desktopApp/**/*.kt", "androidApp/**/*.kt", "webApp/**/*.kt"]
+---
+
 # UI 设计系统与代码工程标准
 
 > **按需加载触发说明**：当新建或编辑 Kotlin 代码、Compose UI 组件、弹窗、菜单、按钮、输入框、滚动条、主题颜色/字号/间距 Token 或多语言 `strings.xml` 文案时，必须读取并遵循本规范。
