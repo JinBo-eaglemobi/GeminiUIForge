@@ -62,16 +62,14 @@ private enum class EditorTab {
  * 整合了“适配裁剪区域”和“物理加工 (烘焙)”功能。
  * 支持链式处理：裁剪后的结果可直接进入加工模式，反之亦然。
  *
- * @param block 关联的 UIBlock 对象，提供尺寸和拉伸模式等初始参数。
  * @param initialImageUri 初始加载的图片 URI。
- * @param targetWidth 目标的预期宽度，优先于 block 的宽度。
- * @param targetHeight 目标的预期高度，优先于 block 的高度。
+ * @param targetWidth 目标的预期宽度。
+ * @param targetHeight 目标的预期高度。
  * @param onDismiss 点击取消时的回调。
  * @param onConfirm 确认应用编辑时的回调，返回处理后的图片字节流、尺寸调整模式和九宫格配置。
  */
 @Composable
 fun ImageEditorDialog(
-    block: UIBlock? = null,
     initialImageUri: String? = null,
     targetWidth: Float? = null,
     targetHeight: Float? = null,
@@ -84,8 +82,8 @@ fun ImageEditorDialog(
     val density = LocalDensity.current
 
     // 基础参数初始化
-    val finalTargetW = targetWidth ?: block?.bounds?.width ?: 100f
-    val finalTargetH = targetHeight ?: block?.bounds?.height ?: 100f
+    val finalTargetW = targetWidth ?: 100f
+    val finalTargetH = targetHeight ?: 100f
     val targetRatio = finalTargetW / finalTargetH
 
     // 核心状态：当前处理中的图片字节流
@@ -95,7 +93,7 @@ fun ImageEditorDialog(
 
     // 初始化加载
     LaunchedEffect(Unit) {
-        val uri = initialImageUri ?: block?.currentImageUri?.getAbsolutePath()
+        val uri = initialImageUri
         if (uri != null) {
             currentBytes = readLocalFileBytes(uri)
         }
@@ -113,10 +111,10 @@ fun ImageEditorDialog(
     var saveOriginalCrop by remember { mutableStateOf(false) }
 
     // --- 烘焙模式状态 ---
-    var bakeMode by remember { mutableStateOf(block?.resizeMode ?: ImageResizeMode.STRETCH) }
+    var bakeMode by remember { mutableStateOf(ImageResizeMode.STRETCH) }
     var ninePatchConfig by remember(imageBitmap) {
         mutableStateOf(
-            if (imageBitmap != null && (block?.ninePatchConfig == null || (block.ninePatchConfig.left == 0 && block.ninePatchConfig.right == 0))) {
+            if (imageBitmap != null) {
                 NinePatchConfig(
                     imageBitmap!!.width / 3,
                     imageBitmap!!.height / 3,
@@ -124,7 +122,7 @@ fun ImageEditorDialog(
                     imageBitmap!!.height / 3
                 )
             } else {
-                block?.ninePatchConfig ?: NinePatchConfig(0, 0, 0, 0)
+                NinePatchConfig(0, 0, 0, 0)
             }
         )
     }
@@ -402,13 +400,12 @@ fun ImageEditorDialog(
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
                             ) {
                                 Column {
-                                    val blockNameStr = if (block != null) "模块: ${block.id} - " else ""
                                     val sizeText = stringResource(
                                         Res.string.editor_current_base_size,
                                         imageBitmap!!.width,
                                         imageBitmap!!.height
                                     )
-                                    Text(blockNameStr + sizeText, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelSmall)
+                                    Text(sizeText, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelSmall)
                                     
                                     if (selectedTab == EditorTab.CROP && cropSize.width > 0 && cropSize.height > 0 && imageDisplayRect.width > 0) {
                                         val img = imageBitmap

@@ -6,7 +6,6 @@ import com.uiforge.model.app.PromptLanguage
 import com.uiforge.model.app.ShortcutAction
 import com.uiforge.model.app.ThemeMode
 import com.uiforge.model.app.LayoutMode
-import com.uiforge.model.app.CompileConfig
 
 /**
  * 应用全局状态模型
@@ -21,7 +20,6 @@ import com.uiforge.model.app.CompileConfig
  * @property imageGenCount 单次生成候选图片的数量
  * @property shortcuts 快捷键映射表 (Action -> 组合键描述)
  * @property layoutMode 视口与人机工程学排版模式 (AUTO, TOUCH, COMPACT)
- * @property compileConfig 编译环境配置
  * @property apiFlavor Gemini API 通信风格 (INTERACTIONS, GENERATE_CONTENT)
  */
 data class AppGlobalState(
@@ -36,7 +34,6 @@ data class AppGlobalState(
     val imageGenCount: Int = 4,
     val shortcuts: Map<ShortcutAction, String> = ShortcutAction.entries.associateWith { it.defaultKey },
     val layoutMode: LayoutMode = LayoutMode.AUTO,
-    val compileConfig: CompileConfig = CompileConfig(),
     val apiFlavor: ApiFlavor = ApiFlavor.INTERACTIONS,
     val defaultImageGenModel: String? = null,
     val isAutoSwitchImageGenModelEnabled: Boolean = true,

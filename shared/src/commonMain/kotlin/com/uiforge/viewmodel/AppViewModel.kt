@@ -36,21 +36,8 @@ class AppViewModel(
     private val _state = MutableStateFlow(AppState())
     val state: StateFlow<AppState> = _state.asStateFlow()
 
-    // --- 全局事件流 ---
-    private val _saveEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val saveEvent: SharedFlow<Unit> = _saveEvent.asSharedFlow()
-
     private val _shortcutEvent = MutableSharedFlow<ShortcutAction>(extraBufferCapacity = 1)
     val shortcutEvent: SharedFlow<ShortcutAction> = _shortcutEvent.asSharedFlow()
-
-    private val _projectSettingsEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val projectSettingsEvent: SharedFlow<Unit> = _projectSettingsEvent.asSharedFlow()
-
-    private val _liveOverlayPreviewEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val liveOverlayPreviewEvent: SharedFlow<Unit> = _liveOverlayPreviewEvent.asSharedFlow()
-
-    private val _globalStyleEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val globalStyleEvent: SharedFlow<Unit> = _globalStyleEvent.asSharedFlow()
 
     private val _refreshHomeEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val refreshHomeEvent: SharedFlow<Unit> = _refreshHomeEvent.asSharedFlow()
@@ -65,80 +52,12 @@ class AppViewModel(
     }
 
     /**
-     * 派发全局风格设置弹出事件
-     */
-    fun dispatchGlobalStyleEvent() {
-        viewModelScope.launch {
-            _globalStyleEvent.emit(Unit)
-        }
-    }
-
-    /**
-     * 派发项目设置弹出事件
-     */
-    fun dispatchProjectSettingsEvent() {
-        viewModelScope.launch {
-            _projectSettingsEvent.emit(Unit)
-        }
-    }
-
-    /**
-     * 派发实时模块分布图纯内存预览事件
-     */
-    fun dispatchLiveOverlayPreviewEvent() {
-        viewModelScope.launch {
-            _liveOverlayPreviewEvent.emit(Unit)
-        }
-    }
-
-    /**
-     * 派发保存事件，通知当前活动的 Screen 执行保存逻辑
-     */
-    fun dispatchSaveEvent() {
-        AppLogger.d("AppViewModel", "⌨️ 触发全局保存事件 (Ctrl+S 或 点击保存按钮)")
-        viewModelScope.launch {
-            _saveEvent.emit(Unit)
-            _shortcutEvent.emit(ShortcutAction.SAVE)
-        }
-    }
-
-    /**
      * 派发通用快捷键事件
      */
     fun dispatchShortcutEvent(action: ShortcutAction) {
         AppLogger.d("AppViewModel", "⌨️ 触发全局快捷键: [${action.label}]")
         viewModelScope.launch {
-            if (action == ShortcutAction.SAVE) {
-                _saveEvent.emit(Unit)
-            }
             _shortcutEvent.emit(action)
-        }
-    }
-
-    /**
-     * 设置当前项目的“脏数据”状态
-     */
-    fun setDirty(dirty: Boolean) {
-        _state.update { it.copy(isDirty = dirty) }
-    }
-
-    /**
-     * 统一保存项目方法
-     * @param projectName 项目名称
-     * @param projectState 项目状态数据
-     */
-    fun saveProject(projectName: String, projectState: ProjectState) {
-        viewModelScope.launch {
-            try {
-                templateRepo.saveTemplate(projectName, projectState)
-                updateProject(projectState)
-                setDirty(false)
-                Toast.show("项目 [$projectName] 已保存", type = ToastType.SUCCESS)
-                AppLogger.i("AppViewModel", "💾 项目 [$projectName] 已保存并同步")
-            } catch (e: Exception) {
-                AppLogger.e("AppViewModel", "❌ 保存项目 [$projectName] 失败", e)
-                Toast.show("保存失败: ${e.message}", type = ToastType.ERROR)
-            }
         }
     }
 
@@ -173,13 +92,6 @@ class AppViewModel(
                 ApiFlavor.INTERACTIONS
             }
 
-            val compileRootDir = configManager.loadKey("COMPILE_ROOT_DIR") ?: ""
-            // 优先加载最新的 COMPILE_PLAY_DIR，降级兼容旧的 COMPILE_ENV_DIR
-            val compilePlayDir = configManager.loadKey("COMPILE_PLAY_DIR")
-                ?: configManager.loadKey("COMPILE_ENV_DIR")
-                ?: ""
-            val compileScriptPath = configManager.loadKey("COMPILE_SCRIPT_PATH") ?: ""
-            val compileOutputDir = configManager.loadKey("COMPILE_OUTPUT_DIR") ?: ""
             val defaultImageGenModel = configManager.loadKey("DEFAULT_IMAGE_GEN_MODEL")?.ifBlank { null }
             val autoSwitchImageModel = configManager.loadKey("AUTO_SWITCH_IMAGE_GEN_MODEL")?.toBooleanStrictOrNull() ?: true
             val maxHistorySteps = configManager.loadKey("CANVAS_MAX_HISTORY_STEPS")?.toIntOrNull()?.coerceIn(10, 2000) ?: 500
@@ -198,13 +110,7 @@ class AppViewModel(
                         apiFlavor = apiFlavor,
                         defaultImageGenModel = defaultImageGenModel,
                         isAutoSwitchImageGenModelEnabled = autoSwitchImageModel,
-                        maxHistorySteps = maxHistorySteps,
-                        compileConfig = CompileConfig(
-                            rootDir = compileRootDir,
-                            scriptPath = compileScriptPath,
-                            outputDir = compileOutputDir,
-                            playDir = compilePlayDir
-                        )
+                        maxHistorySteps = maxHistorySteps
                     )
                 )
             }
@@ -259,10 +165,9 @@ class AppViewModel(
     // --- 数据加载与共享 ---
 
     fun loadProject(projectName: String, projectState: ProjectState) {
-        val processedState = projectState.postProcess()
         _state.update {
             it.copy(
-                project = processedState,
+                project = projectState,
                 projectName = projectName
             )
         }
@@ -312,31 +217,4 @@ class AppViewModel(
         _state.update {
             it.copy(globalState = it.globalState.copy(promptLangPref = pref))
         }
-
-    fun updateCompileConfig(config: CompileConfig) =
-        _state.update {
-            it.copy(globalState = it.globalState.copy(compileConfig = config))
-        }
-
-    /**
-     * 运行并本地预览当前项目，在浏览器中打开生成的 index.html。
-     * @param playErrorStr 根路径与预览运行环境皆为空时的多语言提示文案
-     */
-    fun playProject(playErrorStr: String) {
-        val config = state.value.globalState.compileConfig
-        if (config.rootDir.isBlank()) {
-            Toast.show(playErrorStr, ToastType.ERROR)
-        } else {
-            // 如果配置了自定义播放目录 playDir，直接使用它寻找 index.html；否则退回默认的 rootDir/index.html
-            val url = if (config.playDir.isNotBlank()) {
-                val play = config.playDir.trim().replace("\\", "/").removeSuffix("/")
-                "$play/index.html"
-            } else {
-                val root = config.rootDir.trim().replace("\\", "/").removeSuffix("/")
-                "$root/index.html"
-            }
-            AppLogger.i("AppViewModel", "🌐 正在本地预览项目，打开浏览器: $url")
-            getPlatform().openInBrowser(url)
-        }
-    }
 }

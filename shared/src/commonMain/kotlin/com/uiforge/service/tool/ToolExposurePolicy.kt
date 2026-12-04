@@ -44,12 +44,10 @@ object ToolExposurePolicy {
      */
     val EXCLUDED_AI_TOOL_NAMES: Set<String> = setOf(
         "invoke_ai_text",
-        "trigger_initial_verification",
         "get_semantic_tree",
         "click_ui_node",
         "set_ui_input_text",
         "get_ui_roadmap",
-        "execute_ui_action_sequence",
         "set_project_generating_status"
     )
 

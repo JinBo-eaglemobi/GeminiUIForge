@@ -25,6 +25,9 @@ import com.uiforge.ui.uistudio.component.*
 import com.uiforge.ui.uistudio.model.UIStudioFocusArea
 import com.uiforge.utils.AppLogger
 import com.uiforge.viewmodel.AppViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.skiko.OS
 import org.jetbrains.skiko.hostOs
@@ -68,6 +71,7 @@ fun UIStudioScreen(
         state.renamingView != null ||
         state.renamingViewFolder != null ||
         state.deletingView != null ||
+        state.deletingViewIds.isNotEmpty() ||
         state.deletingViewFolder != null ||
         state.isAiChatDialogVisible
 
@@ -79,6 +83,17 @@ fun UIStudioScreen(
         }
     }
 
+    LaunchedEffect(state.hasUnsavedChanges) {
+        com.uiforge.service.mcp.UiRoadmapRegistry.setUnsavedWorkspaceChanges(state.hasUnsavedChanges)
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            CoroutineScope(Dispatchers.Default).launch {
+                com.uiforge.service.mcp.UiRoadmapRegistry.setUnsavedWorkspaceChanges(false)
+            }
+        }
+    }
+
     // 抓手快捷键状态回调：支持按住 Spacebar 临时平移、单按 H 切换抓手模式、Esc/V 退出抓手模式
     val handleSpacebarKey: (KeyEvent) -> Boolean = remember(viewModel, focusCoordinator) {
         handler@{ keyEvent ->
@@ -87,6 +102,7 @@ fun UIStudioScreen(
                 s.renamingView != null ||
                 s.renamingViewFolder != null ||
                 s.deletingView != null ||
+                s.deletingViewIds.isNotEmpty() ||
                 s.deletingViewFolder != null ||
                 s.isAiChatDialogVisible
             val isSafeContext = !blockPan && (focusCoordinator?.isSafeForSpacebarPan ?: true)
@@ -149,12 +165,65 @@ fun UIStudioScreen(
         }
     }
 
-    // 向全局焦点协同器挂载/卸载 UI Studio 空格转发处理器
-    DisposableEffect(focusCoordinator, handleSpacebarKey) {
+    // Esc 统一取消选择兜底处理器（同时服务全局焦点协同器与工作台根容器兜底分发）
+    val currentEscapeSelectionFallback by rememberUpdatedState<(KeyEvent) -> Boolean> { keyEvent ->
+        val s = viewModel.state
+        val hasModifier = keyEvent.isCtrlPressed || keyEvent.isMetaPressed || keyEvent.isShiftPressed || keyEvent.isAltPressed
+        val isSafe = keyEvent.type == KeyEventType.KeyDown &&
+            !hasModifier &&
+            !isHandToolActive &&
+            focusCoordinator?.isTextInputActive != true &&
+            s.renamingBlockId == null &&
+            s.renamingView == null &&
+            s.renamingViewFolder == null &&
+            s.deletingView == null &&
+            s.deletingViewIds.isEmpty() &&
+            s.deletingViewFolder == null &&
+            !s.isAiChatDialogVisible
+        if (!isSafe) return@rememberUpdatedState false
+
+        when {
+            s.isTransformMode -> {
+                viewModel.canvasEditor.exitTransformMode()
+                true
+            }
+            s.activeFocusArea == UIStudioFocusArea.ASSET_PANEL && s.selectedAssetHashes.isNotEmpty() -> {
+                viewModel.assetLibrary.clearAssetSelection()
+                true
+            }
+            s.activeFocusArea == UIStudioFocusArea.VIEWS_PANEL && s.selectedViewIds.isNotEmpty() -> {
+                viewModel.pageManager.clearViewSelection()
+                true
+            }
+            s.selectedAssetHashes.size > 1 -> {
+                viewModel.assetLibrary.clearAssetSelection()
+                true
+            }
+            s.selectedViewIds.size > 1 -> {
+                viewModel.pageManager.clearViewSelection()
+                true
+            }
+            s.selectedAssetHashes.isNotEmpty() -> {
+                viewModel.assetLibrary.clearAssetSelection()
+                true
+            }
+            else -> false
+        }
+    }
+    val handleEscapeSelectionFallback = remember(focusCoordinator) {
+        { keyEvent: KeyEvent -> currentEscapeSelectionFallback(keyEvent) }
+    }
+
+    // 向全局焦点协同器挂载/卸载 UI Studio 空格转发处理器与 Esc 取消选择兜底处理器
+    DisposableEffect(focusCoordinator, handleSpacebarKey, handleEscapeSelectionFallback) {
         focusCoordinator?.spacebarHandler = handleSpacebarKey
+        focusCoordinator?.escapeFallbackHandler = handleEscapeSelectionFallback
         onDispose {
             if (focusCoordinator?.spacebarHandler === handleSpacebarKey) {
                 focusCoordinator.spacebarHandler = null
+            }
+            if (focusCoordinator?.escapeFallbackHandler === handleEscapeSelectionFallback) {
+                focusCoordinator.escapeFallbackHandler = null
             }
         }
     }
@@ -193,11 +262,18 @@ fun UIStudioScreen(
                 ShortcutAction.DELETE -> {
                     val s = viewModel.state
                     val isSafe = s.renamingBlockId == null && s.renamingView == null && s.renamingViewFolder == null &&
-                        s.deletingView == null && s.deletingViewFolder == null
+                        s.deletingView == null && s.deletingViewIds.isEmpty() && s.deletingViewFolder == null
                     if (isSafe) {
                         when (s.activeFocusArea) {
                             UIStudioFocusArea.VIEWS_PANEL -> {
-                                s.currentView?.let { viewModel.pageManager.requestDeleteView(it) }
+                                if (s.selectedViewIds.size > 1) {
+                                    viewModel.pageManager.requestDeleteViews(s.selectedViewIds)
+                                } else {
+                                    val targetId = s.selectedViewIds.singleOrNull() ?: s.currentViewId
+                                    s.project?.studioPages?.find { it.id == targetId }?.let {
+                                        viewModel.pageManager.requestDeleteView(it)
+                                    }
+                                }
                             }
                             UIStudioFocusArea.CANVAS_OR_HIERARCHY -> {
                                 s.selectedBlockId?.let { viewModel.canvasEditor.deleteSelectedBlock(it, templateRepository) }
@@ -306,20 +382,34 @@ fun UIStudioScreen(
                             true
                         } else false
                     }
+                    // T: 切换选中组件的 8 手柄变换模式
+                    !isCtrl && !event.isAltPressed && !isShift && event.key == Key.T &&
+                        !isRenamingOrModal && focusCoordinator?.isTextInputActive != true -> {
+                        if (viewModel.state.selectedBlockId != null) {
+                            viewModel.canvasEditor.toggleTransformMode()
+                            true
+                        } else false
+                    }
                     // Delete: 删除图元或视图（冒泡到此处说明无文本输入框消费此按键）
                     isDeleteKey && !isCtrl -> {
                         val s = viewModel.state
                         val isSafe = s.renamingBlockId == null && s.renamingView == null && s.renamingViewFolder == null &&
-                            s.deletingView == null && s.deletingViewFolder == null
+                            s.deletingView == null && s.deletingViewIds.isEmpty() && s.deletingViewFolder == null
                         if (!isSafe) {
                             false
                         } else when (s.activeFocusArea) {
                             UIStudioFocusArea.VIEWS_PANEL -> {
-                                val cv = s.currentView
-                                if (cv != null) {
-                                    viewModel.pageManager.requestDeleteView(cv)
+                                if (s.selectedViewIds.size > 1) {
+                                    viewModel.pageManager.requestDeleteViews(s.selectedViewIds)
                                     true
-                                } else false
+                                } else {
+                                    val targetId = s.selectedViewIds.singleOrNull() ?: s.currentViewId
+                                    val targetPage = s.project?.studioPages?.find { it.id == targetId }
+                                    if (targetPage != null) {
+                                        viewModel.pageManager.requestDeleteView(targetPage)
+                                        true
+                                    } else false
+                                }
                             }
                             UIStudioFocusArea.CANVAS_OR_HIERARCHY -> {
                                 val selId = s.selectedBlockId
@@ -356,6 +446,8 @@ fun UIStudioScreen(
                             true
                         } else false
                     }
+                    // Esc: 统一取消素材或视图选中态（抓手模式已在 onPreviewKeyEvent 优先拦截）
+                    event.key == Key.Escape -> handleEscapeSelectionFallback(event)
                     else -> false
                 }
             }

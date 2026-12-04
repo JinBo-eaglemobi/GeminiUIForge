@@ -11,7 +11,7 @@ import org.jetbrains.compose.resources.StringResource
  * @property id 模块的唯一标识符，通常对应文件夹名称或模板的标识符。
  * @property nameRes 模块的显示名称（基于内置 Compose Resources 的字符串引用），优先使用。
  * @property nameStr 模块的显示名称（普通字符串格式），常用于表示从本地用户目录加载的自定义项目。
- * @property projectState 该模块关联的核心布局状态数据结构。包含具体的页面、UIBlock 层级、画布尺寸等核心属性。
+ * @property projectState 该模块关联的核心布局状态数据结构。包含视图页面、UIStudioBlock 层级、画布尺寸等核心属性。
  */
 data class UIModule(
     val id: String,

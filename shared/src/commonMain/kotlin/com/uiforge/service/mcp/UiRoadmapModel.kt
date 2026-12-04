@@ -13,9 +13,8 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 enum class ScreenType {
-    TEMPLATE_LIST,       // 模板列表界面 (主页)
-    PROJECT_WORKSPACE,   // 模板编辑工作区界面
-    VISUAL_CHAT_STUDIO,  // AI 视觉工作室界面
+    TEMPLATE_LIST,       // 工程大厅界面 (主页)
+    UI_STUDIO,           // UI Studio 独立工作台界面
     MCP_CONSOLE          // MCP 控制台界面
 }
 
@@ -197,46 +196,25 @@ object UiRoadmapRegistry {
                     )
                 ),
                 ScreenDescriptor(
-                    type = ScreenType.PROJECT_WORKSPACE,
-                    name = "模板编辑工作区界面",
-                    description = "核心画布编辑、左侧图层树、右侧属性面板、顶部工具栏与对齐吸附",
-                    enterActions = listOf("从模板列表点击卡片进入", "从生图后自动载入进入"),
-                    exitActions = listOf("点击顶部返回按钮回到模板列表 (可能触发未保存弹窗)", "点击工具栏打开 AI 视觉工作室"),
+                    type = ScreenType.UI_STUDIO,
+                    name = "UI Studio 独立工作台界面",
+                    description = "三栏式游戏 UI 排版与切片组装工作台（左侧视图/图层/素材库、中间画布与 8 手柄变换、右侧检查器与内嵌 AI 助理）",
+                    enterActions = listOf("从工程大厅点击任意工程卡片进入", "从新建 UI 工程弹窗创建后自动进入"),
+                    exitActions = listOf("点击顶部返回按钮回到工程大厅 (可能触发未保存确认弹窗)"),
                     possibleDialogs = listOf(
                         DialogDescriptor(
                             id = "dialog_unsaved_changes",
                             title = "未保存修改警告弹窗",
-                            description = "离开工作区前存在未保存脏数据时强制弹出，必须点击「保存」或「放弃」才能离开，直接强行跳转会丢数据！",
+                            description = "离开工作台前存在未保存脏数据时弹出，支持保存并退出、不保存退出或取消留在此页",
                             dismissActionNodeId = "btn_cancel_leave",
                             confirmActionNodeId = "btn_save_and_leave",
                             hasUnsavedRisk = true
                         ),
                         DialogDescriptor(
-                            id = "dialog_batch_gen",
-                            title = "批量生图弹窗",
-                            description = "勾选需要生图的模块并批量提交",
-                            dismissActionNodeId = "btn_close_batch_gen"
-                        ),
-                        DialogDescriptor(
                             id = "dialog_image_editor",
-                            title = "参考图/资产编辑裁切弹窗",
-                            description = "微调切片与参考区域",
+                            title = "切片校对与图片编辑弹窗",
+                            description = "微调切片与去背参数",
                             dismissActionNodeId = "btn_close_editor"
-                        )
-                    )
-                ),
-                ScreenDescriptor(
-                    type = ScreenType.VISUAL_CHAT_STUDIO,
-                    name = "AI 视觉工作室界面",
-                    description = "多轮会话式视觉重塑、生图与资产实时应用",
-                    enterActions = listOf("在工作区点击「AI视觉工作室」按钮打开"),
-                    exitActions = listOf("点击右上角关闭按钮或应用生成的图片"),
-                    possibleDialogs = listOf(
-                        DialogDescriptor(
-                            id = "dialog_prompt_optimize",
-                            title = "提示词优化弹窗",
-                            description = "AI 优化提示词确认",
-                            dismissActionNodeId = "btn_close_prompt_opt"
                         )
                     )
                 ),
@@ -252,7 +230,7 @@ object UiRoadmapRegistry {
 
             val current = _currentScreen.value
             val active = _activeDialogs.value
-            val canDirect = active.isEmpty() && (!hasUnsavedWorkspaceChanges || current != ScreenType.PROJECT_WORKSPACE)
+            val canDirect = active.isEmpty() && (!hasUnsavedWorkspaceChanges || current != ScreenType.UI_STUDIO)
 
             UiRoadmapData(
                 currentScreen = current,

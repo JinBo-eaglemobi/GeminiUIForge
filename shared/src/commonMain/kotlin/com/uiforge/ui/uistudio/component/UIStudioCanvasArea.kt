@@ -37,11 +37,17 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.uiforge.ResizeHorizontalIcon
+import com.uiforge.ResizeVerticalIcon
 import com.uiforge.model.ui.BlockProperties
 import com.uiforge.model.ui.SerialRect
 import com.uiforge.model.ui.UIBlockType
 import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.model.ui.UIStudioPage
+import com.uiforge.utils.UiGeometryHelper
+import com.uiforge.utils.findBlockById
+import com.uiforge.utils.geometry.RectTransformHelper
+import com.uiforge.utils.geometry.TransformHandle
 import com.uiforge.ui.component.AppButton
 import com.uiforge.ui.component.AppButtonTier
 import com.uiforge.ui.component.AppButtonVariant
@@ -100,6 +106,10 @@ fun UIStudioCanvasArea(
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     var isRightButtonDragging by remember { mutableStateOf(false) }
     var isSpaceDragging by remember { mutableStateOf(false) }
+    var activeResizeHandle by remember { mutableStateOf<TransformHandle?>(null) }
+    var resizingBlockId by remember { mutableStateOf<String?>(null) }
+    var resizeInitialBounds by remember { mutableStateOf<SerialRect?>(null) }
+    var currentCursorIcon by remember { mutableStateOf(PointerIcon.Default) }
     val focusRequester = remember { FocusRequester() }
     val focusCoordinator = LocalAppFocusCoordinator.current
     val focusOwnerToken = remember { Any() }
@@ -111,6 +121,35 @@ fun UIStudioCanvasArea(
             }
         }
     }
+
+    val activeContainer = state.activeContainerBlock
+    val scopeOrigin = remember(activeContainer) {
+        if (activeContainer != null) {
+            val containerAbs = activeContainer.toAbsoluteBounds()
+            containerAbs.left to containerAbs.top
+        } else {
+            0f to 0f
+        }
+    }
+    val selectedBlockInScope = remember(currentView, activeContainer, state.selectedBlockId) {
+        val selId = state.selectedBlockId ?: return@remember null
+        if (activeContainer != null) {
+            activeContainer.children.findBlockById(selId) as? UIStudioBlock
+        } else {
+            currentView?.blocks?.findBlockById(selId) as? UIStudioBlock
+        }
+    }
+    val selectedAbsBoundsInScope = remember(selectedBlockInScope, scopeOrigin) {
+        val block = selectedBlockInScope ?: return@remember null
+        val pageAbs = block.toAbsoluteBounds()
+        SerialRect(
+            pageAbs.left - scopeOrigin.first,
+            pageAbs.top - scopeOrigin.second,
+            pageAbs.right - scopeOrigin.first,
+            pageAbs.bottom - scopeOrigin.second
+        )
+    }
+    val selectedBlockIsLocked = selectedBlockInScope?.isLocked == true
 
     val currentIsSpacePressed by rememberUpdatedState(isSpacePressed)
     val currentIsHandToolActive by rememberUpdatedState(isHandToolActive)
@@ -125,6 +164,12 @@ fun UIStudioCanvasArea(
     val currentScale by rememberUpdatedState(state.scale)
     val currentSafeDensity by rememberUpdatedState(safeDensity)
     val currentAvailablePages by rememberUpdatedState(state.project?.studioPages ?: emptyList())
+    val currentIsTransformMode by rememberUpdatedState(state.isTransformMode)
+    val currentSelectedBlockId by rememberUpdatedState(state.selectedBlockId)
+    val currentSelectedBlock by rememberUpdatedState(selectedBlockInScope)
+    val currentScopeOrigin by rememberUpdatedState(scopeOrigin)
+    val currentSelectedAbsBounds by rememberUpdatedState(selectedAbsBoundsInScope)
+    val currentSelectedLocked by rememberUpdatedState(selectedBlockIsLocked)
 
     LaunchedEffect(Unit) {
         runCatching { focusRequester.requestFocus() }
@@ -201,11 +246,12 @@ fun UIStudioCanvasArea(
                     }
                 } else false
             }
-            .pointerHoverIcon(if (isPanMode || isSpaceDragging || isRightButtonDragging) PointerIcon.Hand else PointerIcon.Default)
+            .pointerHoverIcon(if (isPanMode || isSpaceDragging || isRightButtonDragging) PointerIcon.Hand else currentCursorIcon)
             .onSizeChanged { containerSize = it }
             .onGloballyPositioned { coords ->
                 val b = coords.boundsInWindow()
                 viewModel.viewport.updateCanvasWindowBounds(SerialRect(b.left, b.top, b.right, b.bottom))
+                UiGeometryHelper.updateViewport(canvasBoundsInWindow = b)
             }
             .pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -231,6 +277,109 @@ fun UIStudioCanvasArea(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                // 0. T 键 8 手柄变换模式：悬停光标感知与 PointerEventPass.Initial 手柄拖拽缩放
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val firstChange = event.changes.firstOrNull()
+                            if (!currentIsTransformMode || currentIsPanMode || isSpaceDragging || isRightButtonDragging || currentSelectedLocked) {
+                                if (activeResizeHandle != null) {
+                                    activeResizeHandle = null
+                                    resizingBlockId = null
+                                    resizeInitialBounds = null
+                                }
+                                if (currentCursorIcon != PointerIcon.Default) {
+                                    currentCursorIcon = PointerIcon.Default
+                                }
+                                continue
+                            }
+
+                            when (event.type) {
+                                PointerEventType.Press -> {
+                                    val selId = currentSelectedBlockId
+                                    val selBounds = currentSelectedAbsBounds
+                                    if (event.buttons.isPrimaryPressed && selId != null && selBounds != null && firstChange != null) {
+                                        val lx = ((firstChange.position.x - currentPanOffset.x) / currentScale) / currentSafeDensity
+                                        val ly = ((firstChange.position.y - currentPanOffset.y) / currentScale) / currentSafeDensity
+                                        val slopLogical = (14f / currentScale) / currentSafeDensity
+                                        val hit = RectTransformHelper.hitTestHandle(selBounds, lx, ly, slopLogical)
+                                        if (hit != null) {
+                                            activeResizeHandle = hit
+                                            resizingBlockId = selId
+                                            resizeInitialBounds = selBounds
+                                            viewModel.canvasEditor.saveSnapshot("缩放组件")
+                                            event.changes.forEach { it.consume() }
+                                        }
+                                    }
+                                }
+                                PointerEventType.Move -> {
+                                    if (firstChange != null) {
+                                        val lx = ((firstChange.position.x - currentPanOffset.x) / currentScale) / currentSafeDensity
+                                        val ly = ((firstChange.position.y - currentPanOffset.y) / currentScale) / currentSafeDensity
+                                        val activeHandle = activeResizeHandle
+                                        val targetId = resizingBlockId
+                                        val baseBounds = resizeInitialBounds
+                                        if (activeHandle != null && targetId != null && baseBounds != null) {
+                                            val newRect = RectTransformHelper.resizeRectDirectPin(
+                                                current = baseBounds,
+                                                handle = activeHandle,
+                                                cursorPos = Offset(lx, ly),
+                                                isAltCenterResize = event.keyboardModifiers.isAltPressed,
+                                                lockAspectRatio = event.keyboardModifiers.isShiftPressed,
+                                                minSize = 8f
+                                            )
+                                            val targetBlock = currentSelectedBlock
+                                            val localRect = if (targetBlock != null) {
+                                                val pageAbsRect = SerialRect(
+                                                    newRect.left + currentScopeOrigin.first,
+                                                    newRect.top + currentScopeOrigin.second,
+                                                    newRect.right + currentScopeOrigin.first,
+                                                    newRect.bottom + currentScopeOrigin.second
+                                                )
+                                                targetBlock.toLocalBounds(pageAbsRect)
+                                            } else {
+                                                newRect
+                                            }
+                                            viewModel.canvasEditor.updateBlockBounds(
+                                                blockId = targetId,
+                                                left = localRect.left,
+                                                top = localRect.top,
+                                                width = localRect.width,
+                                                height = localRect.height
+                                            )
+                                            firstChange.consume()
+                                        } else {
+                                            val selBounds = currentSelectedAbsBounds
+                                            currentCursorIcon = if (selBounds != null) {
+                                                val slopLogical = (14f / currentScale) / currentSafeDensity
+                                                when (RectTransformHelper.hitTestHandle(selBounds, lx, ly, slopLogical)) {
+                                                    TransformHandle.TOP_CENTER, TransformHandle.BOTTOM_CENTER -> ResizeVerticalIcon
+                                                    TransformHandle.CENTER_LEFT, TransformHandle.CENTER_RIGHT -> ResizeHorizontalIcon
+                                                    TransformHandle.TOP_LEFT, TransformHandle.BOTTOM_RIGHT -> ResizeHorizontalIcon
+                                                    TransformHandle.TOP_RIGHT, TransformHandle.BOTTOM_LEFT -> ResizeVerticalIcon
+                                                    null -> PointerIcon.Default
+                                                }
+                                            } else {
+                                                PointerIcon.Default
+                                            }
+                                        }
+                                    }
+                                }
+                                PointerEventType.Release, PointerEventType.Exit -> {
+                                    if (activeResizeHandle != null) {
+                                        event.changes.forEach { it.consume() }
+                                        activeResizeHandle = null
+                                        resizingBlockId = null
+                                        resizeInitialBounds = null
+                                        currentCursorIcon = PointerIcon.Default
+                                    }
+                                }
+                                else -> {}
+                            }
+                        }
+                    }
+                }
                 // 1. 鼠标滚轮缩放画布
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
@@ -483,9 +632,21 @@ fun UIStudioCanvasArea(
                     }
                 }
             } else {
-                val activeContainer = state.activeContainerBlock
                 val effectiveWidth = activeContainer?.bounds?.width ?: currentView.width
                 val effectiveHeight = activeContainer?.bounds?.height ?: currentView.height
+
+                SideEffect {
+                    UiGeometryHelper.updateViewport(
+                        pageWidth = effectiveWidth,
+                        pageHeight = effectiveHeight,
+                        baseScale = 1f,
+                        offsetX = 0f,
+                        offsetY = 0f,
+                        zoom = state.scale,
+                        pan = state.panOffset,
+                        density = safeDensity
+                    )
+                }
 
                 val defaultCanvasBg = MaterialTheme.colorScheme.artboardBackground
                 val canvasBgColor = remember(currentView.canvasBackgroundColor, defaultCanvasBg) {
@@ -633,6 +794,15 @@ fun UIStudioCanvasArea(
                                         }
                                     )
                                 }
+                            }
+                            if (state.isTransformMode && selectedAbsBoundsInScope != null) {
+                                UIStudioBlockSelectionOverlay(
+                                    selectedAbsBounds = selectedAbsBoundsInScope,
+                                    zoom = state.scale,
+                                    pageWidth = effectiveWidth,
+                                    pageHeight = effectiveHeight,
+                                    modifier = Modifier.zIndex(2000f)
+                                )
                             }
                         }
                     }

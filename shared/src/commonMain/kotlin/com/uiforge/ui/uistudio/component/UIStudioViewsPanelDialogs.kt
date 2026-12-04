@@ -87,6 +87,17 @@ fun UIStudioViewsPanelDialogs(
         )
     }
 
+    if (state.deletingViewIds.isNotEmpty()) {
+        AppConfirmDialog(
+            title = stringResource(Res.string.uistudio_views_batch_delete_title, state.deletingViewIds.size),
+            message = stringResource(Res.string.uistudio_views_batch_delete_desc, state.deletingViewIds.size),
+            confirmText = stringResource(Res.string.action_delete),
+            isDestructive = true,
+            onConfirm = { viewModel.pageManager.confirmDeleteViews(templateRepo) },
+            onDismiss = { viewModel.pageManager.cancelDeleteViews() }
+        )
+    }
+
     // 脏页面关闭确认弹窗（支持单页与多页批量关闭保护）
     if (state.pendingCloseViewIds.isNotEmpty()) {
         val dirtyIds = state.pendingCloseViewIds.filter { it in state.dirtyPageIds }

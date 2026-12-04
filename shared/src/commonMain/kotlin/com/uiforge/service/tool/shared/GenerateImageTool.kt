@@ -115,7 +115,7 @@ class GenerateImageTool(
             ?: return ToolResult.error("参数 'prompt' 不能为空")
 
         val explicitProject = arguments["projectName"]?.jsonPrimitive?.contentOrNull
-        val activeProject = McpUiActionPipeline.getActiveViewModel()?.state?.value?.projectName?.takeIf { it.isNotBlank() }
+        val activeProject = McpUiActionPipeline.getActiveUiStudioViewModel()?.state?.project?.projectId?.takeIf { it.isNotBlank() }
         val projectName = explicitProject?.takeIf { it.isNotBlank() } ?: activeProject ?: "_common"
 
         val aspectRatio = arguments["aspectRatio"]?.jsonPrimitive?.contentOrNull ?: "1:1"

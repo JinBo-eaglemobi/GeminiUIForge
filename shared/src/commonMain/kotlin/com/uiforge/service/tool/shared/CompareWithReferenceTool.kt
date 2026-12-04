@@ -107,7 +107,7 @@ class CompareWithReferenceTool(
         val diffImage = Image.makeFromEncoded(diffBytes)
         // 统一走公共工具压缩中枢（quality 92 兼顾热力对比度的像素级可读性）
         val compact = compressToCompactImage(diffImage, 92)
-        val currentProjectName = McpUiActionPipeline.getActiveViewModel()?.state?.value?.projectName?.takeIf { it.isNotBlank() }
+        val currentProjectName = McpUiActionPipeline.getActiveUiStudioViewModel()?.state?.project?.projectId?.takeIf { it.isNotBlank() }
         val cachedPath = ImageCacheManager.saveCache("compare", compact, projectName = currentProjectName)
 
         @OptIn(ExperimentalEncodingApi::class)

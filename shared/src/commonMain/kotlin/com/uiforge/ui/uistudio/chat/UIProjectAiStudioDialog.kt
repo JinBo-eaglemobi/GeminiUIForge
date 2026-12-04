@@ -27,7 +27,7 @@ import com.uiforge.ui.component.chat.CommonChatStudioContent
 import com.uiforge.ui.component.chat.CommonConfirmModalOverlay
 import com.uiforge.ui.component.chat.CommonSystemInstructionDialog
 import com.uiforge.ui.component.tip
-import com.uiforge.ui.dialog.ai.studio.component.StudioSessionLogDialog
+import com.uiforge.ui.component.chat.traffic.StudioSessionLogDialog
 import com.uiforge.ui.dialog.system.AppConfirmDialog
 import com.uiforge.ui.uistudio.UIStudioViewModel
 import com.uiforge.ui.uistudio.dialog.ApplyLayoutConfirmDialog

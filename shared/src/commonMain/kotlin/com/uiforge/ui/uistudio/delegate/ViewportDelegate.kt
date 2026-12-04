@@ -180,6 +180,7 @@ class ViewportDelegate(
                         val targetPage = allStudioPages.find { it.id == restoredCurrentViewId }
 
                         withContext(Dispatchers.Main) {
+                            val validViewFolderIdSet = (state.project?.studioViewFolders ?: emptyList()).map { it.id }.toSet()
                             state = state.copy(
                                 leftPanelWidth = layout.leftPanelWidthDp.dp,
                                 rightPanelWidth = unifiedWidth,
@@ -192,6 +193,7 @@ class ViewportDelegate(
                                 openViewIds = validOpenIds,
                                 currentViewId = restoredCurrentViewId,
                                 expandedFolderIds = layout.expandedAssetFolderIds.toSet(),
+                                expandedViewFolderIds = layout.expandedViewFolderIds.filter { it in validViewFolderIdSet }.toSet(),
                                 canvasWidth = targetPage?.width ?: state.canvasWidth,
                                 canvasHeight = targetPage?.height ?: state.canvasHeight
                             )
@@ -227,7 +229,8 @@ class ViewportDelegate(
                     isRightSidebarVisible = state.isRightSidebarVisible,
                     openViewIds = state.openViewIds,
                     currentViewId = state.currentViewId,
-                    expandedAssetFolderIds = state.expandedFolderIds.toList()
+                    expandedAssetFolderIds = state.expandedFolderIds.toList(),
+                    expandedViewFolderIds = state.expandedViewFolderIds.toList()
                 )
                 val tFile = TemplateFile(path)
                 tFile.createParentDirs()

@@ -21,7 +21,7 @@ object StudioDataDiagnostics {
      * @return 异常诊断列表（若数据完全健康则返回空列表）
      */
     fun diagnoseProject(project: ProjectState?): List<UIStudioDataError> {
-        if (project == null || !project.isUiStudioProject) return emptyList()
+        if (project == null) return emptyList()
 
         val pages = project.studioPages
         val pageIds = pages.map { it.id }.toSet()

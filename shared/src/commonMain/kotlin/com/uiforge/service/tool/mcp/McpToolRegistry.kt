@@ -46,7 +46,6 @@ object McpToolRegistry {
             UpdateBlockTool(),
             MoveBlockTool(),
             DeleteBlockTool(),
-            SetBlockReferenceImageTool(),
             ImportAssetSheetPipelineTool(),
             ManageAssetLibraryTool(),
             GetAssetsTool(),
@@ -58,9 +57,6 @@ object McpToolRegistry {
             // 图像生成与资产处理共享工具
             GenerateImageTool(),
             QueryImageJobTool(),
-            GenerateBlockAssetTool(),
-            GenerateAllAssetsTool(),
-            ChatRefineImageTool(),
             RemoveBackgroundTool(),
             BakeNinePatchTool(),
 
@@ -68,9 +64,6 @@ object McpToolRegistry {
             ComposePageScreenshotTool(),
             CompareWithReferenceTool(),
             CaptureUiSnapshotTool(),
-            RenderTemplateOverlayTool(),
-            InspectBlockWithReferenceTool(),
-            ExecuteUiActionSequenceTool(),
 
             // 会话通信与运行感知共享工具
             ListChatSessionsTool(),
@@ -94,12 +87,11 @@ object McpToolRegistry {
             AskUserQuestionTool(),
             NotifyUserTool(),
 
-            // MCP 专属：桌面 UI 自动化驱动与路线图感知工具 (6 个)
+            // MCP 专属：桌面 UI 自动化驱动与路线图感知工具 (5 个)
             GetUiRoadmapTool(),
             ClickUiNodeTool(),
             SetUiInputTextTool(),
             GetSemanticTreeTool(),
-            TriggerInitialVerificationTool(),
             SetProjectGeneratingStatusTool()
         )
         _tools.value = builtin

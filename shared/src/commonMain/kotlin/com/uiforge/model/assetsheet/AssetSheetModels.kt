@@ -1,9 +1,7 @@
 package com.uiforge.model.assetsheet
 
 import kotlinx.serialization.Serializable
-import com.uiforge.data.TemplateFile
 import com.uiforge.model.ui.SerialRect
-import com.uiforge.model.ui.UIBlock
 import com.uiforge.model.ui.UIBlockType
 
 /**
@@ -25,33 +23,7 @@ data class NormalizedAssetItem(
     val type: UIBlockType = UIBlockType.IMAGE,
     val bounds: SerialRect,
     val description: String? = null
-) {
-    /**
-     * 将标准化图元实体无缝转为项目原生的 [UIBlock] 核心领域模型。
-     *
-     * @param referenceImagePath 可选的原始图集或切片物理路径
-     * @return 符合项目规范的 [UIBlock] 对象
-     */
-    fun toUIBlock(referenceImagePath: String? = null): UIBlock {
-        val templateFile = referenceImagePath?.let {
-            try {
-                TemplateFile(it)
-            } catch (e: Exception) {
-                null
-            }
-        }
-        return UIBlock(
-            id = id,
-            type = type,
-            bounds = bounds,
-            cropRect = bounds,
-            referenceImage = templateFile,
-            currentImageUri = templateFile,
-            userPromptZh = description ?: name,
-            userPromptEn = name
-        )
-    }
-}
+)
 
 /**
  * 图集或外部 JSON 解析与自我同步的综合结果报告。

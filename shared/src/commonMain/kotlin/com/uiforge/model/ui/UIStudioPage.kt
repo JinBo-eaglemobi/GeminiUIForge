@@ -7,8 +7,7 @@ import kotlinx.serialization.json.JsonObject
  * UI Studio 专用页面模型 (UIStudioPage)
  *
  * 包含多个散落 UIStudioBlock 的单张视图环境（例如主游戏界面或 Bonus 奖励界面）。
- * 与传统 Slots 的 [UIPage] 完全独立：本模型不持有 sourceImageUri 整景参考图字段
- * （整景参考图是 Slots 工程的专属概念，UI Studio 工程无整景参考图）。
+ * 本模型专注于纯净视图排版与层级装配，不持有整景参考图字段。
  *
  * @property id 页面的唯一标识符（与视图名称及 pages/{id}.json 文件名 1:1 绑定）
  * @property width 页面逻辑宽度

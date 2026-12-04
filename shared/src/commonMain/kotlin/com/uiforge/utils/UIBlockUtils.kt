@@ -6,8 +6,7 @@ import com.uiforge.model.ui.SerialRect
 
 /**
  * 图元树通用算法工具集 (以 List<BaseBlock> 和 BaseBlock 的扩展方法形式提供)
- * 收拢项目中散落在多处的图元递归、命中、更新等纯算法逻辑。
- * 同时服务于传统 Slots 图元 (UIBlock) 与 UI Studio 专用图元 (UIStudioBlock)。
+ * 收拢项目中散落在多处的图元递归、命中、更新等纯算法逻辑，服务于 UI Studio 图元 ([UIStudioBlock])。
  */
 
 /**
@@ -17,7 +16,7 @@ import com.uiforge.model.ui.SerialRect
  * 用于从 JSON 反序列化加载后瞬间建立血缘树连接，赋能无参坐标转换。
  * 树重建基于 [BaseBlock.withParent] / [BaseBlock.withChildren] 协议，兼容任意具体子类。
  *
- * @param T 树内同质的具体图元类型（UIBlock 或 UIStudioBlock）
+ * @param T 树内同质的具体图元类型（如 UIStudioBlock）
  * @param parent 当前层级模块的直接父级实例，根节点层级为 null
  * @return 完成父级双向引用的模块列表自身
  */

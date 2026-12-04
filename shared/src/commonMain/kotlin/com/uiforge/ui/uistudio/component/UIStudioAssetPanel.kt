@@ -53,9 +53,14 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -63,15 +68,17 @@ import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.uistudio_asset_panel_title
 import uiforge.composeapp.generated.resources.uistudio_drop_hint
 import uiforge.composeapp.generated.resources.uistudio_import_files_mixed
 import uiforge.composeapp.generated.resources.uistudio_import_folder
 import uiforge.composeapp.generated.resources.uistudio_import_sheet_slices
 import org.jetbrains.compose.resources.stringResource
 import com.uiforge.data.repository.TemplateRepository
-import com.uiforge.extend.contextMenuClickable
+import com.uiforge.extend.contextMenuClickableAt
 import com.uiforge.extend.rememberClipboardAction
 import com.uiforge.ui.common.VerticalScrollbarAdapter
 import com.uiforge.ui.common.ScrollEdgeNavConfig
@@ -80,6 +87,7 @@ import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.component.AppMenu
 import com.uiforge.ui.component.AppMenuItemRow
 import com.uiforge.ui.component.AppMenuTier
+import com.uiforge.ui.component.CursorMenuAnchor
 import com.uiforge.ui.component.chat.drop.onFileDrop
 import com.uiforge.ui.sandbox.component.LocalSandboxDropRouter
 import com.uiforge.ui.theme.selectedBackground
@@ -193,6 +201,13 @@ fun UIStudioAssetPanel(
     var showImportMenu by remember { mutableStateOf(false) }
     var isExternalDragHovered by remember { mutableStateOf(false) }
 
+    // 进入多选模式切换为批量操作条时自动收起导入菜单，防止菜单状态残留
+    LaunchedEffect(state.selectedAssetHashes.size > 1) {
+        if (state.selectedAssetHashes.size > 1) {
+            showImportMenu = false
+        }
+    }
+
     // 三通道导入启动器：多选混合（文件+文件夹）、目录浏览、图集切片走原弹窗流程
     val launchMultiFilePicker = rememberMultiFilePicker(
         title = stringResource(Res.string.uistudio_import_files_mixed),
@@ -259,13 +274,34 @@ fun UIStudioAssetPanel(
                 }
             }
             .onKeyEvent { keyEvent ->
-                // Windows 物理 Delete 键约束（严格仅响应 KeyUp，杜绝退格键混淆）
-                if (keyEvent.type == KeyEventType.KeyUp && keyEvent.key == Key.Delete) {
-                    if (state.selectedAssetHashes.isNotEmpty()) {
-                        showBatchDeleteConfirm = true
+                when {
+                    // Windows 物理 Delete 键约束（严格仅响应 KeyUp，杜绝退格键混淆）
+                    keyEvent.type == KeyEventType.KeyUp && keyEvent.key == Key.Delete -> {
+                        if (state.selectedAssetHashes.isNotEmpty()) {
+                            showBatchDeleteConfirm = true
+                            true
+                        } else false
+                    }
+                    // Esc 键清空素材多选（仅在无修饰键、无文本输入及无阻塞弹窗时生效）
+                    keyEvent.type == KeyEventType.KeyDown &&
+                        keyEvent.key == Key.Escape &&
+                        !keyEvent.isCtrlPressed &&
+                        !keyEvent.isMetaPressed &&
+                        !keyEvent.isShiftPressed &&
+                        !keyEvent.isAltPressed &&
+                        focusCoordinator?.isTextInputActive != true &&
+                        renamingFolderTarget == null &&
+                        renamingAssetTarget == null &&
+                        deletingFolderTarget == null &&
+                        deletingAssetTarget == null &&
+                        !showBatchDeleteConfirm &&
+                        !state.isAiChatDialogVisible &&
+                        state.selectedAssetHashes.isNotEmpty() -> {
+                        viewModel.assetLibrary.clearAssetSelection()
                         true
-                    } else false
-                } else false
+                    }
+                    else -> false
+                }
             }
             // 外部系统拖放导入：图片/目录由素材库导入，非图片单文件透传转交根级沙盒预览
             .onFileDrop(
@@ -316,10 +352,11 @@ fun UIStudioAssetPanel(
             val dynamicBodyStyle = if (spacing.isCompact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall)
                 ) {
@@ -330,10 +367,14 @@ fun UIStudioAssetPanel(
                         modifier = Modifier.size(spacing.iconStandardSize)
                     )
                     Text(
-                        text = "素材库",
+                        text = stringResource(Res.string.uistudio_asset_panel_title),
                         style = dynamicTitleStyle,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Surface(
                         shape = RoundedCornerShape(10.dp),
@@ -342,104 +383,110 @@ fun UIStudioAssetPanel(
                         Text(
                             text = "${library.items.size}",
                             style = dynamicChipStyle,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = spacing.small, vertical = 2.dp),
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    // 一键展开/折叠全部素材文件夹
-                    if (library.folders.isNotEmpty()) {
-                        val allFoldersExpanded = library.folders.all { state.expandedFolderIds.contains(it.id) }
-                        AppIconButton(
-                            imageVector = if (allFoldersExpanded) Icons.Default.UnfoldLess else Icons.Default.UnfoldMore,
-                            onClick = { viewModel.assetLibrary.toggleAllFoldersExpanded() },
-                            tier = AppIconButtonTier.COMPACT,
-                            tooltip = if (allFoldersExpanded) "折叠全部文件夹" else "展开全部文件夹"
-                        )
-                    }
-
-                    // 刷新素材库（扫描物理磁盘，校验清理失效项并同步新增）
-                    AppIconButton(
-                        imageVector = Icons.Default.Refresh,
-                        onClick = { viewModel.assetLibrary.refreshAssetLibrary() },
-                        enabled = !state.isRefreshingAssetLibrary,
-                        isLoading = state.isRefreshingAssetLibrary,
-                        tier = AppIconButtonTier.COMPACT,
-                        tooltip = "刷新素材库 (扫描物理磁盘，校验清理失效项并同步新增)",
-                        tint = if (state.isRefreshingAssetLibrary) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                if (state.selectedAssetHashes.size > 1) {
+                    UIStudioAssetBatchBar(
+                        selectedCount = state.selectedAssetHashes.size,
+                        onSelectAll = { viewModel.assetLibrary.selectAllAssets(allVisibleHashes) },
+                        onClearSelection = { viewModel.assetLibrary.clearAssetSelection() },
+                        onDeleteRequested = { showBatchDeleteConfirm = true }
                     )
-
-                    AppIconButton(
-                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                        onClick = { viewModel.assetLibrary.revealFolderInExplorer(null) },
-                        tier = AppIconButtonTier.COMPACT,
-                        tooltip = "在本地文件管理器中打开素材目录"
-                    )
-
-                    AppIconButton(
-                        imageVector = Icons.Default.CreateNewFolder,
-                        onClick = { viewModel.assetLibrary.openNewFolderDialog() },
-                        tier = AppIconButtonTier.COMPACT,
-                        tooltip = "新建素材分类文件夹"
-                    )
-
-                    // 导入三通道菜单：图集切片 / 多选混合文件 / 目录浏览
-                    Box {
-                        FilledTonalButton(
-                            onClick = { showImportMenu = true },
-                            contentPadding = PaddingValues(horizontal = spacing.small, vertical = spacing.inspectorFieldPaddingVertical),
-                            shape = RoundedCornerShape(spacing.inspectorFieldCornerRadius),
-                            modifier = Modifier
-                                .height(spacing.inspectorFieldHeight)
-                                .tip("导入外部图集并切片 / 导入图片文件或文件夹")
-                        ) {
-                            Icon(Icons.Default.AddPhotoAlternate, contentDescription = "Import", modifier = Modifier.size(spacing.inspectorInlineIconSize))
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Text("导入", style = dynamicChipStyle)
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        // 一键展开/折叠全部素材文件夹
+                        if (library.folders.isNotEmpty()) {
+                            val allFoldersExpanded = library.folders.all { state.expandedFolderIds.contains(it.id) }
+                            AppIconButton(
+                                imageVector = if (allFoldersExpanded) Icons.Default.UnfoldLess else Icons.Default.UnfoldMore,
+                                onClick = { viewModel.assetLibrary.toggleAllFoldersExpanded() },
+                                tier = AppIconButtonTier.COMPACT,
+                                tooltip = if (allFoldersExpanded) "折叠全部文件夹" else "展开全部文件夹"
+                            )
                         }
-                        AppMenu(
-                            expanded = showImportMenu,
-                            onDismissRequest = { showImportMenu = false },
-                            tier = AppMenuTier.COMPACT
-                        ) {
-                            AppMenuItemRow(
-                                title = "导入图集切片",
-                                icon = Icons.Default.Collections,
-                                onClick = {
-                                    showImportMenu = false
-                                    viewModel.sliceImport.openImportSheetDialog()
-                                }
-                            )
-                            AppMenuItemRow(
-                                title = stringResource(Res.string.uistudio_import_files_mixed),
-                                icon = Icons.Default.AddPhotoAlternate,
-                                onClick = {
-                                    showImportMenu = false
-                                    launchMultiFilePicker()
-                                }
-                            )
-                            AppMenuItemRow(
-                                title = stringResource(Res.string.uistudio_import_folder),
-                                icon = Icons.Default.FolderOpen,
-                                onClick = {
-                                    showImportMenu = false
-                                    launchFolderPicker()
-                                }
-                            )
+
+                        // 刷新素材库（扫描物理磁盘，校验清理失效项并同步新增）
+                        AppIconButton(
+                            imageVector = Icons.Default.Refresh,
+                            onClick = { viewModel.assetLibrary.refreshAssetLibrary() },
+                            enabled = !state.isRefreshingAssetLibrary,
+                            isLoading = state.isRefreshingAssetLibrary,
+                            tier = AppIconButtonTier.COMPACT,
+                            tooltip = "刷新素材库 (扫描物理磁盘，校验清理失效项并同步新增)",
+                            tint = if (state.isRefreshingAssetLibrary) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        AppIconButton(
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            onClick = { viewModel.assetLibrary.revealFolderInExplorer(null) },
+                            tier = AppIconButtonTier.COMPACT,
+                            tooltip = "在本地文件管理器中打开素材目录"
+                        )
+
+                        AppIconButton(
+                            imageVector = Icons.Default.CreateNewFolder,
+                            onClick = { viewModel.assetLibrary.openNewFolderDialog() },
+                            tier = AppIconButtonTier.COMPACT,
+                            tooltip = "新建素材分类文件夹"
+                        )
+
+                        // 导入三通道菜单：图集切片 / 多选混合文件 / 目录浏览
+                        Box {
+                            FilledTonalButton(
+                                onClick = { showImportMenu = true },
+                                contentPadding = PaddingValues(horizontal = spacing.small, vertical = spacing.inspectorFieldPaddingVertical),
+                                shape = RoundedCornerShape(spacing.inspectorFieldCornerRadius),
+                                modifier = Modifier
+                                    .height(spacing.inspectorFieldHeight)
+                                    .tip("导入外部图集并切片 / 导入图片文件或文件夹")
+                            ) {
+                                Icon(Icons.Default.AddPhotoAlternate, contentDescription = "Import", modifier = Modifier.size(spacing.inspectorInlineIconSize))
+                                Spacer(modifier = Modifier.width(2.dp))
+                                Text("导入", style = dynamicChipStyle)
+                            }
+                            AppMenu(
+                                expanded = showImportMenu,
+                                onDismissRequest = { showImportMenu = false },
+                                tier = AppMenuTier.COMPACT
+                            ) {
+                                AppMenuItemRow(
+                                    title = "导入图集切片",
+                                    icon = Icons.Default.Collections,
+                                    onClick = {
+                                        showImportMenu = false
+                                        viewModel.sliceImport.openImportSheetDialog()
+                                    }
+                                )
+                                AppMenuItemRow(
+                                    title = stringResource(Res.string.uistudio_import_files_mixed),
+                                    icon = Icons.Default.AddPhotoAlternate,
+                                    onClick = {
+                                        showImportMenu = false
+                                        launchMultiFilePicker()
+                                    }
+                                )
+                                AppMenuItemRow(
+                                    title = stringResource(Res.string.uistudio_import_folder),
+                                    icon = Icons.Default.FolderOpen,
+                                    onClick = {
+                                        showImportMenu = false
+                                        launchFolderPicker()
+                                    }
+                                )
+                            }
                         }
                     }
                 }
             }
-
-            // PC 端多选批量操作栏（当选中项 > 1 时平滑呈现）
-            UIStudioAssetBatchBar(
-                selectedCount = state.selectedAssetHashes.size,
-                onSelectAll = { viewModel.assetLibrary.selectAllAssets(allVisibleHashes) },
-                onClearSelection = { viewModel.assetLibrary.clearAssetSelection() },
-                onDeleteRequested = { showBatchDeleteConfirm = true }
-            )
 
             // 树形列表内容展示区域
             if (library.items.isEmpty() && library.folders.isEmpty()) {
@@ -491,8 +538,16 @@ fun UIStudioAssetPanel(
 
                         item(key = "folder_${folder.id}") {
                             var showFolderMenu by remember { mutableStateOf(false) }
+                            var menuAnchorOffset by remember { mutableStateOf(Offset.Zero) }
+                            var folderBoxCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+                            var folderSurfaceCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+                            var moreBtnCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
-                            Box {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onGloballyPositioned { folderBoxCoords = it }
+                            ) {
                                 Surface(
                                     shape = RoundedCornerShape(6.dp),
                                     color = if (isHovered) {
@@ -507,11 +562,25 @@ fun UIStudioAssetPanel(
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(6.dp))
                                         .onGloballyPositioned { coords ->
+                                            folderSurfaceCoords = coords
                                             folderBoundsMap[folder.id] = coords.boundsInWindow()
                                         }
-                                        .contextMenuClickable(
+                                        .contextMenuClickableAt(
                                             onClick = { viewModel.assetLibrary.toggleFolderExpanded(folder.id) },
-                                            onContextMenu = { showFolderMenu = true }
+                                            onContextMenu = { pos ->
+                                                menuAnchorOffset = if (pos == Offset.Zero) {
+                                                    Offset.Zero
+                                                } else {
+                                                    val boxC = folderBoxCoords
+                                                    val surfC = folderSurfaceCoords
+                                                    if (boxC != null && boxC.isAttached && surfC != null && surfC.isAttached) {
+                                                        boxC.localPositionOf(surfC, pos)
+                                                    } else {
+                                                        pos
+                                                    }
+                                                }
+                                                showFolderMenu = true
+                                            }
                                         )
                                 ) {
                                     Row(
@@ -549,48 +618,61 @@ fun UIStudioAssetPanel(
                                         )
                                         AppIconButton(
                                             imageVector = Icons.Default.MoreVert,
-                                            onClick = { showFolderMenu = true },
+                                            onClick = {
+                                                val boxC = folderBoxCoords
+                                                val btnC = moreBtnCoords
+                                                menuAnchorOffset = if (boxC != null && boxC.isAttached && btnC != null && btnC.isAttached) {
+                                                    boxC.localPositionOf(btnC, Offset(0f, btnC.size.height.toFloat()))
+                                                } else {
+                                                    Offset.Zero
+                                                }
+                                                showFolderMenu = true
+                                            },
                                             tier = AppIconButtonTier.MICRO,
-                                            tooltip = "更多操作"
+                                            tooltip = "更多操作",
+                                            modifier = Modifier.onGloballyPositioned { moreBtnCoords = it }
                                         )
                                     }
                                 }
 
-                                AppMenu(
-                                    expanded = showFolderMenu,
-                                    onDismissRequest = { showFolderMenu = false },
-                                    tier = AppMenuTier.COMPACT
-                                ) {
-                                    AppMenuItemRow(
-                                        title = "在本地资源管理器中打开",
-                                        icon = Icons.AutoMirrored.Filled.OpenInNew,
-                                        onClick = {
-                                            showFolderMenu = false
-                                            viewModel.assetLibrary.revealFolderInExplorer(folder.id)
-                                        }
-                                    )
-                                    AppMenuItemRow(
-                                        title = "重命名文件夹",
-                                        icon = Icons.Default.Edit,
-                                        onClick = {
-                                            showFolderMenu = false
-                                            renamingFolderTarget = folder
-                                        }
-                                    )
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp),
-                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                                    )
-                                    AppMenuItemRow(
-                                        title = "删除文件夹",
-                                        icon = Icons.Default.DeleteOutline,
-                                        iconTint = MaterialTheme.colorScheme.error,
-                                        textColor = MaterialTheme.colorScheme.error,
-                                        onClick = {
-                                            showFolderMenu = false
-                                            deletingFolderTarget = folder
-                                        }
-                                    )
+                                CursorMenuAnchor(anchorOffset = menuAnchorOffset) {
+                                    AppMenu(
+                                        expanded = showFolderMenu,
+                                        onDismissRequest = { showFolderMenu = false },
+                                        tier = AppMenuTier.COMPACT,
+                                        offset = DpOffset(0.dp, 0.dp)
+                                    ) {
+                                        AppMenuItemRow(
+                                            title = "在本地资源管理器中打开",
+                                            icon = Icons.AutoMirrored.Filled.OpenInNew,
+                                            onClick = {
+                                                showFolderMenu = false
+                                                viewModel.assetLibrary.revealFolderInExplorer(folder.id)
+                                            }
+                                        )
+                                        AppMenuItemRow(
+                                            title = "重命名文件夹",
+                                            icon = Icons.Default.Edit,
+                                            onClick = {
+                                                showFolderMenu = false
+                                                renamingFolderTarget = folder
+                                            }
+                                        )
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp),
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                                        )
+                                        AppMenuItemRow(
+                                            title = "删除文件夹",
+                                            icon = Icons.Default.DeleteOutline,
+                                            iconTint = MaterialTheme.colorScheme.error,
+                                            textColor = MaterialTheme.colorScheme.error,
+                                            onClick = {
+                                                showFolderMenu = false
+                                                deletingFolderTarget = folder
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }

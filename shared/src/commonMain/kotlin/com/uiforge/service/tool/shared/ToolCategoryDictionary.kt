@@ -53,15 +53,13 @@ object ToolCategoryDictionary {
     fun getToolCategory(toolName: String): String {
         return when (toolName) {
             in setOf(
-                "get_assets", "list_assets", "save_image_to_asset_library", "generate_image", "query_image_job", "generate_block_asset", "generate_all_assets",
-                "remove_background", "chat_refine_image", "bake_nine_patch",
-                "set_block_reference_image", "inspect_block_with_reference",
+                "get_assets", "list_assets", "save_image_to_asset_library", "generate_image", "query_image_job",
+                "remove_background", "bake_nine_patch",
                 "compare_with_reference", "list_matting_presets"
             ) -> CATEGORY_ASSET
             in setOf(
-                "diagnose_view_data", "edit_view_layout", "apply_view_layout", "calculate_geometry", "add_block",
-                "update_block", "move_block", "delete_block",
-                "render_template_overlay"
+                "diagnose_view_data", "edit_view_layout", "calculate_geometry", "add_block",
+                "update_block", "move_block", "delete_block"
             ) -> CATEGORY_VIEW
             in setOf(
                 "list_templates", "get_template", "create_template", "save_project",
@@ -75,8 +73,8 @@ object ToolCategoryDictionary {
                 "get_runtime_status", "check_environment", "get_job_status",
                 "cancel_job", "list_chat_sessions", "get_traffic_record",
                 "invoke_ai_text", "compose_page_screenshot", "capture_ui_snapshot",
-                "execute_ui_action_sequence", "get_ui_roadmap", "get_semantic_tree",
-                "trigger_initial_verification", "set_project_generating_status"
+                "get_ui_roadmap", "get_semantic_tree",
+                "set_project_generating_status"
             ) -> CATEGORY_RUNTIME
             in setOf(
                 "ask_user_confirmation", "ask_user_choice", "ask_user_question",

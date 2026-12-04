@@ -790,7 +790,6 @@ object StudioAssetManagerService {
 
         val finalProject = (existingProj ?: ProjectState(projectId = sanitized)).copy(
             projectId = sanitized,
-            pages = emptyList(),
             studioPages = updatedPages
         )
         repository.saveTemplate(sanitized, finalProject)

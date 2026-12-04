@@ -21,6 +21,9 @@ class AppFocusCoordinator {
     /** 当前活跃画布注册的抓手平移按键回调（处理 Spacebar / H / V / Escape，返回 true 表示已消费） */
     var spacebarHandler: ((KeyEvent) -> Boolean)? = null
 
+    /** 当前活跃工作区注册的 Esc 取消选择兜底回调（仅在非文本输入且子面板与抓手模式均未消费 Escape 时由根容器触发） */
+    var escapeFallbackHandler: ((KeyEvent) -> Boolean)? = null
+
     /** 当前活跃的文本输入会话计数（大于 0 表示任意文本框正处于编辑持焦态） */
     private var activeTextInputCount by mutableStateOf(0)
 

@@ -51,7 +51,6 @@ object AiToolRegistry {
             UpdateBlockTool(),
             MoveBlockTool(),
             DeleteBlockTool(),
-            SetBlockReferenceImageTool(),
             ImportAssetSheetPipelineTool(),
             ManageAssetLibraryTool(),
             GetAssetsTool(),
@@ -59,9 +58,6 @@ object AiToolRegistry {
             // 图像生成与处理共享工具
             GenerateImageTool(),
             QueryImageJobTool(),
-            GenerateBlockAssetTool(),
-            GenerateAllAssetsTool(),
-            ChatRefineImageTool(),
             RemoveBackgroundTool(),
             BakeNinePatchTool(),
             SaveImageToAssetLibraryTool(),
@@ -70,8 +66,6 @@ object AiToolRegistry {
             ComposePageScreenshotTool(),
             CompareWithReferenceTool(),
             CaptureUiSnapshotTool(),
-            RenderTemplateOverlayTool(),
-            InspectBlockWithReferenceTool(),
 
             // 会话通信与运行状态感知共享工具
             ListChatSessionsTool(),
@@ -118,7 +112,7 @@ object AiToolRegistry {
      */
     fun toGeminiFunctionDeclaration(tool: ToolDefinition, presetImageModel: String? = null): JsonObject {
         val effectivePreset = presetImageModel
-        val finalSchema = if (tool.name in setOf("generate_block_asset", "generate_all_assets", "generate_image")) {
+        val finalSchema = if (tool.name == "generate_image") {
             patchImageGenSchema(tool.inputSchema, effectivePreset)
         } else {
             tool.inputSchema

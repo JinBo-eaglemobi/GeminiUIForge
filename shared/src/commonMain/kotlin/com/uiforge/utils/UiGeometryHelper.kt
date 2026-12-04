@@ -3,8 +3,8 @@ package com.uiforge.utils
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntRect
+import com.uiforge.model.ui.BaseBlock
 import com.uiforge.model.ui.SerialRect
-import com.uiforge.model.ui.UIBlock
 import kotlin.concurrent.Volatile
 import kotlin.math.max
 import kotlin.math.min
@@ -142,7 +142,7 @@ object UiGeometryHelper {
     /**
      * 便捷方法：直接计算图元在窗口中的逻辑矩形
      */
-    fun getBlockBoundsInWindow(block: UIBlock): Rect {
+    fun getBlockBoundsInWindow(block: BaseBlock): Rect {
         return calculateBlockBoundsInWindow(block.toAbsoluteBounds())
     }
 
@@ -155,7 +155,7 @@ object UiGeometryHelper {
      * @param paddingPx 外扩边距（像素，默认 32）
      * @return 适合直接传入 AppWindowHolder.captureWindowBytes 的裁剪矩形
      */
-    fun getBlockCropRegionInWindow(block: UIBlock, paddingPx: Int = 32): IntRect {
+    fun getBlockCropRegionInWindow(block: BaseBlock, paddingPx: Int = 32): IntRect {
         val blockRect = getBlockBoundsInWindow(block)
 
         val left = max(0, (blockRect.left - paddingPx).roundToInt())

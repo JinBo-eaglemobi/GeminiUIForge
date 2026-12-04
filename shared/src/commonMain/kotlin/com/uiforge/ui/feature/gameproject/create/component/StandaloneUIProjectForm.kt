@@ -31,7 +31,6 @@ import com.uiforge.data.TemplateFile
 import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.extend.rememberClipboardAction
 import com.uiforge.model.app.AppScreen
-import com.uiforge.model.ui.UIPage
 import com.uiforge.state.ui.ProjectState
 import com.uiforge.ui.component.ToastType
 import com.uiforge.ui.component.tip
@@ -444,14 +443,16 @@ fun StandaloneUIProjectForm(
                             appViewModel.navigateTo(AppScreen.UI_STUDIO)
                             Toast.show("已打开已有项目：$duplicateProjectName", type = ToastType.SUCCESS)
                         } else {
-                            // 极罕见情况：目录存在但 template.json 为空，重新构建基础工程进入
+                            // 极罕见情况：目录存在但 template.json 为空，重新构建基础 UI Studio 工程进入
                             val finalWidth = if (selectedIndex < 4) presets[selectedIndex].width else (customWidth.toFloatOrNull() ?: 1280f)
                             val finalHeight = if (selectedIndex < 4) presets[selectedIndex].height else (customHeight.toFloatOrNull() ?: 720f)
-                            val fallbackProj = ProjectState(
-                                projectId = duplicateProjectName,
-                                pages = listOf(UIPage(id = "page_main", nameStr = "MainPage", width = finalWidth, height = finalHeight, blocks = emptyList()))
+                            val fallbackProj = templateRepo.createStudioProject(
+                                projectName = duplicateProjectName,
+                                canvasWidth = finalWidth,
+                                canvasHeight = finalHeight,
+                                persistToDisk = true,
+                                includeBuiltInPackages = false
                             )
-                            appViewModel.saveProject(duplicateProjectName, fallbackProj)
                             appViewModel.loadProject(duplicateProjectName, fallbackProj)
                             appViewModel.navigateTo(AppScreen.UI_STUDIO)
                             Toast.show("已修复并打开已有项目：$duplicateProjectName", type = ToastType.SUCCESS)

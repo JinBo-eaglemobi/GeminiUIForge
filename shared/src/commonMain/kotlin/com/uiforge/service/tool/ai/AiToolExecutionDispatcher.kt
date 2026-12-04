@@ -251,7 +251,7 @@ class AiToolExecutionDispatcher {
             ?: return ToolResult.error("未找到对应 AI 工具或该工具已被隔离禁用: $toolName")
 
         return try {
-            val effectiveArguments = if (toolName in setOf("generate_block_asset", "generate_all_assets", "generate_image")) {
+            val effectiveArguments = if (toolName == "generate_image") {
                 val presetModel = com.uiforge.manager.ConfigManager().loadKey("DEFAULT_IMAGE_GEN_MODEL")?.ifBlank { null }
                 if (!presetModel.isNullOrBlank()) {
                     val currentModel = arguments["modelName"]?.jsonPrimitive?.contentOrNull

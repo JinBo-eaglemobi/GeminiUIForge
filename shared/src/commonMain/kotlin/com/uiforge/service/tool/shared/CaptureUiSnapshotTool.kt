@@ -10,7 +10,7 @@ import kotlinx.serialization.json.put
 import com.uiforge.AppWindowHolder
 import com.uiforge.accessibility.ComposeAccessibilityGateway
 import com.uiforge.captureActiveScreenShot
-import com.uiforge.model.ui.UIBlock
+import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.service.mcp.McpUiActionPipeline
 import com.uiforge.service.tool.ToolAnnotations
 import com.uiforge.service.tool.ToolDefinition
@@ -67,15 +67,16 @@ class CaptureUiSnapshotTool : ToolDefinition {
         // 解析裁剪区域：原生语义节点/图元优先，其次显式像素区域，均缺省则整窗
         val nodeId = arguments["targetNodeId"]?.jsonPrimitive?.contentOrNull
         var blockFilePrefix: String? = null
+        val studioVm = McpUiActionPipeline.getActiveUiStudioViewModel()
         val nodeRegion: Pair<IntRect, String>? = nodeId?.let { id ->
             val cleanId = id.removePrefix("block_")
-            val vm = McpUiActionPipeline.getActiveViewModel()
-            val allBlocks = vm?.state?.value?.currentPage?.blocks?.bindParents() ?: emptyList()
-            val targetBlock = allBlocks.findBlockById(cleanId) as? UIBlock
+            val st = studioVm?.state
+            val rootBlocks = st?.activeContainerBlock?.children ?: st?.currentView?.blocks ?: emptyList()
+            val allBlocks = rootBlocks.bindParents()
+            val targetBlock = allBlocks.findBlockById(cleanId) as? UIStudioBlock
             if (targetBlock != null) {
-                // 携带模块类型与唯一 ID，例如 block_button_btn_spin 或 block_btn_spin
+                // 携带模块类型与唯一 ID，例如 block_button_btn_spin
                 blockFilePrefix = "block_${targetBlock.type.name.lowercase()}_$cleanId"
-                val blockInWindow = UiGeometryHelper.getBlockBoundsInWindow(targetBlock)
                 val r = UiGeometryHelper.getBlockCropRegionInWindow(targetBlock, paddingPx = 32)
                 r to "图元 [$cleanId] 视口区域 (${r.width}x${r.height}px)"
             } else {
@@ -103,8 +104,7 @@ class CaptureUiSnapshotTool : ToolDefinition {
         // 统一走公共工具压缩中枢：携带图元唯一 ID 与语义化名称，彻底消除无名匿名缓存
         val prefix = blockFilePrefix ?: if (region != null) "ui_region" else "ui_snapshot"
         val compact = compressToCompactImage(shotBytes)
-        val vm = McpUiActionPipeline.getActiveViewModel()
-        val currentProjectName = vm?.state?.value?.projectName?.takeIf { it.isNotBlank() }
+        val currentProjectName = studioVm?.state?.project?.projectId?.takeIf { it.isNotBlank() }
         val cachedPath = ImageCacheManager.saveCache(prefix, compact, projectName = currentProjectName)
 
         val b64 = Base64.encode(compact.bytes)

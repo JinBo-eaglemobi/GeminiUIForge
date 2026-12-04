@@ -6,7 +6,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import com.uiforge.data.TemplateFile
-import com.uiforge.ui.dialog.ai.studio.component.TrafficSortOrder
+import com.uiforge.ui.component.chat.traffic.TrafficSortOrder
 import com.uiforge.utils.AppLogger
 
 /**

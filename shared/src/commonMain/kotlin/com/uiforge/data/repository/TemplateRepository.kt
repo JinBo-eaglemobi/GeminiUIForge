@@ -1,19 +1,12 @@
 package com.uiforge.data.repository
 
-import io.ktor.client.*
-import io.ktor.client.request.*
-import io.ktor.client.statement.*
 import kotlinx.serialization.json.Json
-import com.uiforge.data.remote.NetworkClient
 import com.uiforge.state.ui.ProjectState
 import com.uiforge.utils.LocalFileStorage
 import com.uiforge.utils.*
-import com.uiforge.data.TemplateFile
 import com.uiforge.getCurrentTimeMillis
 import com.uiforge.getPlatform
 import com.uiforge.model.app.UIModule
-import com.uiforge.model.ui.UIBlock
-import com.uiforge.model.ui.UIBlockType
 import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.model.ui.UIStudioPage
 import com.uiforge.model.ui.UIStudioProjectConfig
@@ -24,143 +17,23 @@ import com.uiforge.service.studio.StudioAssetManagerService
 import com.uiforge.ui.uistudio.model.BuiltInTemplateResourceLoader
 import com.uiforge.ui.uistudio.model.BuiltInViewPackageType
 import com.uiforge.ui.uistudio.model.BuiltInViewTemplates
-import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
- * 模板持久化仓库类，负责项目模板及关联资源的保存、读取和删除
+ * 模板持久化仓库类，负责 UI Studio 项目模板及关联资源的保存、读取和删除
  */
 class TemplateRepository(
-    val fileStorage: LocalFileStorage = LocalFileStorage(),
-    private val httpClient: HttpClient = NetworkClient.shared
+    val fileStorage: LocalFileStorage = LocalFileStorage()
 ) {
 
     /** 模板项目存放在数据根目录下的相对子目录名称 */
     val PROJECTS_DIR = "templates"
 
     /**
-     * 将生成的资源保存到模块专用的资产目录下
-     */
-    suspend fun saveBlockResource(
-        templateName: String,
-        blockId: String,
-        fileNamePrefix: String,
-        bytes: ByteArray,
-        isPng: Boolean = true
-    ): TemplateFile {
-        val sanitizedName = templateName.replace(" ", "_")
-        val timestamp = com.uiforge.getCurrentTimeMillis()
-        val ext = if (isPng) "png" else "jpg"
-
-        // 构造强类型相对路径
-        val relPath = "$PROJECTS_DIR/$sanitizedName/assets/$blockId/${fileNamePrefix}_$timestamp.$ext"
-        val tFile = TemplateFile(relPath)
-
-        // 执行写入 (TemplateFile.writeBytes 内部会自动处理绝对路径拼接)
-        tFile.writeBytes(bytes)
-
-        AppLogger.i("TemplateRepository", "✅ Block 资源已保存: $relPath")
-        return tFile
-    }
-
-    /**
-     * 将临时图片保存到模板的 cache 目录下
-     */
-    suspend fun saveCacheImage(templateName: String, fileNamePrefix: String, bytes: ByteArray): TemplateFile {
-        val sanitizedName = templateName.replace(" ", "_")
-        val timestamp = com.uiforge.getCurrentTimeMillis()
-        val relPath = "$PROJECTS_DIR/$sanitizedName/cache/${fileNamePrefix}_$timestamp.jpg"
-        val tFile = TemplateFile(relPath)
-        tFile.writeBytes(bytes)
-        return tFile
-    }
-
-    /**
-     * 清理指定模板下超过 24 小时的缓存文件
-     */
-    suspend fun cleanupExpiredCache(templateName: String) {
-        val sanitizedName = templateName.replace(" ", "_")
-        val cacheDirRel = "$PROJECTS_DIR/$sanitizedName/cache"
-        AppLogger.i("TemplateRepository", "🧹 开始清理过期缓存: $sanitizedName")
-        try {
-            val rootDir = fileStorage.getDataDir()
-            val fullCacheDir = "$rootDir/$cacheDirRel"
-            val files = listFilesInLocalDirectory(fullCacheDir)
-            val now = com.uiforge.getCurrentTimeMillis()
-            val oneDay = 24 * 60 * 60 * 1000L
-
-            var count = 0
-            files.forEach { filePath ->
-                val lastMod = getLocalFileLastModified(filePath)
-                if (now - lastMod > oneDay) {
-                    deleteLocalFile(filePath)
-                    count++
-                }
-            }
-            AppLogger.i("TemplateRepository", "✅ 缓存清理完成")
-        } catch (e: Exception) {
-            AppLogger.e("TemplateRepository", "❌ 清理缓存异常", e)
-        }
-    }
-
-    /**
-     * 将外部图片资源（本地绝对路径、远程 URL 或 Base64）归档到模板的资产目录下。
-     * 返回归档后的 TemplateFile 列表。
-     */
-    suspend fun archiveExternalImages(templateName: String, externalUris: List<String>): List<TemplateFile> {
-        val sanitizedName = templateName.replace(" ", "_")
-        val archivedFiles = mutableListOf<TemplateFile>()
-
-        externalUris.forEachIndexed { index, originalPath ->
-            try {
-                var bytes: ByteArray? = null
-                var ext = "png"
-
-                when {
-                    originalPath.startsWith("http") -> {
-                        val response: HttpResponse = httpClient.get(originalPath)
-                        if (response.status.value == 200) {
-                            bytes = response.readRawBytes()
-                            ext = response.headers["Content-Type"]?.substringAfter("/")?.substringBefore(";") ?: "png"
-                        }
-                    }
-
-                    originalPath.startsWith("data:image") -> {
-                        val pureBase64 =
-                            if (originalPath.contains(",")) originalPath.substringAfter(",") else originalPath
-                        @OptIn(ExperimentalEncodingApi::class)
-                        bytes = Base64.decode(pureBase64)
-                        ext = originalPath.substringAfter("data:image/").substringBefore(";").ifBlank { "png" }
-                    }
-
-                    else -> {
-                        bytes = readLocalFileBytes(originalPath)
-                        ext = originalPath.substringAfterLast(".", "png")
-                    }
-                }
-
-                if (bytes != null) {
-                    val relPath = "$PROJECTS_DIR/$sanitizedName/assets/reference_$index.$ext"
-                    val tFile = TemplateFile(relPath)
-                    tFile.writeBytes(bytes)
-                    archivedFiles.add(tFile)
-                } else {
-                    AppLogger.i("TemplateRepository", "⚠️ 无法读取资源内容，跳过归档: $originalPath")
-                }
-            } catch (e: Exception) {
-                AppLogger.e("TemplateRepository", "❌ 归档资源失败: $originalPath", e)
-            }
-        }
-        return archivedFiles
-    }
-
-    /**
-     * 保存项目模板到本地。
+     * 保存 UI Studio 工程到本地。
      * 遵循工业级分包复合文档规范（Figma/VSCode 模式）：
-     * - UI Studio 工程：彻底将 template.json 重构为纯粹的「项目级公用配置文件 (UIStudioProjectConfig)」，
-     *   仅保存工程元信息及轻量页面文件索引清单（pageIndex: id, name, fileRelPath），彻底剥离界面专属私有信息；
-     *   各平级视图界面的独立宽高、背景色及完整图元树 100% 单独保存至 pages/{page.id}.json（原子刷盘）。
-     * - 传统 Slots 模板工程：保持原有 ProjectState 结构兼容。
+     * - 主 template.json 写入纯粹的「项目级公用配置文件 (UIStudioProjectConfig)」，
+     *   仅保存工程元信息及轻量页面文件索引清单（pageIndex），彻底剥离界面专属私有信息；
+     * - 各平级视图界面的独立宽高、背景色及完整图元树 100% 单独保存至 pages/{page.id}.json（原子刷盘）。
      */
     suspend fun saveTemplate(
         templateName: String,
@@ -168,60 +41,52 @@ class TemplateRepository(
         unloadedPageIds: Set<String> = emptySet()
     ) {
         val sanitizedName = sanitizeName(templateName)
-        AppLogger.i("TemplateRepository", "💾 开始保存模板配置: $templateName")
+        AppLogger.i("TemplateRepository", "💾 开始保存工程配置: $templateName")
 
-        if (projectState.isUiStudioProject) {
-            val pagesDir = "$PROJECTS_DIR/$sanitizedName/pages"
-            val validFileNames = projectState.studioPages.map { "${it.id}.json" }.toSet()
-            // 1. 仅将内存中已加载的平级页面写入 pages/{page.id}.json；已释放内存的页面跳过覆盖磁盘
-            projectState.studioPages.forEach { page ->
-                if (page.id in unloadedPageIds) return@forEach
-                try {
-                    val pageJson = looseJson.encodeToString(page)
-                    fileStorage.saveToFileAtomic("$pagesDir/${page.id}.json", pageJson)
-                } catch (e: Exception) {
-                    AppLogger.e("TemplateRepository", "❌ 保存独立页面失败: ${page.id}", e)
-                }
-            }
-            // 自动清理 pages/ 目录下已被重命名或移除的残留旧页面文件
+        val pagesDir = "$PROJECTS_DIR/$sanitizedName/pages"
+        val validFileNames = projectState.studioPages.map { "${it.id}.json" }.toSet()
+        // 1. 仅将内存中已加载的平级页面写入 pages/{page.id}.json；已释放内存的页面跳过覆盖磁盘
+        projectState.studioPages.forEach { page ->
+            if (page.id in unloadedPageIds) return@forEach
             try {
-                if (fileStorage.exists(pagesDir)) {
-                    fileStorage.listFiles(pagesDir)
-                        .filter { it.endsWith(".json") && it !in validFileNames }
-                        .forEach { staleFile ->
-                            deleteLocalFile(fileStorage.getFilePath("$pagesDir/$staleFile"))
-                            AppLogger.i("TemplateRepository", "🧹 已自动清理旧页面文件: $staleFile")
-                        }
-                }
+                val pageJson = looseJson.encodeToString(page)
+                fileStorage.saveToFileAtomic("$pagesDir/${page.id}.json", pageJson)
             } catch (e: Exception) {
-                AppLogger.w("TemplateRepository", "⚠️ 清理旧页面文件异常: ${e.message}")
+                AppLogger.e("TemplateRepository", "❌ 保存独立页面失败: ${page.id}", e)
             }
-
-            // 2. 主 template.json 写入纯净的项目级公用配置（仅含元数据与页面轻量文件索引，无任何页面私有信息）
-            val projectConfig = UIStudioProjectConfig(
-                projectId = projectState.projectId,
-                projectName = sanitizedName,
-                formatVersion = "2.0",
-                createdAt = projectState.createdAt,
-                updatedAt = com.uiforge.getCurrentTimeMillis(),
-                gameProjectPath = projectState.gameProjectPath,
-                exportConfig = projectState.exportConfig,
-                viewFolders = projectState.studioViewFolders,
-                pageIndex = projectState.studioPages.map { page ->
-                    UIStudioPageIndexItem(id = page.id)
-                }
-            )
-            val jsonRelPath = "$PROJECTS_DIR/$sanitizedName/template.json"
-            val configJson = looseJson.encodeToString(projectConfig)
-            fileStorage.saveToFileAtomic(jsonRelPath, configJson)
-            AppLogger.i("TemplateRepository", "✅ 项目公用配置 (template.json) 与独立页面已全部原子更新: $templateName")
-        } else {
-            // 传统 Slots 模板工程保持原有结构兼容
-            val jsonRelPath = "$PROJECTS_DIR/$sanitizedName/template.json"
-            val content = looseJson.encodeToString(projectState)
-            fileStorage.saveToFileAtomic(jsonRelPath, content)
-            AppLogger.i("TemplateRepository", "✅ Slots 模板 JSON 已原子更新: $templateName")
         }
+        // 自动清理 pages/ 目录下已被重命名或移除的残留旧页面文件
+        try {
+            if (fileStorage.exists(pagesDir)) {
+                fileStorage.listFiles(pagesDir)
+                    .filter { it.endsWith(".json") && it !in validFileNames }
+                    .forEach { staleFile ->
+                        deleteLocalFile(fileStorage.getFilePath("$pagesDir/$staleFile"))
+                        AppLogger.i("TemplateRepository", "🧹 已自动清理旧页面文件: $staleFile")
+                    }
+            }
+        } catch (e: Exception) {
+            AppLogger.w("TemplateRepository", "⚠️ 清理旧页面文件异常: ${e.message}")
+        }
+
+        // 2. 主 template.json 写入纯净的项目级公用配置（仅含元数据与页面轻量文件索引，无任何页面私有信息）
+        val projectConfig = UIStudioProjectConfig(
+            projectId = projectState.projectId,
+            projectName = sanitizedName,
+            formatVersion = "2.0",
+            createdAt = projectState.createdAt,
+            updatedAt = com.uiforge.getCurrentTimeMillis(),
+            gameProjectPath = projectState.gameProjectPath,
+            exportConfig = projectState.exportConfig,
+            viewFolders = projectState.studioViewFolders,
+            pageIndex = projectState.studioPages.map { page ->
+                UIStudioPageIndexItem(id = page.id)
+            }
+        )
+        val jsonRelPath = "$PROJECTS_DIR/$sanitizedName/template.json"
+        val configJson = looseJson.encodeToString(projectConfig)
+        fileStorage.saveToFileAtomic(jsonRelPath, configJson)
+        AppLogger.i("TemplateRepository", "✅ 项目公用配置 (template.json) 与独立页面已全部原子更新: $templateName")
     }
 
     /**
@@ -287,73 +152,12 @@ class TemplateRepository(
     }
 
     /**
-     * 保存工作区配置到本地。
-     */
-    suspend fun saveWorkspaceConfig(templateName: String, config: com.uiforge.model.app.WorkspaceConfig) {
-        val sanitizedName = templateName.replace(" ", "_")
-        val jsonRelPath = "$PROJECTS_DIR/$sanitizedName/workspace.json"
-        val content = looseJson.encodeToString(config)
-        fileStorage.saveToFile(jsonRelPath, content)
-    }
-
-    /**
-     * 加载工作区配置。
-     */
-    suspend fun loadWorkspaceConfig(templateName: String): com.uiforge.model.app.WorkspaceConfig? {
-        val sanitizedName = templateName.replace(" ", "_")
-        val jsonRelPath = "$PROJECTS_DIR/$sanitizedName/workspace.json"
-        val content = fileStorage.readFromFile(jsonRelPath) ?: return null
-        return try {
-            looseJson.decodeFromString<com.uiforge.model.app.WorkspaceConfig>(content)
-        } catch (e: Exception) {
-            AppLogger.e("TemplateRepository", "❌ 解析 workspace.json 失败: $templateName", e)
-            null
-        }
-    }
-
-    /**
-     * 递归清洗图元树中子节点的路径信息。
-     *
-     * @param blocks 待清洗的图元列表
-     * @return 清洗完成后的图元列表
-     */
-    private fun cleanBlockPaths(blocks: List<UIBlock>): List<UIBlock> {
-        return blocks.map { block ->
-            block.copy(
-                children = cleanBlockPaths(block.children)
-            )
-        }
-    }
-
-    /**
      * 删除指定的模板及其所有关联资源
      */
     suspend fun deleteTemplate(templateName: String) {
         val sanitizedName = templateName.replace(" ", "_")
         AppLogger.i("TemplateRepository", "🗑️ 正在删除模板目录: $sanitizedName")
         fileStorage.deleteDirectory("$PROJECTS_DIR/$sanitizedName")
-    }
-
-    /**
-     * 手动将 Base64 图片数据解码并保存为指定图元的新资产图片。
-     *
-     * @param templateName 模板项目名称
-     * @param blockId 目标图元唯一标识
-     * @param base64Data 图片的 Base64 编码字符串（支持 Data URI 前缀）
-     * @return 保存成功后的 [TemplateFile] 强类型文件句柄
-     */
-    @OptIn(ExperimentalEncodingApi::class)
-    suspend fun saveResource(templateName: String, blockId: String, base64Data: String): TemplateFile {
-        val sanitizedName = templateName.replace(" ", "_")
-        val pureBase64 = if (base64Data.contains(",")) base64Data.substringAfter(",") else base64Data
-        val bytes = Base64.decode(pureBase64)
-
-        val timestamp = com.uiforge.getCurrentTimeMillis()
-        val resourceName = "$PROJECTS_DIR/$sanitizedName/assets/$blockId/manual_$timestamp.png"
-        val tFile = TemplateFile(resourceName)
-        tFile.writeBytes(bytes)
-        AppLogger.i("TemplateRepository", "✅ 手动保存资源成功: ${tFile.relativePath}")
-        return tFile
     }
 
     /**
@@ -519,7 +323,6 @@ class TemplateRepository(
                 val assembledPages = assembleStudioPagesFromConfig(sanitizedName, config)
                 val runtimeState = ProjectState(
                     projectId = config.projectId,
-                    pages = emptyList(),
                     studioPages = assembledPages,
                     studioViewFolders = config.viewFolders,
                     createdAt = config.createdAt,
@@ -527,17 +330,16 @@ class TemplateRepository(
                     gameProjectPath = config.gameProjectPath,
                     exportConfig = config.exportConfig
                 )
-                return validateAndCleanMissingReferencesInMemory(runtimeState)
+                return runtimeState
             } catch (e: Exception) {
-                AppLogger.w("TemplateRepository", "⚠️ 尝试按 UIStudioProjectConfig 解析失败，将降级尝试传统格式: $dirName: ${e.message}")
+                AppLogger.w("TemplateRepository", "⚠️ 尝试按 UIStudioProjectConfig 解析失败，将降级尝试旧版 ProjectState 格式: $dirName: ${e.message}")
             }
         }
 
-        // 2. 存量老工程兼容：解码旧版 ProjectState 并自动组装/无感拆分
+        // 2. 存量早期 UI Studio 工程兼容：解码旧版 ProjectState 并自动组装/无感拆分 pages/ 目录
         return try {
             val state = looseJson.decodeFromString<ProjectState>(normalizedContent)
-            val assembled = assembleStudioPages(sanitizedName, state)
-            validateAndCleanMissingReferencesInMemory(assembled)
+            assembleStudioPages(sanitizedName, state)
         } catch (e: Exception) {
             AppLogger.e("TemplateRepository", "❌ 解析模板 JSON 失败: $dirName", e)
             null
@@ -662,28 +464,6 @@ class TemplateRepository(
                 } else null
             } else null
         }
-    }
-
-    /**
-     * 内存安全校验与清洗：检查所有 blocks 的 referenceImage 物理文件是否存在，
-     * 若文件丢失则仅在内存运行时置为 null（不写磁盘，保留原文件）。
-     */
-    private suspend fun validateAndCleanMissingReferencesInMemory(projectState: ProjectState): ProjectState {
-        val updatedPages = projectState.pages.map { page ->
-            suspend fun cleanBlock(block: UIBlock): UIBlock {
-                val ref = block.referenceImage
-                val validRef = if (ref != null && ref.relativePath.isNotBlank()) {
-                    if (isFileExists(ref.getAbsolutePath())) ref else null
-                } else null
-
-                val cleanedChildren = block.children.map { cleanBlock(it) }
-                return block.copy(referenceImage = validRef, children = cleanedChildren)
-            }
-
-            val cleanedBlocks = page.blocks.map { cleanBlock(it) }
-            page.copy(blocks = cleanedBlocks.bindParents())
-        }
-        return projectState.copy(pages = updatedPages)
     }
 
     /**

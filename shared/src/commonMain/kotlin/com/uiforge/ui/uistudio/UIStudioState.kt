@@ -80,6 +80,7 @@ data class UIStudioState(
     val scale: Float = 1.0f,
     val panOffset: Offset = Offset.Zero,
     val selectedBlockId: String? = null,
+    val isTransformMode: Boolean = false,
     val isAssetPanelVisible: Boolean = true,
     val isSaving: Boolean = false,
     val isDirty: Boolean = false,
@@ -114,6 +115,8 @@ data class UIStudioState(
     val isNewFolderDialogVisible: Boolean = false,
     val currentViewId: String? = null,
     val openViewIds: List<String> = emptyList(),
+    val selectedViewIds: Set<String> = emptySet(),
+    val lastSelectedViewId: String? = null,
     val leftBottomTab: UIStudioLeftBottomTab = UIStudioLeftBottomTab.ASSETS,
     val renamingBlockId: String? = null,
     val viewSearchQuery: String = "",
@@ -145,6 +148,7 @@ data class UIStudioState(
     val deletingAsset: UIAssetItem? = null,
     val renamingView: UIStudioPage? = null,
     val deletingView: UIStudioPage? = null,
+    val deletingViewIds: List<String> = emptyList(),
     val expandedViewFolderIds: Set<String> = emptySet(),
     val isNewViewFolderDialogVisible: Boolean = false,
     val targetParentViewFolderId: String? = null,
@@ -173,6 +177,7 @@ data class UIStudioState(
     val activeContainerId: String? = null,
     val draggedAssetHash: String? = null,
     val draggedPageId: String? = null,
+    val draggedPageIds: Set<String> = emptySet(),
     val hoveredFolderId: String? = null,
     val viewViewportCache: Map<String, ViewportState> = emptyMap(),
     val dragCursorPosition: androidx.compose.ui.geometry.Offset? = null,
@@ -313,7 +318,9 @@ data class UIStudioLayoutConfig(
     /** 上次处于激活状态的视图 ID */
     val currentViewId: String? = null,
     /** 素材库已展开的文件夹 ID 列表（持久化记忆恢复） */
-    val expandedAssetFolderIds: List<String> = emptyList()
+    val expandedAssetFolderIds: List<String> = emptyList(),
+    /** 视图面板已展开的逻辑文件夹 ID 列表（持久化记忆恢复） */
+    val expandedViewFolderIds: List<String> = emptyList()
 )
 
 /**

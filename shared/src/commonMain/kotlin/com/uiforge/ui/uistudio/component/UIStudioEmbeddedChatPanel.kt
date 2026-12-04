@@ -28,7 +28,7 @@ import com.uiforge.ui.component.chat.CommonSystemInstructionDialog
 import com.uiforge.ui.component.chat.LayoutDiffSummaryCard
 import com.uiforge.ui.component.chat.mention.MentionHoverPreviewConfig
 import com.uiforge.ui.component.tip
-import com.uiforge.ui.dialog.ai.studio.component.StudioSessionLogDialog
+import com.uiforge.ui.component.chat.traffic.StudioSessionLogDialog
 import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.uistudio.UIStudioViewModel
 import com.uiforge.utils.Toast

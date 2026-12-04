@@ -5,9 +5,7 @@ import kotlinx.serialization.Serializable
 /**
  * 枚举类：定义所有的基础 UI 功能模块类型 (UIBlockType)
  *
- * 【纯净律】：
- * 1. 仅保留纯粹通用的基础 UI 组件类型，剥离特定游戏业务强耦合类型；
- * 2. 枚举自身只带类型名称，提示词正文 100% 独立存储于 prompts/block_type_prompts.json 文件中。
+ * 【纯净律】：仅保留纯粹通用的基础 UI 组件类型，剥离特定游戏业务强耦合类型。
  */
 @Serializable(with = UIBlockTypeSerializer::class)
 enum class UIBlockType {
@@ -36,24 +34,5 @@ enum class UIBlockType {
     /** 滑块：用于数值调节的交互组件 */
     SLIDER,
     /** 输入框：用于文本输入的编辑框 */
-    INPUT;
-
-    /**
-     * 获取当前图元类型的默认英文生图提示词（按需从外部配置中懒加载，枚举自身零内容）
-     */
-    val defaultPrompt: String
-        get() = BlockTypePromptProvider.getPrompt(this)
-
-    /**
-     * 核心特性标识：该类型组件是否拥有专属的属性配置面板
-     */
-    val hasSpecificProperties: Boolean
-        get() = true
-
-    /**
-     * 核心特性标识：该类型组件是否支持在未绑定正式图片时，从底图对应全局坐标中提取切片定位渲染。
-     * 排除黑名单：列表容器(LIST)、文本(TEXT)、输入框(INPUT)。
-     */
-    val supportsReferenceSlice: Boolean
-        get() = this !in listOf(LIST, TEXT, INPUT)
+    INPUT
 }

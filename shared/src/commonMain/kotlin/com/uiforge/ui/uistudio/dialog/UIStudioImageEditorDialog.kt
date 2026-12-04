@@ -44,7 +44,6 @@ fun UIStudioImageEditorDialog(
     }
 
     ImageEditorDialog(
-        block = null,
         initialImageUri = target.imagePath,
         targetWidth = target.targetWidth,
         targetHeight = target.targetHeight,

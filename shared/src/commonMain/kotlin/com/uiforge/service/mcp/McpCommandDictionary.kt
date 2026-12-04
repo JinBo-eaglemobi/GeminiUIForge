@@ -48,10 +48,6 @@ object McpCommandDictionary {
         "create_template" to "在工程库中新建一个 UI 模板工程，初始化画布基准尺寸 (宽/高) 与根容器图元",
         "get_template" to "获取指定模板的完整 ProjectState 架构树（包含所有页面、图元坐标、属性及资源路径）",
         "list_templates" to "列出本地工程库中的所有 UI 模板及其创建时间、页面规模与基础元数据",
-        "generate_block_asset" to "使用 Gemini 图像生成引擎为指定图元渲染高质量美术资产并自动绑定落盘",
-        "generate_all_assets" to "全量批量并发执行：为模板中所有尚未烘焙的图元渲染 AI 视觉美术资产",
-        "chat_refine_image" to "针对现有图元图像发起多轮自然语言微调设计会话，重塑光影细节或局部重绘",
-        "set_block_reference_image" to "为图元设置专属生图参考底图（支持本地文件、http/https 网络图片或从大图按坐标精准裁切）",
         "update_block" to "精确修改指定图元的属性配置、显示文本、生图提示词 (Prompt) 或组件类型",
         "move_block" to "调整指定图元的相对层级关系（置顶、置底、上移、下移）或改变其局部相对矩形 (Bounds)",
         "delete_block" to "从工程当前页面的层级树中安全移除指定的图元节点",
@@ -72,9 +68,7 @@ object McpCommandDictionary {
         "save_prompt" to "【提示词保存】持久化保存用户微调或全新编写的高级提示词模板",
         "reset_prompt" to "【提示词重置】将指定的提示词恢复为出厂官方初始版本",
         "list_matting_presets" to "【抠图预设】列出高质量透明抠图与材质风格预设清单",
-        "get_runtime_status" to "【系统感知】感知当前桌面端运行状态（内存、活跃模板、MCP 节点、窗口尺寸）",
-        "execute_ui_action_sequence" to "【真实UI模拟】在当前 Compose 活跃工作区中，在 UI 线程真实分发执行一系列连贯的人工交互指令",
-        "inspect_block_with_reference" to "【一键隔离比对】针对指定图元一键隔离（隐藏其余模块）-> 聚焦画布居中 -> 开启参考图半透明叠加 -> 捕获画面"
+        "get_runtime_status" to "【系统感知】感知当前桌面端运行状态（内存、活跃模板、MCP 节点、窗口尺寸）"
     )
 
     /**
@@ -111,12 +105,11 @@ object McpCommandDictionary {
     fun categorizeCommand(name: String): McpCommandCategory {
         return when {
             protocolCommands.containsKey(name) -> McpCommandCategory.PROTOCOL
-            name in setOf("create_template", "get_template", "list_templates", "update_block", "move_block", "delete_block", "set_block_reference_image") -> McpCommandCategory.TEMPLATE
-            name in setOf("generate_block_asset", "generate_all_assets", "chat_refine_image", "remove_background", "bake_nine_patch", "compose_page_screenshot", "compare_with_reference", "capture_ui_snapshot", "list_matting_presets") -> McpCommandCategory.ASSET
+            name in setOf("create_template", "get_template", "list_templates", "update_block", "move_block", "delete_block") -> McpCommandCategory.TEMPLATE
+            name in setOf("remove_background", "bake_nine_patch", "compose_page_screenshot", "compare_with_reference", "capture_ui_snapshot", "list_matting_presets") -> McpCommandCategory.ASSET
             name in setOf("ask_user_confirmation", "ask_user_choice", "notify_user") -> McpCommandCategory.INTERACTION
             name in setOf("invoke_ai_text", "list_prompts", "get_prompt", "save_prompt", "reset_prompt") -> McpCommandCategory.AI_PROMPT
             name in setOf("check_env", "list_chat_sessions", "get_traffic_record", "get_runtime_status", "discover_tools") -> McpCommandCategory.RUNTIME
-            name in setOf("execute_ui_action_sequence", "inspect_block_with_reference") -> McpCommandCategory.UI_ACTION
             else -> McpCommandCategory.ALL
         }
     }

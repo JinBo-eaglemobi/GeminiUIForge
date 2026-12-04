@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import com.uiforge.data.TemplateFile
-import com.uiforge.model.ui.ImageScaleConfig
 import com.uiforge.model.ui.SerialRect
 import org.jetbrains.skia.*
 import kotlin.io.encoding.Base64
@@ -928,77 +927,4 @@ suspend fun detectOpaqueBoundingBox(
         AppLogger.w("ImageUtils", "扫描不透明内容包围盒异常: ${e.message}")
         null
     }
-}
-
-/**
- * 根据图片不透明主体包围盒与模块目标尺寸，计算自适应对齐缩放配置
- *
- * @param opaqueBox 不透明主体包围盒 [l, t, r, b]
- * @param imgWidth 原始图片像素总宽
- * @param imgHeight 原始图片像素总高
- * @param targetWidth 模块目标逻辑宽度 (block.bounds.width)
- * @param targetHeight 模块目标逻辑高度 (block.bounds.height)
- * @param lockAspectRatio 是否锁定等比缩放，默认 true
- * @return 计算出的 [ImageScaleConfig]
- */
-fun calculateOpaqueScaleConfig(
-    opaqueBox: SerialRect,
-    imgWidth: Float,
-    imgHeight: Float,
-    targetWidth: Float,
-    targetHeight: Float,
-    lockAspectRatio: Boolean = true
-): ImageScaleConfig {
-    val opaqueW = opaqueBox.width.coerceAtLeast(1f)
-    val opaqueH = opaqueBox.height.coerceAtLeast(1f)
-
-    val rawScaleX = targetWidth / opaqueW
-    val rawScaleY = targetHeight / opaqueH
-
-    val (scaleX, scaleY) = if (lockAspectRatio) {
-        val s = minOf(rawScaleX, rawScaleY)
-        Pair(s, s)
-    } else {
-        Pair(rawScaleX, rawScaleY)
-    }
-
-    // 居中对齐余量
-    val extraX = (targetWidth - opaqueW * scaleX) / 2f
-    val extraY = (targetHeight - opaqueH * scaleY) / 2f
-
-    val offsetX = extraX - opaqueBox.left * scaleX
-    val offsetY = extraY - opaqueBox.top * scaleY
-
-    return ImageScaleConfig(
-        scaleX = scaleX,
-        scaleY = scaleY,
-        offsetX = offsetX,
-        offsetY = offsetY,
-        lockAspectRatio = lockAspectRatio,
-        enabled = true,
-        opaqueBounds = opaqueBox
-    )
-}
-
-/**
- * 通用一键计算不透明内容主体缩放配置
- */
-suspend fun calculateOpaqueContentScaleConfig(
-    imageBytes: ByteArray,
-    targetWidth: Float,
-    targetHeight: Float,
-    lockAspectRatio: Boolean = true,
-    alphaThreshold: Int = 20
-): ImageScaleConfig? {
-    if (imageBytes.isEmpty() || targetWidth <= 0f || targetHeight <= 0f) return null
-    val skiaImage = try { Image.makeFromEncoded(imageBytes) } catch (e: Exception) { null } ?: return null
-    val opaqueBox = detectOpaqueBoundingBox(imageBytes, alphaThreshold) ?: return null
-    return calculateOpaqueScaleConfig(
-        opaqueBox = opaqueBox,
-        imgWidth = skiaImage.width.toFloat(),
-        imgHeight = skiaImage.height.toFloat(),
-        targetWidth = targetWidth,
-        targetHeight = targetHeight,
-        lockAspectRatio = lockAspectRatio
-    )
 }

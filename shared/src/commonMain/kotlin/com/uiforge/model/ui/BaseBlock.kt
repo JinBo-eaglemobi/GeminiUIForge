@@ -3,14 +3,12 @@ package com.uiforge.model.ui
 import androidx.compose.runtime.Stable
 
 /**
- * 图元公用父类 (BaseBlock)
+ * 图元公用基类 (BaseBlock)
  *
- * 提取自 UIBlock 的纯几何/层级/结构公用部分，作为传统 Slots 图元 [UIBlock]
- * 与 UI Studio 专用图元 [UIStudioBlock] 的共同父类。
+ * 承载纯几何/层级/结构公用字段与树重建协议，作为 UI Studio 专用图元 [UIStudioBlock] 的基类。
  *
  * 序列化设计铁律：本类**禁止**添加 @Serializable 注解 —— kotlinx-serialization 仅处理
- * 子类自声明（含 override 构造）属性，从而保证两个子类的 JSON 均为扁平结构、
- * 无多态 type 标签，传统 Slots 工程 JSON 结构 100% 零变化。
+ * 子类自声明（含 override 构造）属性，从而保证子类的 JSON 均为扁平结构、无多态 type 标签。
  *
  * 树重建协议：子类必须实现 [withChildren] / [withParent]，
  * 供泛型树工具（bindParents / updateBlockInList 等）在不依赖具体子类 copy 的情况下重建树结构。

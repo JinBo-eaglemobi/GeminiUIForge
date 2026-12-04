@@ -187,7 +187,8 @@ fun UIStudioDialogHost(
     // 顶层全局悬浮页面拖拽光标跟随胶囊 (Page Drag Ghost Badge)
     UIStudioPageDragGhostBadge(
         pageId = state.draggedPageId,
-        cursorPos = state.dragCursorPosition
+        cursorPos = state.dragCursorPosition,
+        selectedCount = state.draggedPageIds.size.coerceAtLeast(1)
     )
 
     // 挂载最大工具轮询续轮确认弹窗

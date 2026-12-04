@@ -1,28 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">UI Forge</string>
-    <string name="select_block_to_edit">Select a block to edit</string>
-    <string name="edit_block">Edit Block:</string>
-    <string name="style_prompt">Style Prompt</string>
-    <string name="generate_ideas">Generate Ideas</string>
-    <string name="candidate">Candidate</string>
-    <string name="image_loaded">Image Loaded</string>
     <!-- UI Block Types -->
-    <string name="block_reel">Reel Grid</string>
-    <string name="block_spin_button">Spin Button</string>
-    <string name="block_win_display">Win Display</string>
-    <string name="block_background">Background</string>
-    <string name="block_symbol">Symbol</string>
     <string name="block_button">Button</string>
     <string name="block_component">Component</string>
     <string name="uistudio_component_type">Component Type</string>
-    <string name="block_container">Container</string>
-    <string name="prop_pure_container">Pure Container / Layout Group</string>
-    <string name="prop_pure_container_desc">Layout placeholder only, generates no asset</string>
-    <string name="prop_view_clip_overflow">Clip Overflow Content</string>
-    <string name="prop_view_clip_overflow_desc">Child components exceeding view bounds will be clipped and hidden</string>
-    <string name="block_header">Header</string>
-    <string name="block_footer">Footer</string>
     <string name="block_text">Text</string>
     <string name="block_image">Image</string>
     <string name="block_combo_box">Combo Box</string>
@@ -53,13 +35,9 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="no_modules">No modules available</string>
-    <string name="module_basic_slots">Basic Slots Template</string>
     <string name="back_to_home">Back to Home</string>
 
     <!-- UI Pages -->
-    <string name="page_main">Main Game</string>
-    <string name="page_bonus">Bonus Game</string>
-    <string name="template_name_hint">Template Name</string>
 
     <string name="settings_gemini_key">Gemini API Key</string>
     <string name="settings_gemini_key_hint">Leave blank to use system global key</string>
@@ -71,37 +49,14 @@
     <string name="dialog_action_retry">Stay &amp; Retry</string>
     <string name="dialog_action_exit">Exit</string>
 
-    <string name="tab_log">Communication Log</string>
-    <string name="tab_result">Final Result</string>
     <string name="dialog_delete_title">Delete Template</string>
     <string name="dialog_delete_message">Are you sure you want to delete this template? This action cannot be undone.</string>
     <string name="dialog_action_delete">Delete</string>
     <string name="dialog_action_cancel">Cancel</string>
 
     <!-- Template Editor UI -->
-    <string name="action_edit_layout">Edit Layout</string>
-    <string name="action_generate_ui">Generate Resources</string>
-    <string name="editor_tools">Tools</string>
-    <string name="editor_properties">Properties</string>
-    <string name="prop_type">Type</string>
-    <string name="prop_x">X</string>
-    <string name="prop_y">Y</string>
-    <string name="prop_width">Width</string>
-    <string name="prop_height">Height</string>
-    <string name="action_add_block">Add Block</string>
-    <string name="action_delete_block">Delete Block</string>
     <string name="action_save_layout">Save Changes</string>
-    <string name="toast_layout_saved">Layout saved successfully.</string>
     
-    <string name="prop_pages">Pages:</string>
-    <string name="prop_add_block">Add UI Block:</string>
-    <string name="prop_select_block">Select a block on the canvas to edit its properties.</string>
-    <string name="prop_block_id">Block ID</string>
-    <string name="prop_user_prompt">Custom Style Prompt</string>
-    <string name="prop_edit_prompt">Edit Style Prompt</string>
-    <string name="prop_prompt_hint">Enter theme or style (Click optimize to translate to professional English)</string>
-    <string name="prop_optimize_prompt">Optimize Prompt (AI)</string>
-    <string name="prop_save">Save</string>
     <string name="prop_cancel">Cancel</string>
 
     <!-- App Settings Dialog -->
@@ -130,22 +85,8 @@
     <string name="shortcut_cut">Cut</string>
 
     <!-- New Internationalized Strings -->
-    <string name="hierarchy_title">Hierarchy</string>
-    <string name="hierarchy_move_to_top">Move to Top</string>
-    <string name="hierarchy_expand_all">Expand All</string>
-    <string name="hierarchy_collapse_all">Collapse All</string>
     <string name="screen_home">Home</string>
-    <string name="dialog_add_layer_title">Add New Layer</string>
-    <string name="dialog_rename_layer_title">Rename Layer</string>
-    <string name="label_layer_name">Layer Name/ID (Optional)</string>
-    <string name="label_width">Width</string>
-    <string name="label_height">Height</string>
-    <string name="action_add">Add</string>
     <string name="action_confirm">Confirm</string>
-    <string name="editor_gen_settings">Generation Settings</string>
-    <string name="editor_prompt_lang">Prompt Language</string>
-    <string name="editor_generating">Generating...</string>
-    <string name="editor_start_gen">Start Generating Assets</string>
     <string name="cloud_assets_title">Cloud Asset Manager</string>
     <string name="cloud_assets_empty">No Cloud Assets Found</string>
     <string name="cloud_assets_select_all">Select All</string>
@@ -156,28 +97,6 @@
     <string name="action_close">Close</string>
     <string name="asset_unnamed">Unnamed File</string>
     <string name="action_exit">Exit</string>
-    <string name="group_editing_indicator_prefix">Editing Group: </string>
-    <string name="editor_tools_title">Tools</string>
-    <string name="action_refine_area">Refine Area</string>
-    <string name="label_refine_instruction">Refinement suggestions or functional descriptions</string>
-    <string name="dialog_edit_prompt_title">Edit Detailed Description</string>
-    <string name="label_description_content">Description Content</string>
-    <string name="action_ai_optimize">AI Optimize</string>
-    <string name="action_done">Done</string>
-    <string name="label_x">X</string>
-    <string name="label_y">Y</string>
-    <string name="label_w">W</string>
-    <string name="label_h">H</string>
-    <string name="action_delete_component">Delete Component</string>
-    <string name="refine_dialog_title">AI Visual Refine Workshop</string>
-    <string name="refine_logs_title">Process Logs</string>
-    <string name="refine_action_start">Start AI Refine</string>
-    <string name="refine_action_finished">Analysis finished, back to editor</string>
-    <string name="refine_logs_empty">No logs available</string>
-    <string name="refine_analyzing">Analyzing...</string>
-    <string name="template_name_hint_extended">Template Name (Leave blank to auto-name)</string>
-    <string name="action_ai_refine_component">AI Component Refine</string>
-    <string name="label_new_id_name">New ID/Name</string>
     <string name="settings_category_environment">Environment</string>
     <string name="env_python_check_title">Python Environment Check</string>
     <string name="env_item_python">Python 3.9+</string>
@@ -226,15 +145,6 @@
     <string name="action_go_to_settings">Go to Settings</string>
     
     <!-- Batch Generation -->
-    <string name="action_batch_gen">Batch Generate</string>
-    <string name="batch_gen_title">Batch Resource Generation</string>
-    <string name="batch_gen_select_hint">Select modules to generate (Only for current page)</string>
-    <string name="batch_gen_select_all">Select All</string>
-    <string name="batch_gen_deselect_all">Deselect All</string>
-    <string name="batch_gen_start">Start Generating</string>
-    <string name="batch_gen_processing">Generating: %1$s / %2$s</string>
-    <string name="batch_gen_finished">Batch generation finished</string>
-    <string name="batch_gen_empty">No modules missing image resources on the current page.</string>
 
     <!-- Image Editor Dialog -->
     <string name="image_editor_title">Image Editor</string>
@@ -271,59 +181,11 @@
     <string name="dialog_restart_confirm_message">The memory settings have been updated. Do you want to restart the application now to apply the changes?</string>
     <string name="action_restart_now">Restart Now</string>
     <string name="action_restart_later">Later</string>
-        <string name="screen_project_workspace">Project Workspace</string>
-    <string name="action_open_workspace">Open Workspace</string>
-    <string name="menu_compile">Compile</string>
-    <string name="compile_config_title">Compilation Configuration</string>
-    <string name="compile_env_root">Environment Root Directory</string>
-    <string name="compile_play_dir">Play/Preview Directory</string>
-    <string name="compile_script_path">Compilation Script (Node.js)</string>
-    <string name="compile_output_dir">Resource Output Directory</string>
-    <string name="compile_output_dir_hint">Relative to Root</string>
-    <string name="compile_obfuscate_assets">Obfuscate Asset Names</string>
-    <string name="compile_action_start">Start Compilation</string>
-    <string name="compile_pick_dir">Pick Directory</string>
-    <string name="compile_pick_file">Pick File</string>
-    <string name="compile_tip">Configure and run compilation script</string>
-    <string name="menu_play">Run in Browser</string>
-    <string name="play_tip">Run and preview in local browser</string>
-    <string name="play_error_no_root">Please configure the compile environment root directory first</string>
     <!-- Multi-selection properties panel -->
-    <string name="multiselect_title">Multiple Modules Selected</string>
-    <string name="multiselect_desc">A total of %1$d modules are selected.</string>
-    <string name="multiselect_tips_title">Supported Operations:</string>
-    <string name="multiselect_tip_arrow">• Use Arrow keys (↑ / ↓ / ← / →) for precise movement</string>
-    <string name="multiselect_tip_shift">• Hold Shift + Arrow keys to move 10x faster</string>
-    <string name="multiselect_tip_drag">• Drag any selected module on the canvas to move them all</string>
-    <string name="multiselect_note">⚠️ Note: Modifying or viewing other properties is not supported under multi-selection to avoid attributes conflict.</string>
 
     <!-- Export Resource Binding -->
-    <string name="res_binding_title">Export Resource Binding</string>
-    <string name="res_binding_parent_limit">Parent Binding Limit:</string>
-    <string name="res_binding_parent_bound">Parent already bound to: %1$s</string>
-    <string name="res_binding_parent_bound_desc">Current module can only choose matched resources from the parent bound array.</string>
-    <string name="res_binding_path_select">Select Resource Path:</string>
-    <string name="res_binding_level_label">Level %1$d:</string>
-    <string name="res_binding_placeholder">Select...</string>
-    <string name="res_binding_empty">No available resources</string>
-    <string name="res_binding_add_level">Add Level</string>
-    <string name="res_binding_delete_level">Delete level and its children</string>
-    <string name="res_binding_explanation">Interpretation of Bound Resource:</string>
-    <string name="res_binding_action_bind">Bind</string>
-    <string name="res_binding_btn_label">Export Resource</string>
-    <string name="res_binding_btn_bound">Bound: %1$s</string>
-    <string name="res_binding_btn_tip_placeholder">Click to select or modify export resource specification binding for this block</string>
 
     <!-- Project Settings (Resource Path Config) -->
-    <string name="proj_settings_title">Project Settings</string>
-    <string name="proj_settings_path_label">Resource Config Path (Supports external absolute path):</string>
-    <string name="proj_settings_path_placeholder">e.g. D:\\Project\\newGame\\Project\\image_resource_config.json</string>
-    <string name="proj_settings_path_empty_err">Path cannot be empty</string>
-    <string name="proj_settings_path_read_err">Cannot read file at path, please verify it is correct.</string>
-    <string name="proj_settings_path_parse_err">Failed to parse JSON. Content does not match specification.\nError: %1$s</string>
-    <string name="proj_settings_path_hint">Note: Config table should be in standard JSON format. Validating it will activate the resource attribute binding feature.</string>
-    <string name="proj_settings_validating">Validating...</string>
-    <string name="proj_settings_btn_save">Save &amp; Verify</string>
 
     <!-- Game Project Manager -->
     <string name="screen_game_project_manager">Game Project Manager</string>
@@ -492,30 +354,6 @@
     <string name="gp_ws_demo_param">Demo Mode</string>
     <string name="gp_ws_debug_param">Debug Mode</string>
     <string name="gp_ws_dev_tools">Open Chrome DevTools</string>
-    <string name="action_adjust_bounds_prompt">Adjust Size &amp; Prompt</string>
-    <string name="action_adjust_bounds_prompt_tip">Directly adjust block position and dimensions on canvas, and edit generation prompts</string>
-    <string name="block_refine_dialog_title">Adjust Bounds &amp; Prompt - %1$s</string>
-    <string name="block_refine_dialog_desc">Drag handles or enter values to adjust block position and bounds, and edit generation prompts below.</string>
-    <string name="block_refine_pos_x">X Pos</string>
-    <string name="block_refine_pos_y">Y Pos</string>
-    <string name="block_refine_width">Width (W)</string>
-    <string name="block_refine_height">Height (H)</string>
-    <string name="block_refine_save">Save Changes</string>
-    <string name="prompt_lang_zh">Chinese (ZH)</string>
-    <string name="prompt_lang_en">English (EN)</string>
-    <string name="ai_optimize_prompt">AI Optimize Prompt</string>
-    <string name="btn_confirm_sync">Confirm &amp; Sync to Project</string>
-    <string name="btn_close_dialog">Close Dialog</string>
-    <string name="btn_select_full_image">Select Full Image</string>
-    <string name="btn_select_full_image_tip">Set selection area to entire reference image</string>
-    <string name="btn_img2img_label">Image-to-Image (Refine / Remove UI)</string>
-    <string name="btn_img2img_tip">Modify or clean up unwanted UI elements based on the local reference image</string>
-    <string name="img2img_dialog_title">Image-to-Image Generation - %1$s</string>
-    <string name="img2img_dialog_desc">Generate and refine AI asset based on the local reference image below. Prompt from input field takes effect.</string>
-    <string name="img2img_no_ref_title">No Local Reference Area Configured</string>
-    <string name="img2img_no_ref_desc">This block has no reference area set yet. Image-to-Image generation requires cropping a local reference region first.</string>
-    <string name="img2img_btn_set_now">Set Reference Area Now</string>
-    <string name="img2img_start_btn">Generate Image-to-Image</string>
     <string name="settings_category_prompts">Prompt Management</string>
     <string name="prompt_settings_desc">Manage and customize built-in AI prompt templates. Saved changes are written to external local cache and loaded with highest priority.</string>
     <string name="prompt_settings_save_btn">Save to External Cache</string>
@@ -529,20 +367,6 @@
     <string name="prompt_apply_default_tip">Copy factory default prompt to editor as base</string>
     <string name="prompt_apply_default_success">Applied factory default to editor</string>
     <string name="prompt_readonly_notice">Viewing factory default template (Read-only)</string>
-    <string name="ai_studio_title">AI Visual Studio</string>
-    <string name="ai_studio_new_chat">New Chat</string>
-    <string name="ai_studio_session_list_title">History Sessions</string>
-    <string name="ai_studio_empty_chat_tip">Start multi-turn AI visual conversation and refinement</string>
-    <string name="ai_studio_btn_apply">Apply to Block</string>
-    <string name="ai_studio_btn_download">Download Image</string>
-    <string name="ai_studio_btn_variant">Refine from This</string>
-    <string name="ai_studio_send_btn">Generate / Refine</string>
-    <string name="ai_studio_input_placeholder">Describe your design or modification requirements...</string>
-    <string name="ai_studio_compressed_badge">Context Compressed</string>
-    <string name="ai_studio_compress_tip">Core design memory and material constraints distilled to save tokens</string>
-    <string name="ai_studio_applied_success">Applied generated image to current block successfully</string>
-    <string name="ai_studio_delete_session">Delete Session</string>
-    <string name="ai_studio_delete_session_confirm">Are you sure you want to delete this session? This action cannot be undone.</string>
 
     <!-- MCP Service Configuration -->
     <string name="settings_category_mcp">MCP Service</string>
@@ -597,48 +421,12 @@
     <string name="mcp_follow_nav_desc">When enabled, AI automatically navigates and simulates actions in UI. When disabled, tasks run silently in the background without disturbing current view.</string>
 
     <!-- Opaque Content Alignment & Scale -->
-    <string name="opaque_align_card_title">Opaque Content Align (Glow Overflow)</string>
-    <string name="opaque_align_card_desc">Align core opaque subject with reference bounds, allowing outer glow to overflow naturally.</string>
-    <string name="opaque_align_btn_auto">Auto Detect &amp; Align</string>
-    <string name="opaque_align_btn_auto_tip">Scan alpha channel to detect core opaque subject and auto-compute optimal scale and offset.</string>
-    <string name="opaque_align_scale_label">Scale: %1$.2fx</string>
-    <string name="opaque_align_offset_x">Offset X: %1$.1fpx</string>
-    <string name="opaque_align_offset_y">Offset Y: %1$.1fpx</string>
-    <string name="opaque_align_lock_ratio">Lock Aspect Ratio</string>
-    <string name="opaque_align_btn_reset">Reset</string>
-    <string name="opaque_align_toast_success">Opaque subject aligned (%1$dx%2$d)</string>
-    <string name="opaque_align_toast_failed">No opaque subject detected</string>
 
     <!-- Top bar calibrate split button -->
-    <string name="calibrate_split_tooltip">Calibrate selected block or all blocks (dropdown for post-check options)</string>
-    <string name="calibrate_option_sync_data">Sync reference data to block after check</string>
-    <string name="calibrate_option_also_crop">Crop reference image to disk after check</string>
-    <string name="calibrate_confirm_title">Run Module Calibration</string>
-    <string name="calibrate_confirm_target_single">Target: selected block %1$s</string>
-    <string name="calibrate_confirm_target_multi">Target: %1$d selected blocks</string>
-    <string name="calibrate_confirm_target_all">Target: all %1$d blocks</string>
-    <string name="calibrate_confirm_options">Options — data sync: %1$s | crop &amp; save: %2$s</string>
-    <string name="calibrate_opt_enabled">on</string>
-    <string name="calibrate_opt_disabled">off</string>
-    <string name="calibrate_confirm_execute">Run Calibration</string>
-    <string name="calibrate_no_workspace">Not in a template workspace. Calibration is unavailable here</string>
     <string name="home_refresh_tip">Refresh home projects and templates</string>
     <string name="home_refresh_success">Home projects and templates refreshed</string>
 
     <!-- Overlay Live Preview -->
-    <string name="overlay_preview_title">Live Layout Overlay Preview</string>
-    <string name="overlay_preview_tip">Render and preview live layout overlay without saving to disk</string>
-    <string name="overlay_preview_stats">Total %1$d blocks (%2$d business, %3$d containers) | Canvas: %4$dx%5$d</string>
-    <string name="overlay_preview_rendering">Rendering live overlay preview...</string>
-    <string name="overlay_preview_failed">Failed to render overlay preview or page is empty</string>
-    <string name="overlay_preview_zoom_fit">Fit Window</string>
-    <string name="overlay_preview_zoom_reset">1:1 Original</string>
-    <string name="overlay_preview_legend_business">Cyan: Business</string>
-    <string name="overlay_preview_legend_container">Orange: Containers</string>
-    <string name="overlay_preview_hide_all">Hide All</string>
-    <string name="overlay_preview_show_all">Show All</string>
-    <string name="overlay_preview_solo">Solo</string>
-    <string name="overlay_preview_layer_order">Render Order</string>
 
     <!-- Project Duplicate Dialog -->
     <string name="project_duplicate_title">Project Name Already Exists</string>
@@ -906,6 +694,7 @@
     <string name="view_folder_new_sub">New Subfolder</string>
     <string name="view_folder_rename">Rename Folder</string>
     <string name="view_folder_delete">Delete Folder</string>
+    <string name="view_folder_reveal_explorer">Open Containing Folder</string>
     <string name="view_folder_new_title">New View Folder</string>
     <string name="view_folder_new_sub_title">New Subfolder</string>
     <string name="view_folder_rename_title">Rename View Folder</string>
@@ -931,6 +720,22 @@
     <string name="uistudio_search_views_placeholder">Search views...</string>
     <string name="uistudio_views_empty">No views yet. Click "New" above</string>
     <string name="uistudio_views_no_match">No matching views found</string>
+    <string name="uistudio_views_selected_count">%1$d views selected</string>
+    <string name="uistudio_views_batch_open_tabs">Open in Tabs (%1$d)</string>
+    <string name="uistudio_views_batch_move_folder">Move to Folder (%1$d)...</string>
+    <string name="uistudio_views_batch_delete">Delete Views (%1$d)</string>
+    <string name="uistudio_views_batch_delete_title">Delete %1$d Views?</string>
+    <string name="uistudio_views_batch_delete_desc">Are you sure you want to permanently delete the %1$d selected views and their page files? This action cannot be undone.</string>
+    <string name="uistudio_views_move_title">Move Views to Folder</string>
+    <string name="uistudio_views_move_target">Select destination folder for %1$d views:</string>
+    <string name="uistudio_views_root_folder">Root Directory (No Folder)</string>
+    <string name="uistudio_views_select_all">Select All</string>
+    <string name="uistudio_views_clear_selection">Clear Selection</string>
+    <string name="uistudio_views_drag_multi_badge">%1$s (%2$d items)</string>
+    <string name="uistudio_asset_selected_count">%1$d selected</string>
+    <string name="uistudio_asset_select_all_tip">Select all visible assets</string>
+    <string name="uistudio_asset_clear_selection_tip">Clear selection (Esc)</string>
+    <string name="uistudio_asset_batch_delete_tip">Permanently delete %1$d selected assets</string>
 
     <!-- Unified Top Bar -->
     <string name="topbar_back_cd">Back</string>
@@ -940,12 +745,6 @@
     <string name="topbar_help_tip">View user guide</string>
     <string name="topbar_settings_tip">Application global settings</string>
     <string name="topbar_cloud_assets_tip">Manage media assets uploaded to cloud</string>
-    <string name="topbar_save_layout_cd">Save Layout</string>
-    <string name="topbar_save_layout_tip">Save current project changes (Ctrl+S)</string>
-    <string name="topbar_global_style_cd">Global Style Settings</string>
-    <string name="topbar_global_style_tip">Global style and image generation parameters</string>
-    <string name="topbar_project_settings_cd">Project Settings</string>
-    <string name="topbar_project_settings_tip">Project asset configuration settings</string>
     <string name="uistudio_default_project_name">UI Project</string>
     <string name="uistudio_collapse_left_sidebar_tip">Collapse Left Sidebar</string>
     <string name="uistudio_expand_left_sidebar_tip">Expand Left Sidebar</string>
@@ -979,6 +778,12 @@
     <string name="uistudio_tab_close">Close Tab</string>
     <string name="uistudio_tab_close_others">Close Other Tabs</string>
     <string name="uistudio_tab_close_all">Close All Tabs</string>
+    <string name="uistudio_tab_overflow_tip">Show hidden &amp; open pages (%1$d)</string>
+    <string name="uistudio_tab_overflow_cd">Overflow pages</string>
+    <string name="uistudio_tab_overflow_hidden_section">Hidden Pages (%1$d)</string>
+    <string name="uistudio_tab_overflow_visible_section">Visible Pages (%1$d)</string>
+    <string name="uistudio_tab_overflow_empty">No open pages</string>
+    <string name="uistudio_tab_close_cd">Close page</string>
     <string name="uistudio_export_dirty_title">Unsaved Page Changes</string>
     <string name="uistudio_export_dirty_msg">Pages (%1$s) have unsaved changes. Continuing will automatically save all page data before exporting. Continue?</string>
     <string name="uistudio_export_dirty_generic_msg">Current project has unsaved changes. Continuing will automatically save page data before exporting. Continue?</string>
@@ -1168,4 +973,61 @@
     <string name="sandbox_relation_children_summary">%1$d child(ren)</string>
     <string name="sandbox_relation_transition_summary">Transition target (%1$d item(s))</string>
     <string name="sandbox_relation_anchor_summary">Anchor (%1$s)</string>
+
+    <!-- Module Card & Traffic Log Viewer -->
+    <string name="card_generating_default">AI Generating...</string>
+    <string name="card_generating_open_blocked">This module is currently being generated by AI and cannot be opened until finished</string>
+    <string name="card_generating_delete_blocked">This module is currently being generated by AI and cannot be deleted</string>
+    <string name="card_generating_delete_blocked_tip">Cannot delete while AI generation is in progress</string>
+    <string name="card_delete_tip">Delete Project</string>
+    <string name="card_open_folder_tip">Open Project Folder</string>
+    <string name="card_local_project">Local Project</string>
+    <string name="card_uistudio_badge">UI Studio</string>
+    <string name="card_view_count_suffix"> · %1$d views</string>
+
+    <string name="traffic_dialog_title">Raw Network Traffic Archive</string>
+    <string name="traffic_dialog_subtitle">100% unredacted raw HTTP requests &amp; responses. Base64 payloads are collapsed in view and can be clicked to preview.</string>
+    <string name="traffic_collapse_all_tip">Collapse All Records</string>
+    <string name="traffic_expand_all_tip">Expand All Records</string>
+    <string name="traffic_refresh_tip">Refresh Traffic Records</string>
+    <string name="traffic_close_tip">Close</string>
+    <string name="traffic_empty_records">No raw network traffic archives for this session yet</string>
+    <string name="traffic_empty_filtered">No traffic records match the current filter</string>
+    <string name="traffic_copied_raw_seq">Copied raw record #%1$d</string>
+
+    <string name="traffic_dir_req">REQ</string>
+    <string name="traffic_dir_resp">RESP</string>
+    <string name="traffic_round_label">Round %1$d</string>
+    <string name="traffic_badge_image">Image</string>
+    <string name="traffic_badge_signature">Signature</string>
+    <string name="traffic_copy_raw_tip">Copy complete raw record (including unredacted Base64)</string>
+    <string name="traffic_collapse_record_tip">Collapse Record</string>
+    <string name="traffic_expand_record_tip">Expand Record</string>
+    <string name="traffic_url_cd">Request URL</string>
+    <string name="traffic_copy_url_done">Request URL copied to clipboard</string>
+    <string name="traffic_copy_url_tip">Copy Full Request URL</string>
+    <string name="traffic_btn_view_sig">View Thought Signature #%1$d (~%2$dKB)</string>
+    <string name="traffic_btn_preview_img">Preview Base64 Image #%1$d (~%2$dKB)</string>
+    <string name="traffic_tip_view_sig_bottom">Bottom shortcut: click to inspect &amp; copy full thought signature</string>
+    <string name="traffic_tip_preview_img_bottom">Bottom shortcut: click to preview decoded image &amp; copy raw Base64</string>
+    <string name="traffic_tip_view_sig">Click to inspect &amp; copy full thought signature</string>
+    <string name="traffic_tip_preview_img">Click to preview decoded image &amp; copy raw Base64</string>
+    <string name="traffic_folded_sig_tip">&lt;Thought signature collapsed (~%1$dKB) · click card action or bottom button to view/copy&gt;</string>
+    <string name="traffic_folded_img_tip">&lt;Base64 image collapsed (~%1$dKB) · click card action or bottom button to preview&gt;</string>
+
+    <string name="traffic_viewer_img_title">Base64 Image Viewer (~%1$d KB)</string>
+    <string name="traffic_viewer_sig_title">Thought Signature Viewer (~%1$d KB)</string>
+    <string name="traffic_viewer_bin_title">Data Payload Viewer (~%1$d KB)</string>
+    <string name="traffic_tab_image_preview">Image Preview</string>
+    <string name="traffic_tab_base64_text">Base64 Raw Text</string>
+    <string name="traffic_copy_b64_done">Copied full Base64 text</string>
+    <string name="traffic_copy_raw_btn">Copy Raw</string>
+    <string name="traffic_copy_b64_tip">Copy complete unredacted Base64 string</string>
+    <string name="traffic_sig_subtitle">Thought chain digital signature payload (non-image)</string>
+    <string name="traffic_bin_subtitle">Non-image binary payload</string>
+    <string name="traffic_copy_sig_done">Copied full thought signature</string>
+    <string name="traffic_copy_payload_done">Copied full data payload</string>
+    <string name="traffic_copy_sig_tip">Copy complete thought signature text</string>
+    <string name="traffic_copy_payload_tip">Copy complete unredacted string</string>
+    <string name="traffic_copy_sig_btn">Copy Signature</string>
 </resources>

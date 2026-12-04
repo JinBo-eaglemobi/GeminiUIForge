@@ -1,11 +1,7 @@
 package com.uiforge.manager
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import com.uiforge.manager.resource.ExternalResourceLoader
 import com.uiforge.model.prompt.PromptKey
-import com.uiforge.model.ui.UIBlockType
 import com.uiforge.utils.AppLogger
 import com.uiforge.utils.LocalFileStorage
 
@@ -46,24 +42,15 @@ class PromptManager(
     private val TAG = "PromptManager"
     private val PROMPTS_DIR = "prompts"
 
-    /** 内存图元默认提示词解析缓存 */
-    private var blockTypePromptsCache: Map<String, String>? = null
-
     /** 全案注册的核心提示词与规范模板清单（用于设置界面与系统自检展示） */
     val promptMetas = listOf(
-        PromptMeta("refine_template", "局部区域重构与结构微调", "用于对页面局部区域进行二次重塑与结构化调整"),
-        PromptMeta("IMAGE_TO_UI_SPEC", "UI 模块规范与组件字典 (公用方案)", "定义图元层级、转轴容器与符号集解耦标准（全图识别与局部重构自动附带）", isMarkdown = true),
         PromptMeta("ai_optimize_prompt", "AI 提示词一键精炼优化", "用于将简短描述扩充为包含材质、光影、细节的高质量生图提示词"),
         PromptMeta("optimize_instruction_zh", "中文生图提示词优化指令", "针对中文生图意图的系统优化约束指令"),
         PromptMeta("optimize_instruction_en", "英文生图提示词优化指令", "针对英文生图意图的高清材质与渲染风格系统约束指令"),
-        PromptMeta("refine_instruction_update", "模块局部修改默认指令", "在局部重塑时，针对已有模块进行修改的默认指令模板"),
-        PromptMeta("refine_instruction_new", "模块新增生成默认指令", "在局部重塑时，针对新选区生成新模块的默认指令模板"),
-        PromptMeta("chat_refine_instruction", "AI 改图指令组装模板", "用于在会话中根据用户微调指令扩充和组装图元生图提示词"),
         PromptMeta("gemini_image_gen", "Gemini 图像生成组装模板", "调用 Gemini 视觉模型生成单体 UI 图像时的顶层提示词组装结构"),
         PromptMeta("detect_asset_sheet_coords", "图集 SpriteSheet AI 视觉坐标检测", "用于调用 Gemini 视觉模型深度识别素材图集中的全部独立组件并提取精准外切坐标与类型"),
         PromptMeta("normalize_asset_sheet", "图集标注清洗系统提示词", "将非标图集数据清洗转化为标准 JSON 格式的系统人设"),
-        PromptMeta("normalize_asset_sheet_user", "图集标注清洗用户前缀模板", "提交给图集清洗引擎的用户提示词前缀"),
-        PromptMeta("block_type_prompts", "图元组件默认生图提示词字典", "定义各类游戏 UI 组件的标准英文出厂提示词")
+        PromptMeta("normalize_asset_sheet_user", "图集标注清洗用户前缀模板", "提交给图集清洗引擎的用户提示词前缀")
     )
 
     private fun resolveFileName(functionName: String): String {
@@ -101,9 +88,6 @@ class PromptManager(
      * 保存用户定制的提示词到外部本地文件并即时更新缓存
      */
     suspend fun savePrompt(key: PromptKey, content: String): Boolean {
-        if (key == PromptKey.BLOCK_TYPE_PROMPTS) {
-            blockTypePromptsCache = null
-        }
         return resourceLoader.saveExternalText(PROMPTS_DIR, key.fileName, content)
     }
 
@@ -111,9 +95,6 @@ class PromptManager(
      * 重置提示词，删除外部定制文件并回滚出厂
      */
     suspend fun resetPrompt(key: PromptKey): Boolean {
-        if (key == PromptKey.BLOCK_TYPE_PROMPTS) {
-            blockTypePromptsCache = null
-        }
         return resourceLoader.deleteExternalText(PROMPTS_DIR, key.fileName)
     }
 
@@ -188,17 +169,9 @@ class PromptManager(
     // ==========================================
 
     /**
-     * 按需获取 IMAGE_TO_UI_SPEC 规范内容（外部缓存优先）
-     */
-    suspend fun getImageToUiSpec(): String {
-        return getPrompt(PromptKey.IMAGE_TO_UI_SPEC)
-    }
-
-    /**
-     * 启动时自检并同步核心规范与 Agent 人设（仅在外部不存在时自愈释放出厂备份）
+     * 启动时自检并同步 Agent 人设（仅在外部不存在时自愈释放出厂备份）
      */
     suspend fun ensurePromptsSyncedToCache() {
-        ensureSpecSyncedToCache()
         val agentPromptRel = "$PROMPTS_DIR/${PromptKey.UI_STUDIO_AGENT_PROMPT.fileName}"
         try {
             if (!storage.exists(agentPromptRel)) {
@@ -209,41 +182,6 @@ class PromptManager(
         } catch (e: Exception) {
             AppLogger.w(TAG, "启动同步 Agent 人设失败: $agentPromptRel", e)
         }
-    }
-
-    /**
-     * 启动时同步 IMAGE_TO_UI_SPEC（仅在外部不存在时同步一次）
-     */
-    suspend fun ensureSpecSyncedToCache() {
-        val relPath = "$PROMPTS_DIR/${PromptKey.IMAGE_TO_UI_SPEC.fileName}"
-        try {
-            if (!storage.exists(relPath)) {
-                val content = getDefaultResourcePrompt(PromptKey.IMAGE_TO_UI_SPEC)
-                storage.saveToFile(relPath, content)
-                AppLogger.i(TAG, "已在应用启动时将 IMAGE_TO_UI_SPEC 规范自动同步到本地缓存: $relPath")
-            }
-        } catch (e: Exception) {
-            AppLogger.e(TAG, "启动同步 IMAGE_TO_UI_SPEC 规范失败", e)
-        }
-    }
-
-    /**
-     * 按需获取特定图元类型的默认英文生图提示词
-     */
-    suspend fun getBlockTypePrompt(type: UIBlockType): String {
-        val cache = blockTypePromptsCache ?: run {
-            try {
-                val jsonText = getPrompt(PromptKey.BLOCK_TYPE_PROMPTS)
-                val json = Json.parseToJsonElement(jsonText).jsonObject
-                val map = json.mapValues { it.value.jsonPrimitive.content }
-                blockTypePromptsCache = map
-                map
-            } catch (e: Exception) {
-                AppLogger.e(TAG, "解析 block_type_prompts.json 失败", e)
-                emptyMap()
-            }
-        }
-        return cache[type.name] ?: ""
     }
 
     companion object {

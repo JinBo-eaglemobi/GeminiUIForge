@@ -1,28 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">UI Forge</string>
-    <string name="select_block_to_edit">请选择要编辑的功能块</string>
-    <string name="edit_block">编辑功能块:</string>
-    <string name="style_prompt">风格提示词</string>
-    <string name="generate_ideas">生成创意</string>
-    <string name="candidate">候选图</string>
-    <string name="image_loaded">已加载图片</string>
     <!-- UI Block Types -->
-    <string name="block_reel">转轴网格</string>
-    <string name="block_spin_button">旋转主按钮</string>
-    <string name="block_win_display">赢分显示板</string>
-    <string name="block_background">游戏背景</string>
-    <string name="block_symbol">高光符号</string>
     <string name="block_button">按钮</string>
     <string name="block_component">组件</string>
     <string name="uistudio_component_type">组件类型</string>
-    <string name="block_container">纯容器</string>
-    <string name="prop_pure_container">纯容器 / 组合占位层</string>
-    <string name="prop_pure_container_desc">仅作为组合占位，不参与任何图片资源生成</string>
-    <string name="prop_view_clip_overflow">内容溢出隐藏</string>
-    <string name="prop_view_clip_overflow_desc">超出视图边界的子组件将被裁切隐藏</string>
-    <string name="block_header">顶部导航栏</string>
-    <string name="block_footer">底部状态栏</string>
     <string name="block_text">文本</string>
     <string name="block_image">图片</string>
     <string name="block_combo_box">下拉选择框</string>
@@ -53,13 +35,9 @@
     <string name="theme_light">浅色模式</string>
     <string name="theme_dark">深色模式</string>
     <string name="no_modules">暂无可用模块</string>
-    <string name="module_basic_slots">基础 Slots 模板</string>
     <string name="back_to_home">返回主页</string>
 
     <!-- UI Pages -->
-    <string name="page_main">主游戏界面</string>
-    <string name="page_bonus">奖励游戏界面</string>
-    <string name="template_name_hint">模板名称</string>
 
     <string name="settings_gemini_key">Gemini API 密钥</string>
     <string name="settings_gemini_key_hint">留空则尝试使用全局密钥 (.gemini/.env)</string>
@@ -71,47 +49,14 @@
     <string name="dialog_action_retry">留在当前页</string>
     <string name="dialog_action_exit">退出返回</string>
 
-    <string name="tab_log">通信日志</string>
-    <string name="tab_result">最终结果</string>
     <string name="dialog_delete_title">删除模板</string>
     <string name="dialog_delete_message">确定要删除这个模板吗？此操作无法撤销。</string>
     <string name="dialog_action_delete">删除</string>
     <string name="dialog_action_cancel">取消</string>
 
     <!-- Template Editor UI -->
-    <string name="action_edit_layout">编辑布局</string>
-    <string name="action_generate_ui">生成资源</string>
-    <string name="editor_tools">工具栏</string>
-    <string name="editor_properties">属性面板</string>
-    <string name="prop_type">模块类型</string>
-    <string name="prop_x">X 坐标</string>
-    <string name="prop_y">Y 坐标</string>
-    <string name="prop_width">宽度</string>
-    <string name="prop_height">高度</string>
-    <string name="action_add_block">添加模块</string>
-    <string name="action_delete_block">删除此模块</string>
     <string name="action_save_layout">保存修改</string>
-    <string name="toast_layout_saved">布局保存成功。</string>
 
-    <string name="prop_reel_rows">转轴行数</string>
-    <string name="prop_reel_cols">转轴列数</string>
-    <string name="prop_reel_show_bg">显示背景面板</string>
-    <string name="prop_reel_items_title">元素集管理</string>
-    <string name="prop_reel_add_item">新增元素项</string>
-    <string name="prop_reel_item_name">元素名称 (例如: 樱桃/WILD)</string>
-    <string name="prop_reel_gen_image">生成元素图</string>
-    <string name="prop_reel_item_prompt_hint">描述该元素的视觉特征...</string>
-    <string name="prop_reel_no_items">暂无元素，请点击上方按钮添加</string>
-
-    <string name="prop_pages">页面列表:</string>
-    <string name="prop_add_block">添加功能模块:</string>
-    <string name="prop_select_block">请在左侧画布选择一个模块以编辑其属性。</string>
-    <string name="prop_block_id">模块 ID</string>
-    <string name="prop_user_prompt">自定义风格提示词</string>
-    <string name="prop_edit_prompt">编辑样式提示词</string>
-    <string name="prop_prompt_hint">输入主题或样式（支持中文，点击优化转为专业英文）</string>
-    <string name="prop_optimize_prompt">优化文案 (AI)</string>
-    <string name="prop_save">保存</string>
     <string name="prop_cancel">取消</string>
 
     <!-- App Settings Dialog -->
@@ -140,22 +85,8 @@
     <string name="shortcut_cut">剪切</string>
 
     <!-- New Internationalized Strings (Chinese) -->
-    <string name="hierarchy_title">图层层级</string>
-    <string name="hierarchy_move_to_top">移至顶层</string>
-    <string name="hierarchy_expand_all">一键展开</string>
-    <string name="hierarchy_collapse_all">一键折叠</string>
     <string name="screen_home">首页</string>
-    <string name="dialog_add_layer_title">添加新图层</string>
-    <string name="dialog_rename_layer_title">重命名图层</string>
-    <string name="label_layer_name">图层名称/ID (可选)</string>
-    <string name="label_width">宽度</string>
-    <string name="label_height">高度</string>
-    <string name="action_add">添加</string>
     <string name="action_confirm">确认</string>
-    <string name="editor_gen_settings">生成面板</string>
-    <string name="editor_prompt_lang">生成提示词语言</string>
-    <string name="editor_generating">正在生成...</string>
-    <string name="editor_start_gen">开始生成图片资源</string>
     <string name="cloud_assets_title">云端资产管理器</string>
     <string name="cloud_assets_empty">暂无云端资产</string>
     <string name="cloud_assets_select_all">全选</string>
@@ -166,28 +97,6 @@
     <string name="action_close">关闭</string>
     <string name="asset_unnamed">未命名文件</string>
     <string name="action_exit">退出</string>
-    <string name="group_editing_indicator_prefix">正在编辑组: </string>
-    <string name="editor_tools_title">编辑工具</string>
-    <string name="action_refine_area">进入框选重塑</string>
-    <string name="label_refine_instruction">修正建议或功能描述</string>
-    <string name="dialog_edit_prompt_title">编辑详细描述</string>
-    <string name="label_description_content">描述内容</string>
-    <string name="action_ai_optimize">AI 优化</string>
-    <string name="action_done">完成</string>
-    <string name="label_x">X 坐标</string>
-    <string name="label_y">Y 坐标</string>
-    <string name="label_w">宽度</string>
-    <string name="label_h">高度</string>
-    <string name="action_delete_component">删除此组件</string>
-    <string name="refine_dialog_title">AI 视觉引导重塑工作间</string>
-    <string name="refine_logs_title">处理日志 (可滚动选择)</string>
-    <string name="refine_action_start">开始 AI 重塑</string>
-    <string name="refine_action_finished">分析完成，返回编辑器</string>
-    <string name="refine_logs_empty">暂无运行日志</string>
-    <string name="refine_analyzing">正在分析...</string>
-    <string name="template_name_hint_extended">模板名称 (留空则自动根据图片命名)</string>
-    <string name="action_ai_refine_component">AI 组件重塑</string>
-    <string name="label_new_id_name">新 ID/名称</string>
     <string name="settings_category_environment">环境检测</string>
     <string name="env_python_check_title">Python 运行环境检查</string>
     <string name="env_item_python">Python 3.9+</string>
@@ -236,15 +145,6 @@
     <string name="action_go_to_settings">前往设置</string>
     
     <!-- 批量生成 -->
-    <string name="action_batch_gen">一键批量生成</string>
-    <string name="batch_gen_title">批量资源生成</string>
-    <string name="batch_gen_select_hint">请选择要生成的模块（仅限当前页）</string>
-    <string name="batch_gen_select_all">全选</string>
-    <string name="batch_gen_deselect_all">全取消</string>
-    <string name="batch_gen_start">开始批量生成</string>
-    <string name="batch_gen_processing">正在生成中: %1$s / %2$s</string>
-    <string name="batch_gen_finished">批量生成任务已完成</string>
-    <string name="batch_gen_empty">当前页面没有缺失图片资源的模块。</string>
 
     <!-- Image Editor Dialog -->
     <string name="image_editor_title">图片编辑器</string>
@@ -281,59 +181,11 @@
     <string name="dialog_restart_confirm_message">内存设置已更新，是否立即重启应用以应用更改？</string>
     <string name="action_restart_now">立即重启</string>
     <string name="action_restart_later">稍后</string>
-    <string name="screen_project_workspace">项目工作区</string>
-    <string name="action_open_workspace">打开工作区</string>
-    <string name="menu_compile">编译资源</string>
-    <string name="compile_config_title">编译环境配置</string>
-    <string name="compile_env_root">运行环境根目录 (Root)</string>
-    <string name="compile_play_dir">本地预览目录 (index.html 所在路径)</string>
-    <string name="compile_script_path">编译脚本文件 (Node.js)</string>
-    <string name="compile_output_dir">资源保存目录</string>
-    <string name="compile_output_dir_hint">位于 Root 目录内</string>
-    <string name="compile_obfuscate_assets">资源名字混淆</string>
-    <string name="compile_action_start">开始编译</string>
-    <string name="compile_pick_dir">选择目录</string>
-    <string name="compile_pick_file">选择文件</string>
-    <string name="compile_tip">配置并运行资源编译脚本</string>
-    <string name="menu_play">本地预览</string>
-    <string name="play_tip">在本地默认浏览器中运行并预览</string>
-    <string name="play_error_no_root">请先点击编译按钮，配置编译环境的 Root 根目录</string>
     <!-- Multi-selection properties panel -->
-    <string name="multiselect_title">已选中多个策划模块</string>
-    <string name="multiselect_desc">当前共选中了 %1$d 个模块。</string>
-    <string name="multiselect_tips_title">支持的快捷操作：</string>
-    <string name="multiselect_tip_arrow">• 使用方向键 (↑ / ↓ / ← / →) 进行像素级精确移动</string>
-    <string name="multiselect_tip_shift">• 配合 Shift + 方向键以 10 倍速快速位移</string>
-    <string name="multiselect_tip_drag">• 在画布上直接拖拽任意选中模块进行同步移动</string>
-    <string name="multiselect_note">⚠️ 注意：多选状态下不支持显示与统一修改其他非坐标属性，以防属性冲突。</string>
 
     <!-- 导出资源绑定 -->
-    <string name="res_binding_title">导出资源规范绑定</string>
-    <string name="res_binding_parent_limit">父模块绑定限制：</string>
-    <string name="res_binding_parent_bound">父级已绑定资源: %1$s</string>
-    <string name="res_binding_parent_bound_desc">当前模块只能从父级绑定的资源数组中选择匹配的资源名称。</string>
-    <string name="res_binding_path_select">资源层级路径选择：</string>
-    <string name="res_binding_level_label">%1$d 级:</string>
-    <string name="res_binding_placeholder">请选择...</string>
-    <string name="res_binding_empty">无可用资源项</string>
-    <string name="res_binding_add_level">增加层级</string>
-    <string name="res_binding_delete_level">删除当前及子层级</string>
-    <string name="res_binding_explanation">绑定资源意义解释：</string>
-    <string name="res_binding_action_bind">绑定</string>
-    <string name="res_binding_btn_label">绑定导出资源</string>
-    <string name="res_binding_btn_bound">已绑定: %1$s</string>
-    <string name="res_binding_btn_tip_placeholder">点击选择或更改该模块绑定的导出资源规范</string>
 
     <!-- 项目设置 (资源路径配置) -->
-    <string name="proj_settings_title">项目配置设置</string>
-    <string name="proj_settings_path_label">绑定资源配置表路径 (支持外部绝对路径)：</string>
-    <string name="proj_settings_path_placeholder">例如：D:\\Project\\newGame\\Project\\image_resource_config.json</string>
-    <string name="proj_settings_path_empty_err">路径不能为空</string>
-    <string name="proj_settings_path_read_err">无法读取该路径下的文件，请检查文件路径是否正确。</string>
-    <string name="proj_settings_path_parse_err">解析 JSON 失败。文件内容不符合配置规范。\n错误: %1$s</string>
-    <string name="proj_settings_path_hint">注：配置表应为标准的 JSON 格式。校验有效后将激活该项目的资源属性绑定功能。</string>
-    <string name="proj_settings_validating">校验中...</string>
-    <string name="proj_settings_btn_save">保存并验证</string>
 
     <!-- 游戏项目管理模块 -->
     <string name="screen_game_project_manager">游戏项目管理</string>
@@ -502,30 +354,6 @@
     <string name="gp_ws_demo_param">Demo 模式</string>
     <string name="gp_ws_debug_param">Debug 模式</string>
     <string name="gp_ws_dev_tools">打开 Chrome DevTools</string>
-    <string name="action_adjust_bounds_prompt">调整大小与提示词</string>
-    <string name="action_adjust_bounds_prompt_tip">在原图上直观调整模块位置尺寸，并编辑修改中英文生图提示词</string>
-    <string name="block_refine_dialog_title">调整模块范围与提示词 - %1$s</string>
-    <string name="block_refine_dialog_desc">在底图上拖动边框手柄微调模块位置与宽高，并在下方编辑修改生图提示词</string>
-    <string name="block_refine_pos_x">X 坐标</string>
-    <string name="block_refine_pos_y">Y 坐标</string>
-    <string name="block_refine_width">宽度 (W)</string>
-    <string name="block_refine_height">高度 (H)</string>
-    <string name="block_refine_save">保存修改</string>
-    <string name="prompt_lang_zh">中文 (ZH)</string>
-    <string name="prompt_lang_en">英文 (EN)</string>
-    <string name="ai_optimize_prompt">AI 提示词优化</string>
-    <string name="btn_confirm_sync">确认修改并同步项目</string>
-    <string name="btn_close_dialog">关闭弹窗</string>
-    <string name="btn_select_full_image">整图全选</string>
-    <string name="btn_select_full_image_tip">将选区范围快速设为整张参考底图</string>
-    <string name="btn_img2img_label">以图生图 (参考图修改/抠图)</string>
-    <string name="btn_img2img_tip">基于当前模块设置的局部参考图，修改或去除多余UI以生成纯粹元素</string>
-    <string name="img2img_dialog_title">以图生图生成资源 - %1$s</string>
-    <string name="img2img_dialog_desc">基于下方局部参考图进行 AI 图像生成与修改，以输入框中的实时提示词为准</string>
-    <string name="img2img_no_ref_title">未设置局部参考区域</string>
-    <string name="img2img_no_ref_desc">当前模块尚未设置参考区域。“以图生图”功能需要先在底图上框选出该模块对应的局部参考图，以便 AI 进行参考与修改/抠图。</string>
-    <string name="img2img_btn_set_now">立即设置参考区域</string>
-    <string name="img2img_start_btn">开始以图生图</string>
     <string name="settings_category_prompts">提示词管理</string>
     <string name="prompt_settings_desc">管理并自定义系统内置的各功能 AI 提示词模板。修改后将一律保存在外部本地缓存中，大模型调用时优先读取外部缓存。</string>
     <string name="prompt_settings_save_btn">保存至外部缓存</string>
@@ -539,20 +367,6 @@
     <string name="prompt_apply_default_tip">将出厂原始文本复制到编辑框作为修改基准</string>
     <string name="prompt_apply_default_success">已将出厂预设应用至当前编辑框</string>
     <string name="prompt_readonly_notice">正在查看出厂内置预设（只读模式）</string>
-    <string name="ai_studio_title">AI 视觉工作室</string>
-    <string name="ai_studio_new_chat">新建会话</string>
-    <string name="ai_studio_session_list_title">历史会话列表</string>
-    <string name="ai_studio_empty_chat_tip">开始与 AI 进行多轮对话生图与细化调整</string>
-    <string name="ai_studio_btn_apply">应用到当前模块</string>
-    <string name="ai_studio_btn_download">下载高清原图</string>
-    <string name="ai_studio_btn_variant">基于此图微调</string>
-    <string name="ai_studio_send_btn">发送指令生图</string>
-    <string name="ai_studio_input_placeholder">描述您的生图或修改要求（例如：增加金属光泽，去除背景）...</string>
-    <string name="ai_studio_compressed_badge">已智能压缩上下文</string>
-    <string name="ai_studio_compress_tip">系统已提炼前序对话中的核心材质与风格约束，大幅节约 Token 消耗</string>
-    <string name="ai_studio_applied_success">已成功将生成图片应用到当前模块</string>
-    <string name="ai_studio_delete_session">删除会话</string>
-    <string name="ai_studio_delete_session_confirm">确定要删除该设计会话吗？此操作无法撤销。</string>
 
     <!-- MCP 服务配置 -->
     <string name="settings_category_mcp">MCP 服务</string>
@@ -607,48 +421,12 @@
     <string name="mcp_follow_nav_desc">开启后，AI 识图创建模板或操作将自动切入工作区并模拟动作；关闭时后台静默执行，零干扰当前视图。</string>
 
     <!-- 透明通道主体缩放与对齐 -->
-    <string name="opaque_align_card_title">主体自适应对齐 (发光溢出)</string>
-    <string name="opaque_align_card_desc">使带透明/外发光图片的真实核心主体与参考图 1:1 对齐，发光自然溢出展示</string>
-    <string name="opaque_align_btn_auto">智能识别并对齐</string>
-    <string name="opaque_align_btn_auto_tip">基于 Alpha 通道扫描核心不透明主体，自动计算最佳缩放与对齐偏置</string>
-    <string name="opaque_align_scale_label">缩放比例: %1$.2fx</string>
-    <string name="opaque_align_offset_x">X 轴偏置: %1$.1fpx</string>
-    <string name="opaque_align_offset_y">Y 轴偏置: %1$.1fpx</string>
-    <string name="opaque_align_lock_ratio">锁定等比缩放</string>
-    <string name="opaque_align_btn_reset">重置</string>
-    <string name="opaque_align_toast_success">已完成主体识别与对齐 (主体尺寸 %1$dx%2$d)</string>
-    <string name="opaque_align_toast_failed">未检测到有效的不透明主体</string>
 
     <!-- 顶部状态栏校验拆分下拉按钮 -->
-    <string name="calibrate_split_tooltip">校验选中模块或全页面 (下拉可配置校验后处理选项)</string>
-    <string name="calibrate_option_sync_data">校验后参考数据同步模块数据</string>
-    <string name="calibrate_option_also_crop">校验后切图并保存到磁盘</string>
-    <string name="calibrate_confirm_title">执行模块校验</string>
-    <string name="calibrate_confirm_target_single">目标：选中模块 %1$s</string>
-    <string name="calibrate_confirm_target_multi">目标：选中的 %1$d 个模块</string>
-    <string name="calibrate_confirm_target_all">目标：全部 %1$d 个图元</string>
-    <string name="calibrate_confirm_options">选项 — 数据同步：%1$s ｜ 切图落盘：%2$s</string>
-    <string name="calibrate_opt_enabled">开启</string>
-    <string name="calibrate_opt_disabled">关闭</string>
-    <string name="calibrate_confirm_execute">执行校验</string>
-    <string name="calibrate_no_workspace">当前未处于模板编辑工作区，无法执行校验</string>
     <string name="home_refresh_tip">刷新大厅项目与模板列表</string>
     <string name="home_refresh_success">大厅项目与模板已刷新</string>
 
     <!-- 实时模块分布图预览 (零磁盘 I/O) -->
-    <string name="overlay_preview_title">实时模块分布图预览</string>
-    <string name="overlay_preview_tip">实时离屏绘制当前最新模块分布标注图并查看 (不落盘)</string>
-    <string name="overlay_preview_stats">共 %1$d 个模块 (业务: %2$d, 容器: %3$d) ｜ 画布: %4$dx%5$d</string>
-    <string name="overlay_preview_rendering">正在离屏实时绘制最新模块分布图...</string>
-    <string name="overlay_preview_failed">离屏绘制失败或当前模板页面为空</string>
-    <string name="overlay_preview_zoom_fit">适应窗口</string>
-    <string name="overlay_preview_zoom_reset">1:1 原寸</string>
-    <string name="overlay_preview_legend_business">亮青色：业务图元</string>
-    <string name="overlay_preview_legend_container">鲜橙色：纯容器/占位层</string>
-    <string name="overlay_preview_hide_all">全部隐藏</string>
-    <string name="overlay_preview_show_all">全部显示</string>
-    <string name="overlay_preview_solo">仅看此项</string>
-    <string name="overlay_preview_layer_order">渲染顺序</string>
 
     <!-- 项目同名检测与决策 -->
     <string name="project_duplicate_title">项目名称已存在</string>
@@ -916,6 +694,7 @@
     <string name="view_folder_new_sub">新建子文件夹</string>
     <string name="view_folder_rename">重命名文件夹</string>
     <string name="view_folder_delete">删除文件夹</string>
+    <string name="view_folder_reveal_explorer">打开所在文件夹</string>
     <string name="view_folder_new_title">新建视图文件夹</string>
     <string name="view_folder_new_sub_title">新建子文件夹</string>
     <string name="view_folder_rename_title">重命名视图文件夹</string>
@@ -941,6 +720,22 @@
     <string name="uistudio_search_views_placeholder">搜索视图...</string>
     <string name="uistudio_views_empty">暂无视图，点击右上角「新建」</string>
     <string name="uistudio_views_no_match">未找到匹配视图</string>
+    <string name="uistudio_views_selected_count">已选 %1$d 个视图</string>
+    <string name="uistudio_views_batch_open_tabs">批量打开标签 (%1$d)</string>
+    <string name="uistudio_views_batch_move_folder">移动至文件夹 (%1$d)...</string>
+    <string name="uistudio_views_batch_delete">批量删除 (%1$d)</string>
+    <string name="uistudio_views_batch_delete_title">确认删除 %1$d 个视图？</string>
+    <string name="uistudio_views_batch_delete_desc">确定要永久删除选中的 %1$d 个视图及其页面文件吗？此操作不可撤销。</string>
+    <string name="uistudio_views_move_title">移动视图至文件夹</string>
+    <string name="uistudio_views_move_target">为选中的 %1$d 个视图选择目标文件夹：</string>
+    <string name="uistudio_views_root_folder">根目录 (无文件夹)</string>
+    <string name="uistudio_views_select_all">全选</string>
+    <string name="uistudio_views_clear_selection">取消选择</string>
+    <string name="uistudio_views_drag_multi_badge">%1$s 等 %2$d 项</string>
+    <string name="uistudio_asset_selected_count">已选 %1$d 项</string>
+    <string name="uistudio_asset_select_all_tip">全选当前可见素材</string>
+    <string name="uistudio_asset_clear_selection_tip">取消多选 (Esc)</string>
+    <string name="uistudio_asset_batch_delete_tip">批量彻底删除所选 %1$d 个素材</string>
 
     <!-- 全局统一顶部导航栏 -->
     <string name="topbar_back_cd">返回</string>
@@ -950,12 +745,6 @@
     <string name="topbar_help_tip">查看使用说明</string>
     <string name="topbar_settings_tip">应用全局设置</string>
     <string name="topbar_cloud_assets_tip">管理已上传至云端的媒体资产</string>
-    <string name="topbar_save_layout_cd">保存布局</string>
-    <string name="topbar_save_layout_tip">保存当前项目修改 (Ctrl+S)</string>
-    <string name="topbar_global_style_cd">全局风格设置</string>
-    <string name="topbar_global_style_tip">全局风格与图像参数设置</string>
-    <string name="topbar_project_settings_cd">项目设置</string>
-    <string name="topbar_project_settings_tip">项目资源配置设置</string>
     <string name="uistudio_default_project_name">UI Project</string>
     <string name="uistudio_collapse_left_sidebar_tip">收起左侧面板</string>
     <string name="uistudio_expand_left_sidebar_tip">展开左侧面板</string>
@@ -989,6 +778,12 @@
     <string name="uistudio_tab_close">关闭标签页</string>
     <string name="uistudio_tab_close_others">关闭其他标签页</string>
     <string name="uistudio_tab_close_all">关闭全部标签页</string>
+    <string name="uistudio_tab_overflow_tip">查看被遮挡及全部页面 (%1$d)</string>
+    <string name="uistudio_tab_overflow_cd">更多页面</string>
+    <string name="uistudio_tab_overflow_hidden_section">被隐藏的页面 (%1$d)</string>
+    <string name="uistudio_tab_overflow_visible_section">当前可见页面 (%1$d)</string>
+    <string name="uistudio_tab_overflow_empty">暂无打开的页面</string>
+    <string name="uistudio_tab_close_cd">关闭页面</string>
     <string name="uistudio_export_dirty_title">存在未保存的页面修改</string>
     <string name="uistudio_export_dirty_msg">以下页面存在未保存的修改（%1$s），继续导出将自动保存全部页面数据并重新导出，是否继续？</string>
     <string name="uistudio_export_dirty_generic_msg">当前工程存在未保存的修改，继续导出将自动保存页面数据并重新导出，是否继续？</string>
@@ -1178,4 +973,61 @@
     <string name="sandbox_relation_children_summary">含 %1$d 个子节点</string>
     <string name="sandbox_relation_transition_summary">动效目标（含 %1$d 帧条目）</string>
     <string name="sandbox_relation_anchor_summary">锚定约束 (%1$s)</string>
+
+    <!-- Module Card & Traffic Log Viewer -->
+    <string name="card_generating_default">AI 逆向生成中...</string>
+    <string name="card_generating_open_blocked">当前模块正在由 AI 反向生成中，为保证数据完整性暂禁止进入工作区</string>
+    <string name="card_generating_delete_blocked">当前模块正在由 AI 逆向生成中，禁止删除</string>
+    <string name="card_generating_delete_blocked_tip">AI 生成中暂不可删除</string>
+    <string name="card_delete_tip">删除项目</string>
+    <string name="card_open_folder_tip">打开项目目录</string>
+    <string name="card_local_project">本地工程</string>
+    <string name="card_uistudio_badge">UI Studio</string>
+    <string name="card_view_count_suffix"> · %1$d 视图</string>
+
+    <string name="traffic_dialog_title">会话原始网络通信档案 (Raw Traffic)</string>
+    <string name="traffic_dialog_subtitle">100% 原始未脱敏的 HTTP 请求与响应，Base64 仅在展示层折叠，可直接点击解码预览图片</string>
+    <string name="traffic_collapse_all_tip">一键折叠全部报文</string>
+    <string name="traffic_expand_all_tip">一键展开全部报文</string>
+    <string name="traffic_refresh_tip">刷新最新通信报文</string>
+    <string name="traffic_close_tip">关闭</string>
+    <string name="traffic_empty_records">当前会话暂无原始网络通信归档</string>
+    <string name="traffic_empty_filtered">未找到符合过滤条件的通信报文</string>
+    <string name="traffic_copied_raw_seq">已复制第 %1$d 条报文原文</string>
+
+    <string name="traffic_dir_req">请求</string>
+    <string name="traffic_dir_resp">响应</string>
+    <string name="traffic_round_label">第 %1$d 轮</string>
+    <string name="traffic_badge_image">含图像</string>
+    <string name="traffic_badge_signature">含签名</string>
+    <string name="traffic_copy_raw_tip">复制本条报文完整原文（含未截断真实 Base64，可直接用于接口调试）</string>
+    <string name="traffic_collapse_record_tip">收起报文</string>
+    <string name="traffic_expand_record_tip">展开报文</string>
+    <string name="traffic_url_cd">请求地址</string>
+    <string name="traffic_copy_url_done">已复制请求地址到剪贴板</string>
+    <string name="traffic_copy_url_tip">复制完整请求地址</string>
+    <string name="traffic_btn_view_sig">查看思维签名 #%1$d (~%2$dKB)</string>
+    <string name="traffic_btn_preview_img">预览 Base64 图片 #%1$d (~%2$dKB)</string>
+    <string name="traffic_tip_view_sig_bottom">底部快捷通道：点击弹出思维签名原文与完整复制</string>
+    <string name="traffic_tip_preview_img_bottom">底部快捷通道：点击弹出解码大图预览与完整原文复制</string>
+    <string name="traffic_tip_view_sig">点击弹出思维签名原文与完整复制</string>
+    <string name="traffic_tip_preview_img">点击弹出解码大图预览与完整原文复制</string>
+    <string name="traffic_folded_sig_tip">&lt;思维签名数据已脱敏折叠 (~%1$dKB) · 可在卡片操作栏或底部点击查看/复制&gt;</string>
+    <string name="traffic_folded_img_tip">&lt;Base64 图像数据已脱敏折叠 (~%1$dKB) · 可在卡片操作栏或底部点击预览&gt;</string>
+
+    <string name="traffic_viewer_img_title">Base64 图片查看器 (~%1$d KB)</string>
+    <string name="traffic_viewer_sig_title">思维签名查看器 (~%1$d KB)</string>
+    <string name="traffic_viewer_bin_title">数据载荷查看器 (~%1$d KB)</string>
+    <string name="traffic_tab_image_preview">图片直接预览</string>
+    <string name="traffic_tab_base64_text">Base64 纯文本</string>
+    <string name="traffic_copy_b64_done">已复制完整 Base64 原文</string>
+    <string name="traffic_copy_raw_btn">复制原文</string>
+    <string name="traffic_copy_b64_tip">一键复制完整未截断的 Base64 字符串</string>
+    <string name="traffic_sig_subtitle">思维链数字签名数据（非图像载荷）</string>
+    <string name="traffic_bin_subtitle">非图像二进制载荷</string>
+    <string name="traffic_copy_sig_done">已复制完整思维签名</string>
+    <string name="traffic_copy_payload_done">已复制完整数据载荷</string>
+    <string name="traffic_copy_sig_tip">一键复制完整思维签名密文</string>
+    <string name="traffic_copy_payload_tip">一键复制完整未截断字符串</string>
+    <string name="traffic_copy_sig_btn">复制签名</string>
 </resources>

@@ -136,6 +136,33 @@ class CanvasEditorDelegate(
     }
 
     /**
+     * 切换选中图元的 8 手柄变换模式（T 键）。
+     */
+    fun toggleTransformMode() {
+        val selId = state.selectedBlockId
+        if (selId == null) {
+            if (state.isTransformMode) state = state.copy(isTransformMode = false)
+            return
+        }
+        val view = state.currentView ?: return
+        val block = view.blocks.findBlockById(selId) as? UIStudioBlock
+        if (block?.isLocked == true) {
+            Toast.show("当前组件已锁定，无法进入 8 手柄变换模式", ToastType.INFO)
+            return
+        }
+        state = state.copy(isTransformMode = !state.isTransformMode)
+    }
+
+    /**
+     * 退出 8 手柄变换模式（Esc 键或切换目标时调用）。
+     */
+    fun exitTransformMode() {
+        if (state.isTransformMode) {
+            state = state.copy(isTransformMode = false)
+        }
+    }
+
+    /**
      * 选中或取消选中指定图元。
      * 若处于全局主视图模式且选中的是父容器内部子组件，根据层级门禁规则强制纠偏选中其根父组件。
      *
@@ -145,6 +172,7 @@ class CanvasEditorDelegate(
         if (blockId == null) {
             state = state.copy(
                 selectedBlockId = null,
+                isTransformMode = false,
                 selectedAssetHash = state.selectedAssetHash
             )
             return
@@ -158,8 +186,10 @@ class CanvasEditorDelegate(
         } else {
             blockId
         }
+        val selectionChanged = effectiveId != state.selectedBlockId
         state = state.copy(
             selectedBlockId = effectiveId,
+            isTransformMode = if (selectionChanged) false else state.isTransformMode,
             selectedAssetHash = null
         )
     }
@@ -661,7 +691,7 @@ class CanvasEditorDelegate(
         saveSnapshot("删除组件")
         val updatedBlocks = removeBlockFromTree(view.blocks, blockId).bindParents()
         updateViewBlocksAndSave(view.id, updatedBlocks, repo)
-        state = state.copy(selectedBlockId = null)
+        state = state.copy(selectedBlockId = null, isTransformMode = false)
         Toast.show("已删除组件", ToastType.INFO)
     }
 

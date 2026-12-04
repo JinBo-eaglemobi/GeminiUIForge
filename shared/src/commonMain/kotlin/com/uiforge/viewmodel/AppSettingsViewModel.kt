@@ -114,18 +114,6 @@ class AppSettingsViewModel(
     }
 
     /**
-     * 保存编译环境配置
-     */
-    fun saveCompileConfig(config: com.uiforge.model.app.CompileConfig) {
-        viewModelScope.launch {
-            configManager.saveKey("COMPILE_ROOT_DIR", config.rootDir)
-            configManager.saveKey("COMPILE_PLAY_DIR", config.playDir)
-            configManager.saveKey("COMPILE_SCRIPT_PATH", config.scriptPath)
-            configManager.saveKey("COMPILE_OUTPUT_DIR", config.outputDir)
-        }
-    }
-
-    /**
      * 保存 AI Agent 工具调用最大轮询次数（5..500 轮，出厂默认 50）
      */
     fun saveAiAgentMaxToolRounds(rounds: Int) {

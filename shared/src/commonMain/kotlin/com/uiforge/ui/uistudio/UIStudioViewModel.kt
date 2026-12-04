@@ -102,7 +102,9 @@ class UIStudioViewModel {
             isViewportInitialized = false,
             isDirty = false,
             selectedBlockId = null,
-            expandedFolderIds = emptySet()
+            isTransformMode = false,
+            expandedFolderIds = emptySet(),
+            expandedViewFolderIds = emptySet()
         )
 
         // 异步加载各视图视口记忆缓存 (viewport_cache.json)

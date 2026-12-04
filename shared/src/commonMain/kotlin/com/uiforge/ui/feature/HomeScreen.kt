@@ -20,7 +20,7 @@ import com.uiforge.model.app.AppScreen
 import com.uiforge.model.gameproject.GameProjectInfo
 import com.uiforge.ui.feature.gameproject.GameProjectCard
 import com.uiforge.ui.feature.gameproject.NewGameProjectCard
-import com.uiforge.ui.feature.workspace.ModuleCard
+import com.uiforge.ui.feature.ModuleCard
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.viewmodel.AppViewModel
 import com.uiforge.viewmodel.GameProjectViewModel
@@ -127,13 +127,7 @@ fun HomeScreen(
                                         targetName,
                                         freshState
                                     )
-                                    // 自适应路由：无参考图的工程自动流转至 UI Studio，传统带参考图的工程进入原有模板工作区
-                                    val targetScreen = if (freshState.isUiStudioProject) {
-                                        AppScreen.UI_STUDIO
-                                    } else {
-                                        AppScreen.PROJECT_WORKSPACE
-                                    }
-                                    appViewModel.navigateTo(targetScreen)
+                                    appViewModel.navigateTo(AppScreen.UI_STUDIO)
                                 }
                             },
                             onOpenFileDir = {

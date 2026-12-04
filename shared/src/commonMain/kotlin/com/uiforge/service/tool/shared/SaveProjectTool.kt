@@ -13,7 +13,7 @@ import com.uiforge.service.tool.ToolResult
  * 将当前或指定工程的全部视图页面、图元布局与项目配置原子持久化落盘至本地磁盘的工具。
  *
  * 核心特性：
- * 1. 自动适配 UI Studio 工作台与传统 Slots 模板工程；
+ * 1. 优先从当前活跃的 UI Studio 工作台提取完整运行时状态并落盘；
  * 2. 具备全工程深度原子刷盘（写入全部页面 JSON、template.json 与工作区布局缓存）；
  * 3. 保存完成后主动清空宿主 isDirty 脏标记，杜绝软件关闭后修改丢失。
  */
@@ -64,7 +64,7 @@ class SaveProjectTool(
             if (proj != null && (targetProjectName == null || proj.projectId.equals(targetProjectName, ignoreCase = true))) {
                 onProgress?.invoke(0.5f, "正在原子落盘 UI Studio 全部独立页面与项目公用配置...")
                 try {
-                    repository.saveTemplate(proj.projectId, proj)
+                    repository.saveTemplate(proj.projectId, proj, unloadedPageIds = st.unloadedPageIds)
                     studioVm.viewport.saveViewportCache(proj.projectId)
                     studioVm.viewport.saveWorkspaceLayout(proj.projectId)
                     // 清空脏状态标记
@@ -92,25 +92,7 @@ class SaveProjectTool(
             }
         }
 
-        // 2. 尝试从传统 Slots 模板工程中提取完整运行时状态
-        val workspaceVm = McpUiActionPipeline.getActiveViewModel()
-        if (workspaceVm != null) {
-            val st = workspaceVm.state.value
-            val proj = st.project
-            if (proj != null && (targetProjectName == null || st.projectName.equals(targetProjectName, ignoreCase = true))) {
-                onProgress?.invoke(0.5f, "正在原子落盘传统 Slots 模板工程配置...")
-                try {
-                    repository.saveTemplate(st.projectName, proj)
-                    val elapsed = getCurrentTimeMillis() - startTime
-                    val summary = "✅ 传统 Slots 工程 '${st.projectName}' 已成功保存至磁盘 (耗时: ${elapsed}ms)"
-                    return ToolResult.success(summary)
-                } catch (e: Exception) {
-                    return ToolResult.error("保存传统 Slots 工程 '${st.projectName}' 失败: ${e.message}")
-                }
-            }
-        }
-
-        // 3. 离线或指定特定工程名保存
+        // 2. 离线或指定特定工程名保存
         if (!targetProjectName.isNullOrBlank()) {
             onProgress?.invoke(0.5f, "正在从本地仓储读取并二次刷盘目标工程 '$targetProjectName'...")
             try {

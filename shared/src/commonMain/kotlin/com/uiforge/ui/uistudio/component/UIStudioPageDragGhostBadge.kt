@@ -16,6 +16,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.theme.selectedBorder
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.uistudio_views_drag_multi_badge
 
 /**
  * 视图页面拖拽过程中跟随鼠标指针实时移动的浮动胶囊徽标 (Page Drag Ghost Badge)。
@@ -24,6 +27,7 @@ import com.uiforge.ui.theme.selectedBorder
 fun UIStudioPageDragGhostBadge(
     pageId: String?,
     cursorPos: Offset?,
+    selectedCount: Int = 1,
     modifier: Modifier = Modifier
 ) {
     if (pageId == null || cursorPos == null) return
@@ -59,8 +63,13 @@ fun UIStudioPageDragGhostBadge(
                 modifier = Modifier.size(spacing.inspectorInlineIconSize),
                 tint = MaterialTheme.colorScheme.onSurface
             )
+            val badgeText = if (selectedCount > 1) {
+                stringResource(Res.string.uistudio_views_drag_multi_badge, pageId, selectedCount)
+            } else {
+                pageId
+            }
             Text(
-                text = pageId,
+                text = badgeText,
                 style = dynamicBadgeStyle.copy(fontWeight = FontWeight.Bold)
             )
         }

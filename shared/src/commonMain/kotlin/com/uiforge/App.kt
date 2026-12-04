@@ -38,7 +38,6 @@ import uiforge.composeapp.generated.resources.screen_external_sandbox
 import uiforge.composeapp.generated.resources.screen_game_project_manager
 import uiforge.composeapp.generated.resources.screen_game_project_workspace
 import uiforge.composeapp.generated.resources.screen_home
-import uiforge.composeapp.generated.resources.screen_project_workspace
 import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.manager.CloudAssetManager
 import com.uiforge.manager.ConfigManager
@@ -46,19 +45,14 @@ import com.uiforge.model.app.AppScreen
 import com.uiforge.model.app.SettingCategory
 import com.uiforge.model.app.UpdateStatus
 import com.uiforge.service.AIGenerationService
-import com.uiforge.service.CompilerService
 import com.uiforge.service.sandbox.ExternalSandboxManager
 import com.uiforge.ui.component.*
 import com.uiforge.ui.component.chat.drop.onFileDrop
 import com.uiforge.ui.component.topbar.homeTopBarItems
-import com.uiforge.ui.component.topbar.workspaceTopBarItems
 import com.uiforge.ui.dialog.system.*
 import com.uiforge.ui.dialog.system.settings.*
 import com.uiforge.ui.dialog.asset.*
-import com.uiforge.ui.dialog.ai.*
-import com.uiforge.ui.dialog.layer.*
 import com.uiforge.ui.feature.HomeScreen
-import com.uiforge.ui.feature.ProjectWorkspaceScreen
 import com.uiforge.ui.feature.gameproject.GameProjectCreateScreen
 import com.uiforge.ui.feature.gameproject.GameProjectWorkspaceScreen
 import com.uiforge.ui.sandbox.ExternalSandboxScreen
@@ -77,8 +71,6 @@ import com.uiforge.utils.Toast
 import com.uiforge.service.mcp.McpController
 import com.uiforge.service.mcp.McpTrafficInspector
 import com.uiforge.ui.dialog.mcp.McpTrafficInspectorDialog
-import com.uiforge.ui.dialog.layer.OverlayPreviewDialog
-import com.uiforge.ui.component.dialog.AppDraggableAlertDialog
 import com.uiforge.ui.component.dialog.AppCrashDialog
 import com.uiforge.utils.GlobalCrashState
 import androidx.compose.ui.draw.drawBehind
@@ -158,10 +150,7 @@ fun App(typography: Typography? = null) {
             var showSettingsDialog by remember { mutableStateOf(false) }
             var showMcpDialog by remember { mutableStateOf(false) }
             var showMcpTrafficDialog by remember { mutableStateOf(false) }
-            var showCompileDialog by remember { mutableStateOf(false) }
             var showHelpDialog by remember { mutableStateOf(false) }
-            var showExitConfirmDialog by remember { mutableStateOf(false) }
-            var showOverlayPreviewDialog by remember { mutableStateOf(false) }
             var settingsInitialCategory by remember { mutableStateOf(SettingCategory.GENERAL) }
 
             // 启动时自动安装全局 AWT/EDT 安全拦截器，阻止 OS 弹出阻塞式模态框并接入应用自建取证弹窗
@@ -169,34 +158,14 @@ fun App(typography: Typography? = null) {
                 installAwtEventDispatchProtection()
             }
 
-            // 同步当前屏幕与未保存状态到 MCP UI 路线图注册中心
-            LaunchedEffect(globalState.currentScreen, appState.projectName, appState.isDirty) {
+            // 同步当前屏幕到 MCP UI 路线图注册中心
+            LaunchedEffect(globalState.currentScreen, appState.projectName) {
                 val screenType = when (globalState.currentScreen) {
                     AppScreen.HOME -> com.uiforge.service.mcp.ScreenType.TEMPLATE_LIST
-                    AppScreen.PROJECT_WORKSPACE -> com.uiforge.service.mcp.ScreenType.PROJECT_WORKSPACE
-                    AppScreen.UI_STUDIO -> com.uiforge.service.mcp.ScreenType.PROJECT_WORKSPACE
+                    AppScreen.UI_STUDIO -> com.uiforge.service.mcp.ScreenType.UI_STUDIO
                     else -> com.uiforge.service.mcp.ScreenType.TEMPLATE_LIST
                 }
                 com.uiforge.service.mcp.UiRoadmapRegistry.updateCurrentScreen(screenType, appState.projectName)
-                com.uiforge.service.mcp.UiRoadmapRegistry.setUnsavedWorkspaceChanges(appState.isDirty)
-            }
-
-            // 同步弹窗状态到 MCP 路线图
-            LaunchedEffect(showExitConfirmDialog) {
-                if (showExitConfirmDialog) {
-                    com.uiforge.service.mcp.UiRoadmapRegistry.pushDialog(
-                        com.uiforge.service.mcp.DialogDescriptor(
-                            id = "dialog_unsaved_changes",
-                            title = "未保存修改警告弹窗",
-                            description = "离开工作区前存在未保存脏数据，必须点击保存并退出或不保存退出",
-                            dismissActionNodeId = "btn_cancel_leave",
-                            confirmActionNodeId = "btn_save_and_leave",
-                            hasUnsavedRisk = true
-                        )
-                    )
-                } else {
-                    com.uiforge.service.mcp.UiRoadmapRegistry.removeDialog("dialog_unsaved_changes")
-                }
             }
 
             // 注册全局 UI 节点动作执行器 (用于 MCP 真实点击与输入流转)
@@ -204,36 +173,6 @@ fun App(typography: Typography? = null) {
                 com.uiforge.service.mcp.UiRoadmapRegistry.setActionHandler(object : com.uiforge.service.mcp.UiNodeActionHandler {
                     override suspend fun clickNode(nodeId: String): Boolean {
                         return when (nodeId) {
-                            "btn_back_home" -> {
-                                if (appState.isDirty) {
-                                    showExitConfirmDialog = true
-                                } else {
-                                    appViewModel.navigateTo(AppScreen.HOME)
-                                }
-                                true
-                            }
-                            "btn_save_and_leave" -> {
-                                if (showExitConfirmDialog) {
-                                    appViewModel.dispatchSaveEvent()
-                                    showExitConfirmDialog = false
-                                    appViewModel.navigateTo(AppScreen.HOME)
-                                    true
-                                } else false
-                            }
-                            "btn_discard_and_leave" -> {
-                                if (showExitConfirmDialog) {
-                                    appViewModel.setDirty(false)
-                                    showExitConfirmDialog = false
-                                    appViewModel.navigateTo(AppScreen.HOME)
-                                    true
-                                } else false
-                            }
-                            "btn_cancel_leave" -> {
-                                if (showExitConfirmDialog) {
-                                    showExitConfirmDialog = false
-                                    true
-                                } else false
-                            }
                             "btn_open_mcp_console" -> {
                                 showMcpTrafficDialog = true
                                 true
@@ -256,30 +195,11 @@ fun App(typography: Typography? = null) {
                 }
             }
 
-            // 监听 MCP UI 联动事件 (仅当开启前台视觉跟随时自动响应导航流转)
+            // 加载持久化 MCP 前台视觉跟随开关
             LaunchedEffect(Unit) {
                 val savedFollow = configManager.loadKey("MCP_UI_FOLLOW_ENABLED")
                 if (savedFollow != null) {
                     com.uiforge.service.mcp.UiRoadmapRegistry.setUiFollowEnabled(savedFollow.toBoolean())
-                }
-
-                com.uiforge.service.mcp.McpUiBridge.events.collect { event ->
-                    if (!com.uiforge.service.mcp.UiRoadmapRegistry.isUiFollowEnabled.value) {
-                        return@collect // 未开启视觉跟随时，后台静默执行，不干扰当前视图
-                    }
-                    when (event) {
-                        is com.uiforge.service.mcp.McpUiEvent.NavigateToProject -> {
-                            val state = event.projectState ?: templateRepo.getTemplates().find { it.first == event.projectName }?.second
-                            if (state != null) {
-                                appViewModel.loadProject(event.projectName, state)
-                                appViewModel.navigateTo(AppScreen.PROJECT_WORKSPACE)
-                            }
-                        }
-                        is com.uiforge.service.mcp.McpUiEvent.RefreshWorkspace -> {
-                            // 刷新当前工程状态
-                        }
-                        else -> {}
-                    }
                 }
             }
 
@@ -436,6 +356,14 @@ fun App(typography: Typography? = null) {
                                         return@onKeyEvent true
                                     }
                                 }
+                                // 当非文本输入且抓手模式与子面板均未消费无修饰键 Escape 时，触发当前工作区的 Esc 取消选择兜底回调
+                                if (!focusCoordinator.isTextInputActive &&
+                                    event.key == Key.Escape &&
+                                    !event.isCtrlPressed && !event.isMetaPressed && !event.isAltPressed && !event.isShiftPressed &&
+                                    focusCoordinator.escapeFallbackHandler?.invoke(event) == true
+                                ) {
+                                    return@onKeyEvent true
+                                }
                                 // 沙盒隔离页面下屏蔽全局工程快捷键，彻底杜绝误触发保存/撤销/编译等主工程状态变更
                                 if (globalState.currentScreen != AppScreen.EXTERNAL_SANDBOX) {
                                     // 全局快捷键处理
@@ -449,47 +377,6 @@ fun App(typography: Typography? = null) {
                                 false
                             }
                     ) {
-                    if (showCompileDialog) {
-                        CompileConfigDialog(
-                            initialConfig = globalState.compileConfig,
-                            onDismiss = { showCompileDialog = false },
-                            onConfirm = { config ->
-                                if (config.rootDir.isBlank()) {
-                                    Toast.show("请先配置运行环境根目录 (rootDir)", ToastType.ERROR)
-                                    return@CompileConfigDialog
-                                }
-                                if (config.outputDir.isBlank()) {
-                                    Toast.show("请先配置资源保存目录 (outputDir)", ToastType.ERROR)
-                                    return@CompileConfigDialog
-                                }
-                                settingsViewModel.saveCompileConfig(config)
-                                appViewModel.updateCompileConfig(config)
-                                showCompileDialog = false
-                                
-                                // 执行编译导出逻辑
-                                coroutineScope.launch {
-                                    val wsConfig = templateRepo.loadWorkspaceConfig(appState.projectName)
-                                    val compilerService = CompilerService()
-                                    val success = compilerService.compileProject(
-                                        projectName = appState.projectName,
-                                        projectState = appState.project,
-                                        rootDir = config.rootDir,
-                                        outputDir = config.outputDir,
-                                        resourceConfigPath = wsConfig?.resourceConfigPath,
-                                        obfuscateAssets = config.obfuscateAssets
-                                    )
-                                    if (success) {
-                                        Toast.show("编译导出成功", ToastType.SUCCESS)
-                                    } else {
-                                        Toast.show("编译导出失败，请查看日志", ToastType.ERROR)
-                                    }
-                                }
-                            }
-                        )
-                    }
-
-
-
                     if (showMcpDialog) {
                         com.uiforge.ui.dialog.mcp.McpServerDialog(
                             onDismissRequest = { showMcpDialog = false },
@@ -500,39 +387,6 @@ fun App(typography: Typography? = null) {
                     if (showMcpTrafficDialog) {
                         McpTrafficInspectorDialog(
                             onDismissRequest = { showMcpTrafficDialog = false }
-                        )
-                    }
-
-                    if (showExitConfirmDialog) {
-                        AppDraggableAlertDialog(
-                            onDismissRequest = { showExitConfirmDialog = false },
-                            // 引入标准弹窗黄金宽度 Design Token（480.dp），横向托平，杜绝硬编码数值
-                            modifier = Modifier.width(LocalAppSpacing.current.dialogConfigWidth),
-                            title = { Text("提醒") },
-                            text = { Text("项目有未保存的修改，是否保存后退出？") },
-                            confirmButton = {
-                                Button(onClick = {
-                                    appViewModel.dispatchSaveEvent()
-                                    showExitConfirmDialog = false
-                                    appViewModel.navigateTo(AppScreen.HOME)
-                                }) {
-                                    Text("保存并退出")
-                                }
-                            },
-                            dismissButton = {
-                                Row {
-                                    TextButton(onClick = {
-                                        appViewModel.setDirty(false)
-                                        showExitConfirmDialog = false
-                                        appViewModel.navigateTo(AppScreen.HOME)
-                                    }) {
-                                        Text("不保存退出")
-                                    }
-                                    TextButton(onClick = { showExitConfirmDialog = false }) {
-                                        Text("取消")
-                                    }
-                                }
-                            }
                         )
                     }
 
@@ -572,13 +426,6 @@ fun App(typography: Typography? = null) {
                         )
                     }
 
-                    if (showOverlayPreviewDialog) {
-                        OverlayPreviewDialog(
-                            projectState = appState.project,
-                            onDismiss = { showOverlayPreviewDialog = false }
-                        )
-                    }
-
                     // 全局应用内未捕获异常崩溃取证弹窗 (In-App Crash Dialog)
                     val currentCrashPayload by GlobalCrashState.currentCrash.collectAsState()
                     currentCrashPayload?.let { crashPayload ->
@@ -600,7 +447,6 @@ fun App(typography: Typography? = null) {
                         topBar = {
                             if (globalState.currentScreen != AppScreen.UI_STUDIO) {
                                 val modeNameRes = when (globalState.currentScreen) {
-                                    AppScreen.PROJECT_WORKSPACE -> Res.string.screen_project_workspace
                                     AppScreen.GAME_PROJECT_MANAGER -> Res.string.screen_game_project_manager
                                     AppScreen.GAME_PROJECT_WORKSPACE -> Res.string.screen_game_project_workspace
                                     AppScreen.EXTERNAL_SANDBOX -> Res.string.screen_external_sandbox
@@ -610,12 +456,6 @@ fun App(typography: Typography? = null) {
                                     AppScreen.HOME -> homeTopBarItems(
                                         viewModel = appViewModel,
                                         onCloudAssetManagerClicked = { showCloudAssetDialog = true }
-                                    )
-                                    AppScreen.PROJECT_WORKSPACE -> workspaceTopBarItems(
-                                        viewModel = appViewModel,
-                                        onCompileClicked = { showCompileDialog = true },
-                                        onGlobalStyleClicked = { appViewModel.dispatchGlobalStyleEvent() },
-                                        onLiveOverlayPreviewClicked = { showOverlayPreviewDialog = true }
                                     )
                                     else -> emptyList()
                                 }
@@ -627,8 +467,6 @@ fun App(typography: Typography? = null) {
                                             sandboxManager.closeAllAndClear { target ->
                                                 appViewModel.navigateTo(target)
                                             }
-                                        } else if (appState.isDirty) {
-                                            showExitConfirmDialog = true
                                         } else {
                                             appViewModel.navigateTo(AppScreen.HOME)
                                         }
@@ -753,16 +591,6 @@ fun App(typography: Typography? = null) {
                                         appViewModel = appViewModel,
                                         templateRepo = templateRepo,
                                         gameProjectViewModel = gameProjectViewModel
-                                    )
-                                }
-
-                                AppScreen.PROJECT_WORKSPACE -> {
-                                    ProjectWorkspaceScreen(
-                                        appViewModel = appViewModel,
-                                        appState = appState,
-                                        globalState = globalState,
-                                        templateRepo = templateRepo,
-                                        configManager = configManager
                                     )
                                 }
 

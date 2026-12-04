@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -64,6 +65,7 @@ import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.component.AppMenu
 import com.uiforge.ui.component.AppMenuItemRow
 import com.uiforge.ui.component.AppMenuTier
+import com.uiforge.ui.component.CursorMenuAnchor
 import com.uiforge.ui.component.dialog.AppDraggableAlertDialog
 import com.uiforge.ui.component.tip
 import org.jetbrains.compose.resources.stringResource
@@ -117,11 +119,17 @@ fun UIStudioAssetTreeLeafItem(
     val state = viewModel.state
     val copy = rememberClipboardAction()
     val coroutineScope = rememberCoroutineScope()
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    val currentOnDragHover by rememberUpdatedState(onDragHover)
+    val currentOnDragEnd by rememberUpdatedState(onDragEnd)
     var bitmap by remember(item.relativePath, item.updatedAt) { mutableStateOf<ImageBitmap?>(null) }
     var showContextMenu by remember { mutableStateOf(false) }
     var showMoveFolderDialog by remember { mutableStateOf(false) }
     var showBatchMoveFolderDialog by remember { mutableStateOf(false) }
+    var menuAnchorOffset by remember { mutableStateOf(Offset.Zero) }
+    var containerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var rowCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var moreBtnCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var lastTapTimeMillis by remember { mutableStateOf(0L) }
     val isBeingDragged = state.draggedAssetHash == item.hash
 
@@ -141,7 +149,7 @@ fun UIStudioAssetTreeLeafItem(
         }
     }
 
-    Box(modifier = modifier.fillMaxWidth()) {
+    Box(modifier = modifier.fillMaxWidth().onGloballyPositioned { containerCoords = it }) {
         Surface(
             shape = RoundedCornerShape(6.dp),
             color = if (isSelected) MaterialTheme.colorScheme.selectedBackground else MaterialTheme.colorScheme.surface,
@@ -158,8 +166,16 @@ fun UIStudioAssetTreeLeafItem(
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
                             if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-                                // 若当前右击的项不在已选中集合中，则将选中态重置为该单项；若已在多选集合中，则保留多选状态
-                                if (!state.selectedAssetHashes.contains(item.hash)) {
+                                val localPos = event.changes.firstOrNull()?.position ?: Offset.Zero
+                                val boxC = containerCoords
+                                val rowC = rowCoords
+                                menuAnchorOffset = if (boxC != null && boxC.isAttached && rowC != null && rowC.isAttached) {
+                                    boxC.localPositionOf(rowC, localPos)
+                                } else {
+                                    localPos
+                                }
+                                // 若当前右击的项不在已选中集合中，则将选中态重置为该单项；若已在多选集合中，则保留多选状态（必须读取最新 viewModel.state，避免 pointerInput 闭包捕获陈旧 state）
+                                if (!viewModel.state.selectedAssetHashes.contains(item.hash)) {
                                     viewModel.assetLibrary.selectAsset(item.hash, isCtrlOrCmd = false, isShift = false)
                                 }
                                 showContextMenu = true
@@ -189,8 +205,8 @@ fun UIStudioAssetTreeLeafItem(
                                 viewModel.assetLibrary.setDraggedAssetHash(item.hash)
                             }
                             if (isDragging) {
-                                rowCoords?.localToWindow(change.position)?.let { winPos ->
-                                    onDragHover(winPos)
+                                rowCoords?.takeIf { it.isAttached }?.localToWindow(change.position)?.let { winPos ->
+                                    currentOnDragHover(winPos)
                                     viewModel.viewport.updateDragCursorPosition(winPos)
                                 }
                                 change.consume()
@@ -199,7 +215,7 @@ fun UIStudioAssetTreeLeafItem(
 
                         if (isDragging) {
                             viewModel.viewport.updateDragCursorPosition(null)
-                            onDragEnd()
+                            currentOnDragEnd()
                         } else if (totalDistance <= 6f) {
                             val now = com.uiforge.getCurrentTimeMillis()
                             if (!isCtrl && !isShift && (now - lastTapTimeMillis) <= 350L) {
@@ -207,8 +223,9 @@ fun UIStudioAssetTreeLeafItem(
                                 viewModel.assetLibrary.openImageEditorForAsset(item)
                             } else {
                                 lastTapTimeMillis = now
-                                if (onSelect != null) {
-                                    onSelect(isCtrl, isShift)
+                                val selectCallback = currentOnSelect
+                                if (selectCallback != null) {
+                                    selectCallback(isCtrl, isShift)
                                 } else {
                                     viewModel.assetLibrary.selectAsset(item.hash, isCtrl, isShift)
                                 }
@@ -273,7 +290,20 @@ fun UIStudioAssetTreeLeafItem(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = stringResource(Res.string.uistudio_asset_more_cd),
                     tooltip = stringResource(Res.string.uistudio_asset_more_tip),
-                    onClick = { showContextMenu = true },
+                    modifier = Modifier.onGloballyPositioned { moreBtnCoords = it },
+                    onClick = {
+                        if (!viewModel.state.selectedAssetHashes.contains(item.hash)) {
+                            viewModel.assetLibrary.selectAsset(item.hash, isCtrlOrCmd = false, isShift = false)
+                        }
+                        val boxC = containerCoords
+                        val btnC = moreBtnCoords
+                        menuAnchorOffset = if (boxC != null && boxC.isAttached && btnC != null && btnC.isAttached) {
+                            boxC.localPositionOf(btnC, Offset(0f, btnC.size.height.toFloat()))
+                        } else {
+                            Offset.Zero
+                        }
+                        showContextMenu = true
+                    },
                     tier = AppIconButtonTier.MICRO,
                     tint = MaterialTheme.colorScheme.outline
                 )
@@ -281,148 +311,151 @@ fun UIStudioAssetTreeLeafItem(
         }
 
         // 丰富的右键 (PC) / 长按 (移动端) 上下文菜单
-        AppMenu(
-            expanded = showContextMenu,
-            onDismissRequest = { showContextMenu = false },
-            tier = AppMenuTier.COMPACT
-        ) {
-            val isMultiSelected = state.selectedAssetHashes.size > 1 && state.selectedAssetHashes.contains(item.hash)
+        CursorMenuAnchor(anchorOffset = menuAnchorOffset) {
+            AppMenu(
+                expanded = showContextMenu,
+                onDismissRequest = { showContextMenu = false },
+                tier = AppMenuTier.COMPACT,
+                offset = DpOffset(0.dp, 0.dp)
+            ) {
+                val isMultiSelected = state.selectedAssetHashes.size > 1 && state.selectedAssetHashes.contains(item.hash)
 
-            if (isMultiSelected) {
-                // === 多选专属上下文菜单 ===
-                // 1. 顶部多选状态提示
-                AppMenuItemRow(
-                    title = "已选择 ${state.selectedAssetHashes.size} 项素材",
-                    icon = Icons.Default.Collections,
-                    isEnabled = false,
-                    onClick = {}
-                )
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                )
-                // 2. 批量彻底删除 (点击弹出二次确认)
-                AppMenuItemRow(
-                    title = "批量彻底删除 (${state.selectedAssetHashes.size})",
-                    icon = Icons.Default.DeleteOutline,
-                    iconTint = MaterialTheme.colorScheme.error,
-                    textColor = MaterialTheme.colorScheme.error,
-                    onClick = {
-                        showContextMenu = false
-                        onBatchDeleteRequested?.invoke()
-                    }
-                )
-                // 3. 批量移动至文件夹...
-                AppMenuItemRow(
-                    title = "批量移动至文件夹...",
-                    icon = Icons.AutoMirrored.Filled.DriveFileMove,
-                    onClick = {
-                        showContextMenu = false
-                        showBatchMoveFolderDialog = true
-                    }
-                )
-                // 4. 全选所有素材
-                AppMenuItemRow(
-                    title = "全选所有素材",
-                    icon = Icons.Default.SelectAll,
-                    onClick = {
-                        showContextMenu = false
-                        viewModel.assetLibrary.selectAllAssets(allVisibleHashes)
-                    }
-                )
-                // 5. 取消多选
-                AppMenuItemRow(
-                    title = "取消多选",
-                    icon = Icons.Default.Close,
-                    onClick = {
-                        showContextMenu = false
-                        viewModel.assetLibrary.clearAssetSelection()
-                    }
-                )
-            } else {
-                // === 单项专属常规上下文菜单 ===
-                AppMenuItemRow(
-                    title = "一键去除背景 (生成透明图)",
-                    icon = Icons.Default.AutoAwesome,
-                    onClick = {
-                        showContextMenu = false
-                        viewModel.assetLibrary.removeAssetBackground(item.hash)
-                    }
-                )
-                AppMenuItemRow(
-                    title = "添加到当前视图画布",
-                    icon = Icons.AutoMirrored.Filled.PlaylistAdd,
-                    onClick = {
-                        showContextMenu = false
-                        viewModel.assetLibrary.addAssetToCanvas(item, repo = templateRepo)
-                    }
-                )
-                AppMenuItemRow(
-                    title = "重命名素材",
-                    icon = Icons.Default.Edit,
-                    onClick = {
-                        showContextMenu = false
-                        onRename(item)
-                    }
-                )
-                AppMenuItemRow(
-                    title = "在系统资源管理器中显示",
-                    icon = Icons.AutoMirrored.Filled.OpenInNew,
-                    onClick = {
-                        showContextMenu = false
-                        viewModel.assetLibrary.revealAssetInExplorer(item)
-                    }
-                )
-                AppMenuItemRow(
-                    title = "移动至文件夹...",
-                    icon = Icons.AutoMirrored.Filled.DriveFileMove,
-                    onClick = {
-                        showContextMenu = false
-                        showMoveFolderDialog = true
-                    }
-                )
-                AppMenuItemRow(
-                    title = "复制文件路径",
-                    icon = Icons.Default.ContentCopy,
-                    onClick = {
-                        showContextMenu = false
-                        copy(item.relativePath, "已复制素材路径: ${item.relativePath}")
-                    }
-                )
-                AppMenuItemRow(
-                    title = "复制资源哈希 (Hash)",
-                    icon = Icons.Default.ContentCopy,
-                    onClick = {
-                        showContextMenu = false
-                        val hash = item.hash?.toShortHash()
-                        if (!hash.isNullOrBlank()) {
-                            copy(hash, "已复制资源哈希: $hash")
-                        } else {
-                            coroutineScope.launch {
-                                val computed = viewModel.assetLibrary.getOrComputeAssetHash(item)?.toShortHash()
-                                if (!computed.isNullOrBlank()) {
-                                    copy(computed, "已复制资源哈希: $computed")
-                                } else {
-                                    com.uiforge.utils.Toast.show("暂无可用哈希码", com.uiforge.ui.component.ToastType.INFO)
+                if (isMultiSelected) {
+                    // === 多选专属上下文菜单 ===
+                    // 1. 顶部多选状态提示
+                    AppMenuItemRow(
+                        title = "已选择 ${state.selectedAssetHashes.size} 项素材",
+                        icon = Icons.Default.Collections,
+                        isEnabled = false,
+                        onClick = {}
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                    )
+                    // 2. 批量彻底删除 (点击弹出二次确认)
+                    AppMenuItemRow(
+                        title = "批量彻底删除 (${state.selectedAssetHashes.size})",
+                        icon = Icons.Default.DeleteOutline,
+                        iconTint = MaterialTheme.colorScheme.error,
+                        textColor = MaterialTheme.colorScheme.error,
+                        onClick = {
+                            showContextMenu = false
+                            onBatchDeleteRequested?.invoke()
+                        }
+                    )
+                    // 3. 批量移动至文件夹...
+                    AppMenuItemRow(
+                        title = "批量移动至文件夹...",
+                        icon = Icons.AutoMirrored.Filled.DriveFileMove,
+                        onClick = {
+                            showContextMenu = false
+                            showBatchMoveFolderDialog = true
+                        }
+                    )
+                    // 4. 全选所有素材
+                    AppMenuItemRow(
+                        title = "全选所有素材",
+                        icon = Icons.Default.SelectAll,
+                        onClick = {
+                            showContextMenu = false
+                            viewModel.assetLibrary.selectAllAssets(allVisibleHashes)
+                        }
+                    )
+                    // 5. 取消多选
+                    AppMenuItemRow(
+                        title = "取消多选",
+                        icon = Icons.Default.Close,
+                        onClick = {
+                            showContextMenu = false
+                            viewModel.assetLibrary.clearAssetSelection()
+                        }
+                    )
+                } else {
+                    // === 单项专属常规上下文菜单 ===
+                    AppMenuItemRow(
+                        title = "一键去除背景 (生成透明图)",
+                        icon = Icons.Default.AutoAwesome,
+                        onClick = {
+                            showContextMenu = false
+                            viewModel.assetLibrary.removeAssetBackground(item.hash)
+                        }
+                    )
+                    AppMenuItemRow(
+                        title = "添加到当前视图画布",
+                        icon = Icons.AutoMirrored.Filled.PlaylistAdd,
+                        onClick = {
+                            showContextMenu = false
+                            viewModel.assetLibrary.addAssetToCanvas(item, repo = templateRepo)
+                        }
+                    )
+                    AppMenuItemRow(
+                        title = "重命名素材",
+                        icon = Icons.Default.Edit,
+                        onClick = {
+                            showContextMenu = false
+                            onRename(item)
+                        }
+                    )
+                    AppMenuItemRow(
+                        title = "在系统资源管理器中显示",
+                        icon = Icons.AutoMirrored.Filled.OpenInNew,
+                        onClick = {
+                            showContextMenu = false
+                            viewModel.assetLibrary.revealAssetInExplorer(item)
+                        }
+                    )
+                    AppMenuItemRow(
+                        title = "移动至文件夹...",
+                        icon = Icons.AutoMirrored.Filled.DriveFileMove,
+                        onClick = {
+                            showContextMenu = false
+                            showMoveFolderDialog = true
+                        }
+                    )
+                    AppMenuItemRow(
+                        title = "复制文件路径",
+                        icon = Icons.Default.ContentCopy,
+                        onClick = {
+                            showContextMenu = false
+                            copy(item.relativePath, "已复制素材路径: ${item.relativePath}")
+                        }
+                    )
+                    AppMenuItemRow(
+                        title = "复制资源哈希 (Hash)",
+                        icon = Icons.Default.ContentCopy,
+                        onClick = {
+                            showContextMenu = false
+                            val hash = item.hash?.toShortHash()
+                            if (!hash.isNullOrBlank()) {
+                                copy(hash, "已复制资源哈希: $hash")
+                            } else {
+                                coroutineScope.launch {
+                                    val computed = viewModel.assetLibrary.getOrComputeAssetHash(item)?.toShortHash()
+                                    if (!computed.isNullOrBlank()) {
+                                        copy(computed, "已复制资源哈希: $computed")
+                                    } else {
+                                        com.uiforge.utils.Toast.show("暂无可用哈希码", com.uiforge.ui.component.ToastType.INFO)
+                                    }
                                 }
                             }
                         }
-                    }
-                )
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                )
-                AppMenuItemRow(
-                    title = "删除素材",
-                    icon = Icons.Default.DeleteOutline,
-                    iconTint = MaterialTheme.colorScheme.error,
-                    textColor = MaterialTheme.colorScheme.error,
-                    onClick = {
-                        showContextMenu = false
-                        onDelete(item)
-                    }
-                )
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 4.dp, horizontal = 8.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                    )
+                    AppMenuItemRow(
+                        title = "删除素材",
+                        icon = Icons.Default.DeleteOutline,
+                        iconTint = MaterialTheme.colorScheme.error,
+                        textColor = MaterialTheme.colorScheme.error,
+                        onClick = {
+                            showContextMenu = false
+                            onDelete(item)
+                        }
+                    )
+                }
             }
         }
     }

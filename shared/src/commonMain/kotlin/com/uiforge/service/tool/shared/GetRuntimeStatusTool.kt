@@ -113,7 +113,6 @@ class GetRuntimeStatusTool(
         }
 
         val studioVm = McpUiActionPipeline.getActiveUiStudioViewModel()
-        val workspaceVm = McpUiActionPipeline.getActiveViewModel()
 
         val resultJson = buildJsonObject {
             put("version", ProjectConfig.VERSION)
@@ -147,22 +146,6 @@ class GetRuntimeStatusTool(
                         put("activeContainer", encodeBlockSummary(actContainer))
                     } else {
                         put("activeContainer", JsonNull)
-                    }
-                })
-            } else if (workspaceVm != null) {
-                val st = workspaceVm.state.value
-                put("activeWorkspace", buildJsonObject {
-                    put("mode", "PROJECT_WORKSPACE")
-                    put("projectName", st.projectName)
-                    put("currentPageName", st.currentPage?.nameStr ?: "")
-                    put("selectedBlockId", st.selectedBlockId)
-                    put("selectedBlockIds", buildJsonArray { st.selectedBlockIds.forEach { add(it) } })
-                    put("editingGroupId", st.editingGroupId)
-                    val selBlock = st.selectedBlock
-                    if (selBlock != null) {
-                        put("selectedBlock", encodeBlockSummary(selBlock))
-                    } else {
-                        put("selectedBlock", JsonNull)
                     }
                 })
             } else {
