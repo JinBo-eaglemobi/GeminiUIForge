@@ -2,7 +2,8 @@ package com.uiforge.service.ai
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelInfo
+import com.uiforge.model.ai.AiModelRole
 import com.uiforge.model.app.ApiFlavor
 
 /**
@@ -103,7 +104,7 @@ data class GeminiChatHistoryItem(
  * 统一的 Gemini 文本/多模态对话请求契约
  */
 data class GeminiChatRequest(
-    val model: GeminiModel = GeminiModel.GEMINI_2_5_FLASH,
+    val model: AiModelInfo = AiModelRegistry.getDefaultModel(AiModelRole.FAST),
     val userPrompt: String = "",
     val apiKey: String = "",
     val baseUrl: String? = null,

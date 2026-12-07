@@ -2,8 +2,9 @@ package com.uiforge.ui.uistudio.model
 
 import kotlinx.serialization.Serializable
 import com.uiforge.model.app.ApiFlavor
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelRole
 import com.uiforge.model.chat.ThinkingLevel
+import com.uiforge.service.ai.AiModelRegistry
 
 /**
  * AI 智能设计助理用户偏好持久化数据模型。
@@ -15,7 +16,7 @@ import com.uiforge.model.chat.ThinkingLevel
  */
 @Serializable
 data class AgentPreference(
-    val modelName: String = GeminiModel.GEMINI_3_8_FLASH.modelName,
+    val modelName: String = AiModelRegistry.getDefaultModelId(AiModelRole.CHAT),
     val thinkingLevel: ThinkingLevel = ThinkingLevel.DEFAULT,
     val apiFlavor: ApiFlavor = ApiFlavor.INTERACTIONS,
     val temperature: Float = 0.7f

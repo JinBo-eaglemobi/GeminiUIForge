@@ -2,14 +2,14 @@ package com.uiforge.service.ai
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelInfo
 
 /**
  * 统一的 AI 生图请求参数契约 (上层业务 100% 公用)
  */
 data class UnifiedAiRequest(
     /** 目标模型 */
-    val model: GeminiModel,
+    val model: AiModelInfo,
     /** 最终组装的 Prompt 提示词 */
     val prompt: String,
     /** 认证密钥 */

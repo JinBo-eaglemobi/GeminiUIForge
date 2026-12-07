@@ -30,7 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelInfo
 import com.uiforge.model.app.ApiFlavor
 import com.uiforge.model.chat.ThinkingLevel
 import com.uiforge.model.chat.ChatMentionTag
@@ -83,7 +83,7 @@ private data class DocumentPreviewData(
  * @param messages 当前活跃会话的消息列表
  * @param isGenerating 是否正在生成中
  * @param streamingText 实时流式打字文本
- * @param selectedModel 当前选中的 Gemini 模型
+ * @param selectedModel 当前选中的 AI 模型
  * @param onModelSelected 模型选择回调
  * @param selectedApiFlavor 当前选中的通信协议
  * @param onApiFlavorSelected 协议选择回调
@@ -106,8 +106,8 @@ fun CommonChatStudioContent(
     messages: List<VisualChatMessage>,
     isGenerating: Boolean,
     streamingText: String = "",
-    selectedModel: GeminiModel,
-    onModelSelected: (GeminiModel) -> Unit,
+    selectedModel: AiModelInfo,
+    onModelSelected: (AiModelInfo) -> Unit,
     selectedApiFlavor: ApiFlavor,
     onApiFlavorSelected: (ApiFlavor) -> Unit,
     currentThinkingLevel: ThinkingLevel = ThinkingLevel.DEFAULT,

@@ -11,7 +11,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelInfo
 import com.uiforge.model.app.ApiFlavor
 import com.uiforge.model.chat.VisualChatMessage
 import com.uiforge.model.chat.VisualChatSession
@@ -30,7 +30,7 @@ import com.uiforge.ui.component.tip
  * @param messages 当前活跃会话的消息列表
  * @param isGenerating 是否正在后台生成中
  * @param streamingText 实时流式打字文本
- * @param selectedModel 当前选中的 Gemini 模型
+ * @param selectedModel 当前选中的 AI 模型
  * @param onModelSelected 模型选择回调
  * @param selectedApiFlavor 当前选中的通信协议
  * @param onApiFlavorSelected 协议选择回调
@@ -53,8 +53,8 @@ fun CommonChatStudioDialog(
     messages: List<VisualChatMessage>,
     isGenerating: Boolean,
     streamingText: String = "",
-    selectedModel: GeminiModel,
-    onModelSelected: (GeminiModel) -> Unit,
+    selectedModel: AiModelInfo,
+    onModelSelected: (AiModelInfo) -> Unit,
     selectedApiFlavor: ApiFlavor,
     onApiFlavorSelected: (ApiFlavor) -> Unit,
     onSendMessage: (text: String, attachments: List<CommonChatAttachment>) -> Unit,

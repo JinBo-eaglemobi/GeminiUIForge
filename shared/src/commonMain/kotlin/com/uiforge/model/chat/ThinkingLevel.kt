@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelInfo
 import com.uiforge.service.ai.GeminiThinkingConfig
 
 /**
@@ -33,7 +33,7 @@ enum class ThinkingLevel(
      * 转换为引擎层 GeminiThinkingConfig（跨代际兼容）。
      * 若模型不支持思考（如纯生图系列），强制返回 null 拦截，调用端不得下发 thinkingConfig。
      */
-    fun toGeminiThinkingConfig(model: GeminiModel): GeminiThinkingConfig? {
+    fun toGeminiThinkingConfig(model: AiModelInfo): GeminiThinkingConfig? {
         val name = model.modelName.lowercase()
         // 生图模型坚决不传 thinkingConfig，彻底防止 400 Invalid argument 报错
         if (!model.supportsThinking || name.contains("image") || name.contains("nano-banana")) return null
@@ -58,7 +58,7 @@ enum class ThinkingLevel(
      * 根据目标模型代际特征自适应组装合规的 thinkingConfig JSON 节点。
      * 若模型不支持思考，强制返回 null 拦截，彻底防止 400 Invalid argument 报错。
      */
-    fun toThinkingConfigJson(model: GeminiModel): JsonObject? {
+    fun toThinkingConfigJson(model: AiModelInfo): JsonObject? {
         val config = toGeminiThinkingConfig(model) ?: return null
         return buildJsonObject {
             config.thinkingBudget?.let { put("thinkingBudget", it) }

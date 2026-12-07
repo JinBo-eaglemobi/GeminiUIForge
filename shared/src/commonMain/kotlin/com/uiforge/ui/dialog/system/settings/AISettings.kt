@@ -3,6 +3,7 @@ package com.uiforge.ui.dialog.system.settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
@@ -13,17 +14,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import uiforge.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.uiforge.extend.rememberClipboardAction
-import com.uiforge.model.StudioModelResolver
-import com.uiforge.model.ModelStudioGroup
+import com.uiforge.formatTimestamp
+import com.uiforge.model.ai.AiModelGroup
+import com.uiforge.model.ai.AiModelResolver
 import com.uiforge.model.app.*
+import com.uiforge.service.ai.AiModelRegistry
+import com.uiforge.ui.component.AppButton
+import com.uiforge.ui.component.AppButtonTier
+import com.uiforge.ui.component.AppButtonVariant
 import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.component.AppIconButtonVariant
 import com.uiforge.ui.component.DropdownInputField
 import com.uiforge.ui.component.SelectAllOutlinedTextField
+import com.uiforge.ui.component.ToastType
+import com.uiforge.utils.Toast
 import com.uiforge.ui.dialog.system.settings.component.SettingGroupHeader
 import com.uiforge.ui.dialog.system.settings.component.SettingItemRow
 import com.uiforge.ui.theme.LocalAppSpacing
@@ -112,6 +122,60 @@ fun AISettings(
     // ── 2. 模型与生图参数分组 ──
     SettingGroupHeader("模型与生图参数")
 
+    // 动态 AI 模型列表与手动更新
+    val scope = rememberCoroutineScope()
+    val allModels by AiModelRegistry.modelsFlow.collectAsState()
+    val modelsUpdatedAt by AiModelRegistry.updatedAtEpochMsFlow.collectAsState()
+    val isRefreshingModels by AiModelRegistry.isRefreshingFlow.collectAsState()
+    val modelsStatusSubtitle = if (modelsUpdatedAt > 0L) {
+        stringResource(Res.string.settings_ai_models_status_updated, allModels.size, formatTimestamp(modelsUpdatedAt))
+    } else {
+        stringResource(Res.string.settings_ai_models_status_bundled, allModels.size)
+    }
+
+    SettingItemRow(
+        title = stringResource(Res.string.settings_ai_models_title),
+        subtitle = modelsStatusSubtitle
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppButton(
+                onClick = {
+                    scope.launch {
+                        val result = AiModelRegistry.refreshFromRemote(globalState.effectiveApiKey)
+                        result.fold(
+                            onSuccess = { models ->
+                                Toast.show(
+                                    getString(Res.string.ai_models_refresh_success, models.size),
+                                    ToastType.SUCCESS
+                                )
+                            },
+                            onFailure = { error ->
+                                Toast.show(
+                                    getString(Res.string.ai_models_refresh_failed, error.message ?: "Unknown error"),
+                                    ToastType.ERROR
+                                )
+                            }
+                        )
+                    }
+                },
+                text = if (isRefreshingModels) {
+                    stringResource(Res.string.settings_ai_models_updating_btn)
+                } else {
+                    stringResource(Res.string.settings_ai_models_update_btn)
+                },
+                icon = Icons.Default.Refresh,
+                tier = AppButtonTier.STANDARD,
+                variant = AppButtonVariant.TONAL,
+                isLoading = isRefreshingModels,
+                tooltip = stringResource(Res.string.settings_ai_models_update_tip)
+            )
+        }
+    }
+
     // 生图意图前端自动切换开关
     SettingItemRow(
         title = stringResource(Res.string.settings_auto_switch_image_gen_model_title),
@@ -134,9 +198,9 @@ fun AISettings(
     }
 
     // 默认生图模型预设
-    val specializedImageModels = remember {
-        StudioModelResolver.resolveStudioModels()
-            .filter { it.group == ModelStudioGroup.IMAGE_SPECIALIZED }
+    val specializedImageModels = remember(allModels) {
+        AiModelResolver.resolveModels(allModels)
+            .filter { it.group == AiModelGroup.IMAGE_SPECIALIZED }
     }
     val autoLabel = stringResource(Res.string.settings_default_image_gen_model_auto)
     val modelOptions = listOf<String?>(null) + specializedImageModels.map { it.model.modelName }

@@ -137,8 +137,8 @@ object AiToolRegistry {
                 put("description", "当前系统已预设并锁定生图模型为: $presetModel。调用必须使用此模型。")
                 put("enum", buildJsonArray { add(presetModel) })
             } else {
-                val specializedModels = com.uiforge.model.StudioModelResolver.resolveStudioModels()
-                    .filter { it.group == com.uiforge.model.ModelStudioGroup.IMAGE_SPECIALIZED }
+                val specializedModels = com.uiforge.model.ai.AiModelResolver.resolveModels()
+                    .filter { it.group == com.uiforge.model.ai.AiModelGroup.IMAGE_SPECIALIZED }
                     .map { it.model.modelName }
                 if (specializedModels.isNotEmpty()) {
                     put("description", "可选生图模型，默认为 ${specializedModels.first()}。可用列表: ${specializedModels.joinToString(", ")}")

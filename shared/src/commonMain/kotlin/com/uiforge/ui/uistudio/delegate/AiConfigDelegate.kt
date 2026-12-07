@@ -23,7 +23,8 @@ import com.uiforge.manager.ExternalDocManager
 import com.uiforge.manager.ExternalDocRecord
 import com.uiforge.manager.PromptManager
 import com.uiforge.manager.UiStudioSkillManager
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelInfo
+import com.uiforge.model.ai.AiModelRole
 import com.uiforge.model.app.ApiFlavor
 import com.uiforge.model.chat.MentionCategory
 import com.uiforge.model.chat.MentionItem
@@ -33,6 +34,7 @@ import com.uiforge.model.chat.VisualChatMessage
 import com.uiforge.model.skill.SkillActivationMode
 import com.uiforge.model.skill.UiStudioSkill
 import com.uiforge.model.ui.UIStudioBlock
+import com.uiforge.service.ai.AiModelRegistry
 import com.uiforge.state.MentionState
 import com.uiforge.ui.component.ToastType
 import com.uiforge.ui.uistudio.UIStudioState
@@ -593,7 +595,7 @@ class AiConfigDelegate(
         Toast.show("已切换模型: $modelName", ToastType.SUCCESS)
     }
 
-    fun updateProjectModel(model: GeminiModel) {
+    fun updateProjectModel(model: AiModelInfo) {
         state = state.copy(projectAgentConfig = state.projectAgentConfig.copy(modelName = model.modelName))
         saveAgentPreferenceAsync()
         Toast.show("已切换模型: ${model.displayName}", ToastType.SUCCESS)
@@ -617,10 +619,11 @@ class AiConfigDelegate(
     }
 
     /**
-     * 智能自愈：平滑降级至 Gemini 3.8 Flash 模型并重试生成
+     * 智能自愈：平滑降级至外置默认对话模型并重试生成
      */
     fun fallbackToFlashAndRetry(message: VisualChatMessage) {
-        updateProjectModel(GeminiModel.GEMINI_3_8_FLASH)
+        val fallbackModel = AiModelRegistry.getDefaultModel(AiModelRole.CHAT)
+        updateProjectModel(fallbackModel)
         regenerateChatMessage(message.id)
     }
 

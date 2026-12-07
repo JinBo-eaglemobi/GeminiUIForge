@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import uiforge.composeapp.generated.resources.Res
 import uiforge.composeapp.generated.resources.chat_thinking_level_menu_title
 import uiforge.composeapp.generated.resources.chat_thinking_level_tip
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelInfo
 import com.uiforge.model.chat.ThinkingLevel
 import com.uiforge.ui.component.AppMenu
 import com.uiforge.ui.component.AppMenuTier
@@ -40,7 +40,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun CommonThinkingLevelSelector(
-    selectedModel: GeminiModel,
+    selectedModel: AiModelInfo,
     currentLevel: ThinkingLevel,
     onLevelSelected: (ThinkingLevel) -> Unit,
     modifier: Modifier = Modifier,

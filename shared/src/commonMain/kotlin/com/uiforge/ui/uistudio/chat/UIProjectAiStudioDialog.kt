@@ -19,7 +19,8 @@ import androidx.compose.ui.window.DialogProperties
 import uiforge.composeapp.generated.resources.Res
 import uiforge.composeapp.generated.resources.ui_studio_dialog_dock_to_sidebar_tip
 import org.jetbrains.compose.resources.stringResource
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelRole
+import com.uiforge.service.ai.AiModelRegistry
 import com.uiforge.ui.component.dialog.AppDraggableDialog
 import com.uiforge.ui.component.dialog.draggableDialogHandle
 import com.uiforge.ui.component.chat.CommonChatStudioConfig
@@ -62,9 +63,13 @@ fun UIProjectAiStudioDialog(
     val currentSession = state.currentChatSession
     var showTrafficLogDialog by remember { mutableStateOf(false) }
 
-    val currentModel = GeminiModel.entries.find {
-        it.modelName == state.projectAgentConfig.modelName
-    } ?: GeminiModel.GEMINI_3_8_FLASH
+    val registeredModels by AiModelRegistry.modelsFlow.collectAsState()
+    val currentModel = remember(state.projectAgentConfig.modelName, registeredModels) {
+        AiModelRegistry.resolveOrFallback(
+            state.projectAgentConfig.modelName,
+            fallbackRole = AiModelRole.CHAT
+        )
+    }
 
     val studioConfig = CommonChatStudioConfig(
         title = "UI Studio 智能设计助理",

@@ -15,8 +15,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import com.uiforge.manager.PromptManager
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelRole
 import com.uiforge.model.ui.UIStudioBlock
+import com.uiforge.service.ai.AiModelRegistry
 import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.component.AppIconButtonVariant
@@ -79,9 +80,13 @@ fun UIStudioEmbeddedChatPanel(
         viewModel.chatSession.loadChatSessions()
     }
 
-    val currentModel = GeminiModel.entries.find {
-        it.modelName == state.projectAgentConfig.modelName
-    } ?: GeminiModel.GEMINI_3_8_FLASH
+    val registeredModels by AiModelRegistry.modelsFlow.collectAsState()
+    val currentModel = remember(state.projectAgentConfig.modelName, registeredModels) {
+        AiModelRegistry.resolveOrFallback(
+            state.projectAgentConfig.modelName,
+            fallbackRole = AiModelRole.CHAT
+        )
+    }
 
     val studioConfig = remember(currentModel, state.projectAgentConfig.apiFlavor) {
         CommonChatStudioConfig(

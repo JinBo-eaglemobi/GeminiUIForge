@@ -116,8 +116,8 @@ GeminiUIForge/
   - **内置 MCP 服务**：`service/mcp/McpServerManager.kt`（Ktor CIO + MCP Kotlin SDK Streamable HTTP 服务端）
   - **JCEF 与运行环境**：`service/CefEnvironment.jvm.kt`、`utils/SystemElevationHelper.kt`、`PythonEnvResolver.kt`、`DownloadSourceSpeedTester.kt`
   - **SLF4J 与命令审计日志**：`utils/{AppLoggerWrapper, AppLoggerSlf4jProvider, AppLoggerFactory, CommandLogger}.kt` + `resources/META-INF/services/org.slf4j.spi.SLF4JServiceProvider`
-- **`shared/src/commonTest/kotlin/com/uiforge/`（5 个测试文件）**：
-  `PathTest.kt`、`service/GeminiModelsTest.kt`、`service/GeminiModelsGeneratorTest.kt`、`service/atlas/MaxRectsBinPackerTest.kt`、`service/atlas/AtlasPackerServiceTest.kt`。
+- **`shared/src/commonTest/kotlin/com/uiforge/`（4 个测试文件）**：
+  `PathTest.kt`、`service/GeminiModelsTest.kt`、`service/atlas/MaxRectsBinPackerTest.kt`、`service/atlas/AtlasPackerServiceTest.kt`。
 
 ---
 
@@ -144,10 +144,10 @@ GeminiUIForge/
   - `AppViewModel.kt`、`AppSettingsViewModel.kt`、`AppUpdateViewModel.kt`、`AppEnvViewModel.kt`、`GameProjectViewModel.kt`
   - *(注：`UIStudioViewModel` 位于 `ui/uistudio/UIStudioViewModel.kt`)*
 
-### 5.3 `model/`（领域数据模型，89 个文件）
+### 5.3 `model/`（领域数据模型，93 个文件）
 | 子包 | 核心模型 |
 | :--- | :--- |
-| **`model/` 根** | `GeminiModel.kt`、`GeminiModelStudioMeta.kt`（`StudioModelResolver`）、`SystemMetrics.kt` |
+| **`model/` 根 & `model/ai/`** | `SystemMetrics.kt`；`model/ai/`：`AiModelInfo.kt`、`AiModelCatalog.kt`、`AiModelRole.kt`、`AiModelDefaultsConfig.kt`、`AiModelDefaults.kt`、`AiModelGroup.kt`、`AiModelMeta.kt`、`AiModelResolver.kt` |
 | **`model/ui/`** | `BaseBlock.kt`、`UIStudioBlock.kt`、`UIStudioPage.kt`、`UIPageExtensionType.kt`、`UIStudioPageIndexItem.kt`、`UIStudioProjectConfig.kt`、`UIViewFolder.kt`、`UIStudioNestingContract.kt`、`BlockProperties.kt`（`TextStyled`/`ImageResizeMode`/`NinePatchConfig`/`BlockProperties`）、`UIBlockType.kt`、`UIBlockTypeSerializer.kt`、`SerialRect.kt`、`SerialRectSerializer.kt`、`DropPosition.kt` |
 | **`model/export/`** | `PreviewUrlParam.kt`、`UIExportConfig.kt`、`UIExportFormat.kt`、`AtlasMetadataFormat.kt`、`UIExportManifest.kt`、`UIFactoryLayoutBundle.kt`、`UIFactoryPanelConfig.kt` |
 | **`model/sandbox/`** | `SandboxDocumentTab.kt`、`SandboxContentType.kt`、`SandboxLayoutPage.kt`、`SandboxLayoutNode.kt`、`SandboxLayoutFormat.kt`、`SandboxJsonNode.kt`、`SandboxJsonKind.kt`、`SandboxControllerDef.kt`、`SandboxControllerPageDef.kt`、`SandboxControllerBinding.kt`、`SandboxControllerBindingRole.kt`、`SandboxTransitionDef.kt`、`SandboxRelationItem.kt`、`SandboxRelationCategory.kt`、`SandboxAssetResolution.kt`、`SandboxUifbMetadata.kt`、`UifbDecodeOutcome.kt`、`MarkdownHeadingItem.kt` |

@@ -45,7 +45,7 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import com.uiforge.getCurrentTimeMillis
 import com.uiforge.extend.readClipboardImageBytes
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelInfo
 import com.uiforge.model.app.ApiFlavor
 import com.uiforge.model.chat.ThinkingLevel
 import com.uiforge.ui.common.HorizontalScrollbarAdapter
@@ -73,7 +73,6 @@ import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.utils.Toast
 import com.uiforge.utils.readLocalFileBytes
-import com.uiforge.model.ModelStudioGroup
 import com.uiforge.service.ai.ImageGenIntentDetector
 import com.uiforge.manager.ConfigManager
 import com.uiforge.utils.rememberFilePicker
@@ -87,7 +86,7 @@ import uiforge.composeapp.generated.resources.chat_imagegen_route_hint
  * 支持多行自适应输入、多模态附件、动态模型与协议选择，并通过 [leadingActions] 与 [trailingActions] 开放任意自定义操作插槽。
  *
  * @param isGenerating 是否正在后台生成中
- * @param selectedModel 当前选中的 Gemini 模型
+ * @param selectedModel 当前选中的 AI 模型
  * @param onModelSelected 模型变更回调
  * @param selectedApiFlavor 当前选中的通信协议
  * @param onApiFlavorSelected 协议变更回调
@@ -110,8 +109,8 @@ private fun isImageFile(path: String): Boolean {
 @Composable
 fun CommonChatInputBar(
     isGenerating: Boolean,
-    selectedModel: GeminiModel,
-    onModelSelected: (GeminiModel) -> Unit,
+    selectedModel: AiModelInfo,
+    onModelSelected: (AiModelInfo) -> Unit,
     selectedApiFlavor: ApiFlavor,
     onApiFlavorSelected: (ApiFlavor) -> Unit,
     currentThinkingLevel: ThinkingLevel = ThinkingLevel.DEFAULT,
@@ -555,7 +554,7 @@ fun CommonChatInputBar(
                 !ImageGenIntentDetector.isImageSpecialized(selectedModel)
             }
             val targetImageModel = remember(effectivePresetModel) {
-                ImageGenIntentDetector.resolveTargetGeminiModel(effectivePresetModel)
+                ImageGenIntentDetector.resolveTargetModel(effectivePresetModel)
             }
 
             if (loadedAutoSwitchEnabled && isImageIntent && isCurrentNonImageModel) {

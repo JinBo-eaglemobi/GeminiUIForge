@@ -1079,4 +1079,18 @@
     <string name="project_config_preview_params_empty">No custom parameters configured; preview URL will open without query parameters.</string>
     <string name="project_config_preview_params_preview_label">Query suffix: </string>
     <string name="project_config_preview_params_preview_none">(none)</string>
+
+    <!-- Dynamic AI Model Registry -->
+    <string name="settings_ai_models_title">Available AI Models</string>
+    <string name="settings_ai_models_status_bundled">%1$d models loaded · Bundled default cache</string>
+    <string name="settings_ai_models_status_updated">%1$d models loaded · Updated %2$s</string>
+    <string name="settings_ai_models_update_btn">Update Models</string>
+    <string name="settings_ai_models_update_tip">Fetch the latest model list from remote and save to local cache</string>
+    <string name="settings_ai_models_updating_btn">Updating...</string>
+    <string name="ai_models_refresh_success">Model list updated (%1$d models cached)</string>
+    <string name="ai_models_refresh_failed">Failed to update models: %1$s</string>
+    <string name="ai_models_menu_title">Select AI Model</string>
+    <string name="ai_models_menu_status_bundled">%1$d models · Default cache</string>
+    <string name="ai_models_menu_status_updated">%1$d models · Updated %2$s</string>
+    <string name="ai_models_menu_refresh_tip">Fetch latest models from remote</string>
 </resources>

@@ -242,7 +242,7 @@ object AssetSheetNormalizer {
         val chatEngine = GeminiChatEngine()
         val request = GeminiChatRequest(
             apiKey = apiKey,
-            model = com.uiforge.model.GeminiModel.GEMINI_2_5_FLASH,
+            model = com.uiforge.service.ai.AiModelRegistry.getDefaultModel(com.uiforge.model.ai.AiModelRole.FAST),
             prompt = effectivePrompt,
             systemInstruction = systemPrompt,
             generationConfig = GeminiGenerationConfig(

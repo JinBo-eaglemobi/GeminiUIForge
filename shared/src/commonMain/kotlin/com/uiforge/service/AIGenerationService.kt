@@ -6,7 +6,7 @@ import com.uiforge.manager.CloudAssetManager
 import com.uiforge.manager.ConfigManager
 import com.uiforge.manager.PromptManager
 import com.uiforge.manager.ScriptManager
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelInfo
 import com.uiforge.model.api.ChatMessage
 import com.uiforge.model.chat.TrafficDirection
 import com.uiforge.model.prompt.PromptKey
@@ -52,10 +52,10 @@ class AIGenerationService(
     }
 
     /**
-     * 核心生图方法，根据选中的 [GeminiModel] 自动路由 Native Gemini 生成逻辑。
+     * 核心生图方法，根据选中的 [AiModelInfo] 自动路由 Native Gemini 生成逻辑。
      * 支持从设置中读取默认生图数量，并自动拆分为并发批次请求（单次上限 4 张）。
      *
-     * @param model 使用的 Gemini 模型。
+     * @param model 使用的 AI 模型。
      * @param blockType 块类型（用于 Prompt 生成）。
      * @param userPrompt 用户输入的原始提示词。
      * @param apiKey API 密钥。
@@ -72,7 +72,7 @@ class AIGenerationService(
      * @return 生成的图片 URI 列表。
      */
     suspend fun generateImages(
-        model: GeminiModel,
+        model: AiModelInfo,
         blockType: String,
         userPrompt: String,
         apiKey: String = "",

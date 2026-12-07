@@ -8,7 +8,8 @@ import com.uiforge.service.tool.ToolResult
 
 import kotlinx.serialization.json.*
 import com.uiforge.manager.ConfigManager
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelRole
+import com.uiforge.service.ai.AiModelRegistry
 import com.uiforge.service.mcp.McpUiActionPipeline
 import com.uiforge.utils.LocalFileStorage
 
@@ -131,10 +132,12 @@ class GenerateImageTool(
         val configManager = ConfigManager()
         val presetModel = configManager.loadKey("DEFAULT_IMAGE_GEN_MODEL")?.ifBlank { null }
         val requestedModelName = arguments["modelName"]?.jsonPrimitive?.contentOrNull
-        val effectiveModelName = presetModel ?: requestedModelName ?: GeminiModel.GEMINI_2_5_FLASH_IMAGE.modelName
+        val effectiveModelName = presetModel ?: requestedModelName ?: AiModelRegistry.getDefaultModelId(AiModelRole.IMAGE)
 
-        val targetModel = GeminiModel.entries.firstOrNull { it.modelName == effectiveModelName }
-            ?: GeminiModel.GEMINI_2_5_FLASH_IMAGE
+        val targetModel = AiModelRegistry.resolveOrFallback(
+            name = effectiveModelName,
+            fallbackRole = AiModelRole.IMAGE
+        )
 
         val apiKey = configManager.loadKey("GEMINI_API_KEY")
             ?: configManager.loadGlobalGeminiKey()

@@ -1,8 +1,10 @@
 package com.uiforge.ui.component.chat
 
 import androidx.compose.runtime.Immutable
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelInfo
+import com.uiforge.model.ai.AiModelRole
 import com.uiforge.model.app.ApiFlavor
+import com.uiforge.service.ai.AiModelRegistry
 
 /**
  * 待发送的多模态附件载荷模型
@@ -54,7 +56,7 @@ data class CommonChatAttachment(
  * @property title 工作室主标题
  * @property emptyTipText 消息为空时的占位引导提示文案
  * @property inputPlaceholder 底部输入框默认占位提示
- * @property defaultModel 默认选中的 Gemini 模型（出厂默认最新旗舰 gemini-3.8-flash）
+ * @property defaultModel 默认选中的 AI 模型（由外置默认配置或能力规则动态确定）
  * @property availableModels 供用户切换的可选模型列表
  * @property defaultApiFlavor 默认通信协议（出厂默认新一代会话 Interactions API）
  * @property availableApiFlavors 供用户切换的可选通信协议列表
@@ -70,8 +72,8 @@ data class CommonChatStudioConfig(
     val title: String = "AI 智能视觉助手",
     val emptyTipText: String = "开始与 AI 助手对话，探索无限创意...",
     val inputPlaceholder: String = "输入提示词或指令... (Enter 发送，Shift+Enter 换行)",
-    val defaultModel: GeminiModel = GeminiModel.GEMINI_3_8_FLASH,
-    val availableModels: List<GeminiModel> = GeminiModel.entries,
+    val defaultModel: AiModelInfo = AiModelRegistry.getDefaultModel(AiModelRole.CHAT),
+    val availableModels: List<AiModelInfo> = AiModelRegistry.getModels(),
     val defaultApiFlavor: ApiFlavor = ApiFlavor.INTERACTIONS,
     val availableApiFlavors: List<ApiFlavor> = ApiFlavor.entries,
     val showModelSelector: Boolean = true,

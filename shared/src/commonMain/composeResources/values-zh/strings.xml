@@ -1079,4 +1079,18 @@
     <string name="project_config_preview_params_empty">暂无自定义 URL 参数，预览将不附加查询参数。</string>
     <string name="project_config_preview_params_preview_label">拼接后缀预览：</string>
     <string name="project_config_preview_params_preview_none">（无）</string>
+
+    <!-- 动态 AI 模型注册表 -->
+    <string name="settings_ai_models_title">可用 AI 模型列表</string>
+    <string name="settings_ai_models_status_bundled">已加载 %1$d 个模型 · 内置默认缓存</string>
+    <string name="settings_ai_models_status_updated">已加载 %1$d 个模型 · 更新于 %2$s</string>
+    <string name="settings_ai_models_update_btn">更新模型列表</string>
+    <string name="settings_ai_models_update_tip">从远端接口拉取最新模型列表并保存到本地外部缓存</string>
+    <string name="settings_ai_models_updating_btn">正在更新...</string>
+    <string name="ai_models_refresh_success">模型列表已更新，共缓存 %1$d 个模型</string>
+    <string name="ai_models_refresh_failed">更新模型列表失败：%1$s</string>
+    <string name="ai_models_menu_title">选择生图 / 多模态大模型</string>
+    <string name="ai_models_menu_status_bundled">共 %1$d 个模型 · 默认缓存</string>
+    <string name="ai_models_menu_status_updated">共 %1$d 个模型 · %2$s</string>
+    <string name="ai_models_menu_refresh_tip">从远端拉取最新模型列表</string>
 </resources>

@@ -1,10 +1,11 @@
 package com.uiforge.ui.uistudio.model
 
 import kotlinx.serialization.Serializable
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelRole
 import com.uiforge.model.app.ApiFlavor
 import com.uiforge.model.chat.VisualChatMessage
 import com.uiforge.model.chat.VisualChatSession
+import com.uiforge.service.ai.AiModelRegistry
 
 /**
  * UI Studio 单个素材资产实体。
@@ -119,14 +120,14 @@ data class UIAssetLibrary(
  *
  * @property apiFlavor 底层通信协议架构（默认采用新一代链式交互 API INTERACTIONS）
  * @property systemPrompt 专属于当前项目的角色定义与排版规范指令（为空时自动从外部资源 prompts/ui_studio_agent_prompt.md 动态读取）
- * @property modelName 默认使用的模型名称（默认采用最新旗舰 Gemini 3.8 Flash）
+ * @property modelName 默认使用的模型名称（由外置默认配置或能力规则动态确定）
  * @property temperature 采样温度
  */
 @Serializable
 data class ProjectAgentConfig(
     val apiFlavor: ApiFlavor = ApiFlavor.INTERACTIONS,
     val systemPrompt: String = "",
-    val modelName: String = GeminiModel.GEMINI_3_8_FLASH.modelName,
+    val modelName: String = AiModelRegistry.getDefaultModelId(AiModelRole.CHAT),
     val temperature: Float = 0.7f,
     val thinkingLevel: com.uiforge.model.chat.ThinkingLevel = com.uiforge.model.chat.ThinkingLevel.DEFAULT
 )

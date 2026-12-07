@@ -1,5 +1,7 @@
 package com.uiforge.data.remote
-import com.uiforge.model.GeminiModel
+
+import com.uiforge.model.ai.AiModelRole
+import com.uiforge.service.ai.AiModelRegistry
 
 /**
  * 集中管理和配置应用内使用到的所有网络 API 地址
@@ -15,7 +17,7 @@ object ApiConfig {
      * @param apiKey 用于认证的 API 密钥
      * @param modelName 选用的 Gemini 文本/多模态模型名称
      */
-    fun getStreamGenerateContentEndpoint(apiKey: String, modelName: String = GeminiModel.GEMINI_3_PRO_IMAGE_PREVIEW.modelName): String {
+    fun getStreamGenerateContentEndpoint(apiKey: String, modelName: String = AiModelRegistry.getDefaultModelId(AiModelRole.IMAGE_PRO)): String {
         return "$BASE_URL/v1beta/models/$modelName:streamGenerateContent?alt=sse&key=$apiKey"
     }
 
@@ -24,7 +26,7 @@ object ApiConfig {
      * @param apiKey 用于认证的 API 密钥
      * @param modelName 选用的 Gemini 文本/多模态模型名称
      */
-    fun getGenerateContentEndpoint(apiKey: String, modelName: String = GeminiModel.GEMINI_3_1_PRO_PREVIEW.modelName): String {
+    fun getGenerateContentEndpoint(apiKey: String, modelName: String = AiModelRegistry.getDefaultModelId(AiModelRole.PRO)): String {
         return "$BASE_URL/v1beta/models/$modelName:generateContent?key=$apiKey"
     }
 

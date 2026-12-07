@@ -7,7 +7,9 @@ import com.uiforge.service.tool.ToolResult
 
 import kotlinx.serialization.json.*
 import com.uiforge.manager.ConfigManager
+import com.uiforge.model.ai.AiModelRole
 import com.uiforge.service.GeminiClient
+import com.uiforge.service.ai.AiModelRegistry
 import com.uiforge.service.ai.GeminiChatEngine
 import com.uiforge.service.ai.GeminiChatRequest
 import com.uiforge.service.ai.GeminiGenerationConfig
@@ -46,7 +48,7 @@ class InvokeAiTextTool(
             })
             put("model", buildJsonObject {
                 put("type", "string")
-                put("description", "使用的 Gemini 模型名，默认 gemini-2.5-flash。备选：gemini-2.5-flash-lite, gemini-2.5-pro 等")
+                put("description", "可选：使用的 Gemini 模型名。留空时将自动使用系统配置的默认快速文本模型")
             })
             put("temperature", buildJsonObject {
                 put("type", "number")
@@ -89,7 +91,8 @@ class InvokeAiTextTool(
         val prompt = arguments["prompt"]?.jsonPrimitive?.contentOrNull
             ?: return ToolResult.error("参数 'prompt' 不能为空")
         val systemPrompt = arguments["systemPrompt"]?.jsonPrimitive?.contentOrNull
-        val model = arguments["model"]?.jsonPrimitive?.contentOrNull?.ifBlank { null } ?: "gemini-2.5-flash"
+        val model = arguments["model"]?.jsonPrimitive?.contentOrNull?.ifBlank { null }
+            ?: AiModelRegistry.getDefaultModelId(AiModelRole.FAST)
         val temperature = arguments["temperature"]?.jsonPrimitive?.doubleOrNull ?: 0.7
 
         onProgress?.invoke(0.1f, "正在读取已配置的 Gemini 凭据...")
@@ -100,8 +103,10 @@ class InvokeAiTextTool(
         onProgress?.invoke(0.3f, "正在向 Gemini 发起生成推理 ($model)...")
 
         return try {
-            val resolvedModel = com.uiforge.model.GeminiModel.fromModelName(model)
-                ?: com.uiforge.model.GeminiModel.GEMINI_2_5_FLASH
+            val resolvedModel = AiModelRegistry.resolveOrFallback(
+                name = model,
+                fallbackRole = AiModelRole.FAST
+            )
 
             val request = GeminiChatRequest(
                 apiKey = apiKey,

@@ -117,6 +117,7 @@ class AppViewModel(
 
             // ★ 应用启动自检：确保核心提示词规范、Agent 人设与技能出厂种子同步释放至本地外部缓存目录
             try {
+                com.uiforge.service.ai.AiModelRegistry.initialize()
                 com.uiforge.manager.PromptManager(templateRepo.fileStorage).ensurePromptsSyncedToCache()
                 com.uiforge.manager.UiStudioSkillManager.getRegisteredSkills(bypassCache = true)
             } catch (e: Exception) {

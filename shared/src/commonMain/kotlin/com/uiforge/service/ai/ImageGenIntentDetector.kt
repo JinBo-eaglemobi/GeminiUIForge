@@ -1,8 +1,9 @@
 package com.uiforge.service.ai
 
-import com.uiforge.model.GeminiModel
-import com.uiforge.model.ModelStudioGroup
-import com.uiforge.model.StudioModelResolver
+import com.uiforge.model.ai.AiModelGroup
+import com.uiforge.model.ai.AiModelInfo
+import com.uiforge.model.ai.AiModelResolver
+import com.uiforge.model.ai.AiModelRole
 
 /**
  * 用户输入生图意图探测工具类
@@ -60,28 +61,27 @@ object ImageGenIntentDetector {
         if (!presetModel.isNullOrBlank()) {
             return presetModel
         }
-        val specialized = StudioModelResolver.resolveStudioModels()
-            .firstOrNull { it.group == ModelStudioGroup.IMAGE_SPECIALIZED }
-        return specialized?.model?.modelName ?: GeminiModel.GEMINI_2_5_FLASH_IMAGE.modelName
+        val specialized = AiModelResolver.resolveModels()
+            .firstOrNull { it.group == AiModelGroup.IMAGE_SPECIALIZED }
+        return specialized?.model?.modelName ?: AiModelRegistry.getDefaultModelId(AiModelRole.IMAGE)
     }
 
     /**
-     * 根据全局预设或可用模型库，解析出当前应当使用的目标生图 GeminiModel 枚举
+     * 根据全局预设或可用模型库，解析出当前应当使用的目标生图模型实体
      *
      * @param presetModel 用户在设置中心预设的默认生图模型名称（可选）
-     * @return 目标生图模型枚举（如 GeminiModel.GEMINI_2_5_FLASH_IMAGE）
+     * @return 目标生图模型信息实体
      */
-    fun resolveTargetGeminiModel(presetModel: String?): GeminiModel {
+    fun resolveTargetModel(presetModel: String?): AiModelInfo {
         val targetModelName = resolveTargetImageModel(presetModel)
-        return GeminiModel.entries.firstOrNull { it.modelName == targetModelName }
-            ?: GeminiModel.GEMINI_2_5_FLASH_IMAGE
+        return AiModelRegistry.resolveOrFallback(targetModelName, fallbackRole = AiModelRole.IMAGE)
     }
 
     /**
-     * 判定给定 GeminiModel 是否属于生图专属模型组 (IMAGE_SPECIALIZED)
+     * 判定给定 [AiModelInfo] 是否属于生图专属模型组 (IMAGE_SPECIALIZED)
      */
-    fun isImageSpecialized(model: GeminiModel): Boolean {
-        return StudioModelResolver.resolveStudioModels()
-            .firstOrNull { it.model == model }?.group == ModelStudioGroup.IMAGE_SPECIALIZED
+    fun isImageSpecialized(model: AiModelInfo): Boolean {
+        return AiModelResolver.resolveModels()
+            .firstOrNull { it.model.modelName.equals(model.modelName, ignoreCase = true) }?.group == AiModelGroup.IMAGE_SPECIALIZED
     }
 }

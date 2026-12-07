@@ -18,40 +18,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.isSecondaryPressed
-import androidx.compose.ui.input.pointer.onPointerEvent
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.extend.rememberClipboardAction
 import com.uiforge.getCurrentTimeMillis
-import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.model.ui.BlockProperties
 import com.uiforge.model.ui.DropPosition
-import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.model.ui.UIBlockType
-import com.uiforge.ui.component.AppMenu
-import com.uiforge.ui.component.AppMenuItemRow
-import com.uiforge.ui.component.AppMenuSectionHeader
-import com.uiforge.ui.component.AppMenuTier
-import com.uiforge.ui.component.AppSubMenu
-import com.uiforge.ui.component.CursorMenuAnchor
-import com.uiforge.ui.component.getDisplayNameRes
-import com.uiforge.ui.component.getIcon
-import com.uiforge.ui.component.tip
+import com.uiforge.model.ui.UIStudioBlock
+import com.uiforge.ui.component.*
 import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.ui.theme.selectedBorder
@@ -59,7 +44,9 @@ import com.uiforge.ui.uistudio.UIStudioViewModel
 import com.uiforge.ui.uistudio.dialog.ReplaceBlockDialog
 import com.uiforge.utils.toShortHash
 import org.jetbrains.compose.resources.stringResource
-import uiforge.composeapp.generated.resources.*
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.hierarchy_menu_convert_to_component
+import uiforge.composeapp.generated.resources.hierarchy_menu_replace_with_page
 
 /**
  * UI Studio 单个组件/图层树节点行项组件 (Hierarchy Item)。

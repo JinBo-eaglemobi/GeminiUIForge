@@ -10,7 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import com.uiforge.getCurrentTimeMillis
 import com.uiforge.manager.CloudAssetManager
 import com.uiforge.manager.ConfigManager
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelInfo
 import com.uiforge.service.AIGenerationService
 import com.uiforge.service.LocalMattingService
 import com.uiforge.service.mcp.McpUiActionPipeline
@@ -45,7 +45,7 @@ object ImageJobManager {
         targetWidth: Float,
         targetHeight: Float,
         isPng: Boolean,
-        targetModel: GeminiModel,
+        targetModel: AiModelInfo,
         effectiveModelName: String,
         apiKey: String,
         customSubPath: String,
@@ -150,7 +150,7 @@ object ImageJobManager {
         targetWidth: Float,
         targetHeight: Float,
         isPng: Boolean,
-        targetModel: GeminiModel,
+        targetModel: AiModelInfo,
         effectiveModelName: String,
         apiKey: String,
         customSubPath: String,

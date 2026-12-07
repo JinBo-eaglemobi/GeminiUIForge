@@ -25,7 +25,8 @@ import com.uiforge.manager.ConfigManager
 import com.uiforge.manager.PromptManager
 import com.uiforge.manager.SessionTrafficStore
 import com.uiforge.manager.UiStudioSkillManager
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelInfo
+import com.uiforge.model.ai.AiModelRole
 import com.uiforge.model.chat.ChatMentionTag
 import com.uiforge.model.chat.ChatToolCallRecord
 import com.uiforge.model.chat.MentionPayload
@@ -33,6 +34,7 @@ import com.uiforge.model.chat.TrafficDirection
 import com.uiforge.model.chat.TrafficRecord
 import com.uiforge.model.chat.VisualChatMessage
 import com.uiforge.service.tool.ai.AiToolExecutionDispatcher
+import com.uiforge.service.ai.AiModelRegistry
 import com.uiforge.service.ai.ChatCompressionManager
 import com.uiforge.service.ai.ChatPayloadAssembler
 import com.uiforge.service.ai.GeminiChatAttachment
@@ -264,14 +266,14 @@ class AiAgentDelegate(
      * 针对当前用户发送的文本意图与配置，自适应解析本次请求实际应调度的 Gemini 模型
      * 若检测到纯生图意图且 baseModel 非生图模型，静默分流至 Imagen 或指定生图模型
      */
-    private suspend fun resolveChatRequestModel(baseModel: GeminiModel, userText: String): GeminiModel {
+    private suspend fun resolveChatRequestModel(baseModel: AiModelInfo, userText: String): AiModelInfo {
         val autoSwitch = configManager.loadKey("AI_AUTO_SWITCH_IMAGE_GEN_MODEL")?.toBooleanStrictOrNull() ?: true
         if (!autoSwitch) return baseModel
         if (ImageGenIntentDetector.isImageSpecialized(baseModel)) return baseModel
         if (!ImageGenIntentDetector.isImageGenIntent(userText)) return baseModel
 
         val preset = configManager.loadKey("AI_DEFAULT_IMAGE_MODEL")?.ifBlank { null }
-        return ImageGenIntentDetector.resolveTargetGeminiModel(preset)
+        return ImageGenIntentDetector.resolveTargetModel(preset)
     }
 
     /**
@@ -310,7 +312,7 @@ class AiAgentDelegate(
      * @return 三元组：合成结果 / 落盘图像路径 / 工具调用记录
      */
     private suspend fun executeImageGenTurnViaUnifiedTool(
-        requestModel: GeminiModel,
+        requestModel: AiModelInfo,
         userText: String
     ): Triple<GeminiChatResult, String?, List<ChatToolCallRecord>> {
         return try {
@@ -568,8 +570,10 @@ class AiAgentDelegate(
             state.aiChatAttachments
         }
         val now = getCurrentTimeMillis()
-        val modelDisplayName = GeminiModel.fromModelName(state.projectAgentConfig.modelName)?.displayName
-            ?: state.projectAgentConfig.modelName.ifBlank { GeminiModel.GEMINI_3_8_FLASH.displayName }
+        val modelDisplayName = AiModelRegistry.findByName(state.projectAgentConfig.modelName)?.displayName
+            ?: state.projectAgentConfig.modelName.ifBlank {
+                AiModelRegistry.getDefaultModel(AiModelRole.CHAT).displayName
+            }
 
         val attachedMentionsList = aiConfig.mentionState.attachedMentions.toList()
 
@@ -692,7 +696,7 @@ class AiAgentDelegate(
                 val systemPrompt = state.projectAgentConfig.systemPrompt.ifBlank {
                     PromptManager.getUiStudioAgentPrompt()
                 }
-                val selectedModel = state.projectAgentConfig.modelName.ifBlank { GeminiModel.GEMINI_3_8_FLASH.modelName }
+                val selectedModel = state.projectAgentConfig.modelName.ifBlank { AiModelRegistry.getDefaultModelId(AiModelRole.CHAT) }
 
                 val preferCloud = attachmentsList.any { it.preferCloudUpload }
                 val chatAttachments = attachmentsList.map { attach ->
@@ -855,7 +859,7 @@ class AiAgentDelegate(
                     )
                 }
 
-                val resolvedModel = GeminiModel.fromModelName(selectedModel) ?: GeminiModel.GEMINI_3_8_FLASH
+                val resolvedModel = AiModelRegistry.resolveOrFallback(selectedModel, fallbackRole = AiModelRole.CHAT)
                 val requestModel = resolveChatRequestModel(resolvedModel, userText)
                 val isImageGenTurn = ImageGenIntentDetector.isImageSpecialized(requestModel)
 
@@ -1388,7 +1392,7 @@ class AiAgentDelegate(
                 val systemPrompt = state.projectAgentConfig.systemPrompt.ifBlank {
                     PromptManager.getUiStudioAgentPrompt()
                 }
-                val selectedModel = state.projectAgentConfig.modelName.ifBlank { GeminiModel.GEMINI_3_8_FLASH.modelName }
+                val selectedModel = state.projectAgentConfig.modelName.ifBlank { AiModelRegistry.getDefaultModelId(AiModelRole.CHAT) }
 
                 val chatAttachments = userMsg.inputImageUris.map { uri ->
                     GeminiChatAttachment(
@@ -1406,7 +1410,7 @@ class AiAgentDelegate(
                     )
                 }
 
-                val resolvedModel = GeminiModel.fromModelName(selectedModel) ?: GeminiModel.GEMINI_3_8_FLASH
+                val resolvedModel = AiModelRegistry.resolveOrFallback(selectedModel, fallbackRole = AiModelRole.CHAT)
                 val requestModel = resolveChatRequestModel(resolvedModel, userMsg.prompt)
                 val isImageGenTurn = ImageGenIntentDetector.isImageSpecialized(requestModel)
 

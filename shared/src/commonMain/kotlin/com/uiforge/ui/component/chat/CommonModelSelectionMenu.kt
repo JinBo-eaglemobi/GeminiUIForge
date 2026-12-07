@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,13 +20,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import com.uiforge.model.GeminiModel
-import com.uiforge.model.ModelStudioGroup
-import com.uiforge.model.ModelStudioMeta
-import com.uiforge.model.StudioModelResolver
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.*
+import com.uiforge.formatTimestamp
+import com.uiforge.model.ai.AiModelGroup
+import com.uiforge.model.ai.AiModelInfo
+import com.uiforge.model.ai.AiModelMeta
+import com.uiforge.model.ai.AiModelResolver
+import com.uiforge.service.ai.AiModelRegistry
+import com.uiforge.ui.component.AppIconButton
+import com.uiforge.ui.component.AppIconButtonTier
+import com.uiforge.ui.component.AppIconButtonVariant
 import com.uiforge.ui.component.AppMenu
 import com.uiforge.ui.component.AppMenuTier
+import com.uiforge.ui.component.ToastType
 import com.uiforge.ui.component.tip
+import com.uiforge.utils.Toast
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.theme.badgeBackground
@@ -36,7 +48,7 @@ import com.uiforge.ui.theme.selectedBorder
  * 通用 AI 对话模型选择下拉菜单（对齐公用旗舰卡片化 DropdownMenu 架构与响应式自适应布局）
  *
  * @param expanded 菜单是否展开
- * @param selectedModel 当前选中的 Gemini 模型
+ * @param selectedModel 当前选中的 AI 模型
  * @param onModelSelected 选择模型后的回调
  * @param onDismissRequest 关闭菜单回调
  * @param anchorWidth 触发锚点按钮宽度（用于菜单最小宽度对齐）
@@ -46,15 +58,25 @@ import com.uiforge.ui.theme.selectedBorder
 @Composable
 fun CommonModelSelectionMenu(
     expanded: Boolean,
-    selectedModel: GeminiModel,
-    onModelSelected: (GeminiModel) -> Unit,
+    selectedModel: AiModelInfo,
+    onModelSelected: (AiModelInfo) -> Unit,
     onDismissRequest: () -> Unit,
     anchorWidth: Dp? = null,
     offset: DpOffset = DpOffset(0.dp, (-8).dp),
     modifier: Modifier = Modifier
 ) {
     val spacing = LocalAppSpacing.current
-    val studioModels = remember { StudioModelResolver.resolveStudioModels() }
+    val scope = rememberCoroutineScope()
+    val allModels by AiModelRegistry.modelsFlow.collectAsState()
+    val updatedAtEpochMs by AiModelRegistry.updatedAtEpochMsFlow.collectAsState()
+    val isRefreshing by AiModelRegistry.isRefreshingFlow.collectAsState()
+    val studioModels = remember(allModels) { AiModelResolver.resolveModels(allModels) }
+    val statusText = if (updatedAtEpochMs > 0L) {
+        stringResource(Res.string.ai_models_menu_status_updated, studioModels.size, formatTimestamp(updatedAtEpochMs))
+    } else {
+        stringResource(Res.string.ai_models_menu_status_bundled, studioModels.size)
+    }
+
     AppMenu(
         expanded = expanded,
         items = studioModels,
@@ -62,13 +84,55 @@ fun CommonModelSelectionMenu(
         onItemSelected = { meta -> onModelSelected(meta.model) },
         tier = AppMenuTier.WIDE,
         anchorWidth = anchorWidth,
-        title = "🤖 选择生图 / 多模态大模型",
+        title = stringResource(Res.string.ai_models_menu_title),
         offset = offset,
         modifier = modifier,
         grouped = { it.group },
-        sectionTitle = { (it as? ModelStudioGroup)?.title ?: it.name },
+        sectionTitle = { (it as? AiModelGroup)?.title ?: it.name },
+        headerContent = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.medium, vertical = spacing.extraSmall),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                AppIconButton(
+                    imageVector = Icons.Default.Refresh,
+                    onClick = {
+                        scope.launch {
+                            val result = AiModelRegistry.refreshFromRemote()
+                            result.fold(
+                                onSuccess = { models ->
+                                    Toast.show(
+                                        getString(Res.string.ai_models_refresh_success, models.size),
+                                        ToastType.SUCCESS
+                                    )
+                                },
+                                onFailure = { error ->
+                                    Toast.show(
+                                        getString(Res.string.ai_models_refresh_failed, error.message ?: "Unknown error"),
+                                        ToastType.ERROR
+                                    )
+                                }
+                            )
+                        }
+                    },
+                    tier = AppIconButtonTier.COMPACT,
+                    variant = AppIconButtonVariant.GHOST,
+                    isLoading = isRefreshing,
+                    tooltip = stringResource(Res.string.ai_models_menu_refresh_tip)
+                )
+            }
+        },
         itemContent = { meta ->
-            val isSelected = meta.model == selectedModel
+            val isSelected = meta.model.modelName.equals(selectedModel.modelName, ignoreCase = true)
             CommonModelItemCard(
                 meta = meta,
                 isSelected = isSelected,
@@ -86,7 +150,7 @@ fun CommonModelSelectionMenu(
  */
 @Composable
 private fun CommonModelItemCard(
-    meta: ModelStudioMeta,
+    meta: AiModelMeta,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {

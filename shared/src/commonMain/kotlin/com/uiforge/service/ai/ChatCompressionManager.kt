@@ -1,7 +1,7 @@
 package com.uiforge.service.ai
 
 import com.uiforge.model.app.ApiFlavor
-import com.uiforge.model.GeminiModel
+import com.uiforge.model.ai.AiModelRole
 import com.uiforge.model.chat.VisualChatMessage
 import com.uiforge.model.chat.VisualChatSession
 import com.uiforge.utils.AppLogger
@@ -117,7 +117,7 @@ object ChatCompressionManager {
             chatEngine.executeChat(
                 request = GeminiChatRequest(
                     apiKey = apiKey,
-                    model = GeminiModel.GEMINI_3_8_FLASH,
+                    model = AiModelRegistry.getDefaultModel(AiModelRole.CHAT),
                     apiFlavor = ApiFlavor.GENERATE_CONTENT, // 摘要提炼统一使用高性价比 REST 模式
                     prompt = summarizePrompt,
                     systemInstruction = "你是一个高效的信息压缩与 UI 设计上下文提炼专家。输出内容务必严谨、结构清晰。"
