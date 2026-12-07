@@ -3,6 +3,7 @@ package com.uiforge.service
 import me.friwi.jcefmaven.CefAppBuilder
 import org.cef.CefApp
 import com.uiforge.utils.AppLogger
+import com.uiforge.utils.CommandLogger
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -141,13 +142,35 @@ object CefEnvironment {
             if (archives.isEmpty()) return false
             for (archive in archives) {
                 onLog("正在解压 ${archive.name} ...")
+                val cmd = listOf("tar", "-xf", archive.absolutePath, "-C", dir.absolutePath)
+                val startMs = System.currentTimeMillis()
+                CommandLogger.logStart(TAG, cmd)
+                val outputSb = StringBuilder()
                 val ok = try {
-                    val process = ProcessBuilder(
-                        "tar", "-xf", archive.absolutePath, "-C", dir.absolutePath
-                    ).redirectErrorStream(true).start()
-                    process.inputStream.bufferedReader().forEachLine { line -> onLog(line) }
-                    process.waitFor(10, TimeUnit.MINUTES) && process.exitValue() == 0
+                    val process = ProcessBuilder(cmd).redirectErrorStream(true).start()
+                    process.inputStream.bufferedReader().forEachLine { line ->
+                        outputSb.appendLine(line)
+                        onLog(line)
+                    }
+                    val finished = process.waitFor(10, TimeUnit.MINUTES)
+                    val exitCode = if (finished) process.exitValue() else -1
+                    CommandLogger.logResult(
+                        tag = TAG,
+                        command = cmd,
+                        exitCode = exitCode,
+                        durationMs = System.currentTimeMillis() - startMs,
+                        output = outputSb.toString()
+                    )
+                    finished && exitCode == 0
                 } catch (e: Exception) {
+                    CommandLogger.logResult(
+                        tag = TAG,
+                        command = cmd,
+                        exitCode = -1,
+                        durationMs = System.currentTimeMillis() - startMs,
+                        output = outputSb.toString(),
+                        error = e
+                    )
                     AppLogger.e(TAG, "解压 natives 压缩包失败: ${archive.name}", e)
                     false
                 }

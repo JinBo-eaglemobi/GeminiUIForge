@@ -126,6 +126,7 @@ fun LogViewerDialog(
                 val fileName = when (selectedLevel) {
                     "ERROR" -> "app_error.log"
                     "INFO" -> "app_info.log"
+                    "COMMAND" -> "app_command.log"
                     else -> "app_debug.log"
                 }
 
@@ -234,7 +235,7 @@ fun LogViewerDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
-                        listOf("ALL", "INFO", "ERROR").forEach { level ->
+                        listOf("ALL", "INFO", "ERROR", "COMMAND").forEach { level ->
                             FilterChip(
                                 selected = selectedLevel == level,
                                 onClick = { selectedLevel = level },

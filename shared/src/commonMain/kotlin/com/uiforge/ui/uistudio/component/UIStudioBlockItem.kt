@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -40,7 +41,7 @@ import com.uiforge.model.ui.UIBlockType
 import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.model.ui.BlockProperties
 import com.uiforge.ui.component.RenderStyledText
-import com.uiforge.ui.component.parseVerticalAlignment
+import com.uiforge.ui.component.parseTextAlignment
 import com.uiforge.utils.readLocalFileBytes
 import com.uiforge.utils.toImageBitmap
 
@@ -214,14 +215,142 @@ fun UIStudioBlockItem(
                 }
             }
     ) {
-        // 渲染切片图片本体（纯容器不渲染底图，保持透明；使用 FillBounds 严格贴合组件边界）
+        // 渲染组件内容：按组件类型差异化实时预览（切换类型时即时呈现目标组件效果）
         val bmp = imageBitmap
-        if (bmp != null && !isPureContainer) {
+        val isImageVisualType = block.type == UIBlockType.IMAGE ||
+            block.type == UIBlockType.LOADER ||
+            block.type == UIBlockType.BUTTON ||
+            block.type == UIBlockType.SPINE ||
+            block.type == UIBlockType.COMBO_BOX ||
+            block.type == UIBlockType.POPUP_MENU ||
+            block.type == UIBlockType.SCROLL_BAR
+
+        if (block.type == UIBlockType.TEXT && !isPureContainer) {
+            val textProps = block.properties as? BlockProperties.TextProperties ?: BlockProperties.TextProperties()
+            if (textProps.text.isNotEmpty()) {
+                val alignMode = if (textProps.autoSize.equals("both", ignoreCase = true)) {
+                    Alignment.TopStart
+                } else {
+                    parseTextAlignment(
+                        horizontal = textProps.horizontalAlign,
+                        vertical = textProps.verticalAlign
+                    )
+                }
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = alignMode
+                ) {
+                    RenderStyledText(
+                        textProperties = textProps,
+                        baseScale = 1f
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(typeColor.copy(alpha = 0.08f))
+                        .border(1.dp, typeColor.copy(alpha = 0.45f), RoundedCornerShape(2.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = displayName,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.85f),
+                        maxLines = 1
+                    )
+                }
+            }
+        } else if (block.type == UIBlockType.INPUT && !isPureContainer) {
+            val inputProps = block.properties as? BlockProperties.InputProperties ?: BlockProperties.InputProperties()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(typeColor.copy(alpha = 0.10f), RoundedCornerShape(4.dp))
+                    .border(1.dp, typeColor.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
+                    .padding(horizontal = 4.dp),
+                contentAlignment = parseTextAlignment(
+                    horizontal = inputProps.horizontalAlign,
+                    vertical = inputProps.verticalAlign
+                )
+            ) {
+                if (inputProps.hintText.isNotEmpty()) {
+                    RenderStyledText(
+                        textProperties = inputProps,
+                        baseScale = 1f,
+                        alpha = 0.7f
+                    )
+                } else {
+                    Text(
+                        text = displayName,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.6f),
+                        maxLines = 1
+                    )
+                }
+            }
+        } else if ((block.type == UIBlockType.PROGRESS_BAR || block.type == UIBlockType.SLIDER) && !isPureContainer) {
+            val ratio = when (val props = block.properties) {
+                is BlockProperties.ProgressBarProperties -> (props.value / props.max.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f)
+                is BlockProperties.SliderProperties -> ((props.value - props.min) / (props.max - props.min).coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f)
+                else -> 0.5f
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(typeColor.copy(alpha = 0.10f), RoundedCornerShape(4.dp))
+                    .border(1.dp, typeColor.copy(alpha = 0.45f), RoundedCornerShape(4.dp)),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(ratio)
+                        .background(typeColor.copy(alpha = 0.38f), RoundedCornerShape(4.dp))
+                )
+                Text(
+                    text = "$displayName (${(ratio * 100).toInt()}%)",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.9f),
+                    maxLines = 1,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+        } else if (bmp != null && !isPureContainer && isImageVisualType) {
+            val loaderProps = if (block.type == UIBlockType.LOADER) {
+                block.properties as? BlockProperties.LoaderProperties
+            } else {
+                null
+            }
+            val contentScale = when (loaderProps?.fill?.lowercase()) {
+                "none" -> ContentScale.None
+                "scale" -> ContentScale.Fit
+                "scalefree" -> ContentScale.FillBounds
+                "scalenoborder" -> ContentScale.Crop
+                "scalematchwidth" -> ContentScale.FillWidth
+                "scalematchheight" -> ContentScale.FillHeight
+                null -> ContentScale.FillBounds
+                else -> ContentScale.Fit
+            }
+            val imageAlignment = if (loaderProps != null) {
+                parseTextAlignment(
+                    horizontal = loaderProps.align,
+                    vertical = loaderProps.verticalAlign
+                )
+            } else {
+                Alignment.Center
+            }
+            val imageModifier = if (loaderProps?.clip == true) {
+                Modifier.fillMaxSize().clipToBounds()
+            } else {
+                Modifier.fillMaxSize()
+            }
             Image(
                 bitmap = bmp,
                 contentDescription = displayName,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.FillBounds
+                modifier = imageModifier,
+                alignment = imageAlignment,
+                contentScale = contentScale
             )
         } else if (isAssetMissing && !isPureContainer) {
             // 「资源丢失」专属占位框：红调警示 + 破图图标 + 双行文案
@@ -256,59 +385,19 @@ fun UIStudioBlockItem(
                 }
             }
         } else if (!isPureContainer) {
-            val textProps = (block.properties as? BlockProperties.TextProperties)?.takeIf { it.text.isNotEmpty() }
-            val inputProps = (block.properties as? BlockProperties.InputProperties)?.takeIf { it.hintText.isNotEmpty() }
-
-            if (block.type == UIBlockType.TEXT && textProps != null) {
-                // 文本组件专属渲染：真实样式文字、颜色、描边与排版对齐
-                // 在 autoSize == both 下，组件 bounds 严格精确等于文字实际渲染尺寸，紧密无缝贴合！
-                val alignMode = if (textProps.autoSize.equals("both", ignoreCase = true)) {
-                    Alignment.TopStart
-                } else {
-                    com.uiforge.ui.component.parseTextAlignment(
-                        horizontal = textProps.horizontalAlign,
-                        vertical = textProps.verticalAlign
-                    )
-                }
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = alignMode
-                ) {
-                    RenderStyledText(
-                        textProperties = textProps,
-                        baseScale = 1f
-                    )
-                }
-            } else if (block.type == UIBlockType.INPUT && inputProps != null) {
-                // 输入框组件专属渲染：占位提示文案
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
-                    contentAlignment = com.uiforge.ui.component.parseTextAlignment(
-                        horizontal = inputProps.horizontalAlign,
-                        vertical = inputProps.verticalAlign
-                    )
-                ) {
-                    RenderStyledText(
-                        textProperties = inputProps,
-                        baseScale = 1f,
-                        alpha = 0.6f
-                    )
-                }
-            } else {
-                // 无图普通组件占位（遵循多维语义化配色）
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(typeColor.copy(alpha = 0.08f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = displayName,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.85f),
-                        maxLines = 1
-                    )
-                }
+            // 无图普通组件占位（遵循多维语义化配色）
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(typeColor.copy(alpha = 0.08f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = displayName,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.85f),
+                    maxLines = 1
+                )
             }
         }
 

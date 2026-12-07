@@ -294,35 +294,66 @@ object PythonEnvResolver {
      */
     fun runQuickCommand(command: List<String>, timeoutSeconds: Long = 5L): String? {
         if (command.isEmpty()) return null
+        val startMs = System.currentTimeMillis()
+        var workDir: File? = null
         return try {
             val builder = ProcessBuilder(command).redirectErrorStream(true)
             val firstCmd = command.first()
             val exeFile = File(firstCmd)
             if (exeFile.isAbsolute && exeFile.exists() && exeFile.parentFile != null) {
                 // 绑定 exe 所在目录为工作目录，确保同级伴生 DLL 能够被 Windows 加载器顺利发现
-                builder.directory(exeFile.parentFile)
+                workDir = exeFile.parentFile
+                builder.directory(workDir)
                 val env = builder.environment()
                 val curPath = env["PATH"] ?: System.getenv("PATH") ?: ""
                 env["PATH"] = "${exeFile.parentFile.absolutePath}${File.pathSeparator}$curPath"
             }
 
+            CommandLogger.logStart(TAG, command, workDir)
             val process = builder.start()
             val output = BufferedReader(InputStreamReader(process.inputStream, Charsets.UTF_8)).use {
                 it.readText().trim()
             }
             val finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
+            val durationMs = System.currentTimeMillis() - startMs
             if (!finished) {
                 process.destroyForcibly()
+                CommandLogger.logResult(
+                    tag = TAG,
+                    command = command,
+                    workDir = workDir,
+                    exitCode = -1,
+                    durationMs = durationMs,
+                    output = output,
+                    error = RuntimeException("命令执行超时 (>${timeoutSeconds}s)")
+                )
                 AppLogger.d(TAG, "⏱️ 命令执行超时 (>${timeoutSeconds}s): ${command.joinToString(" ")}")
                 return null
             }
-            if (process.exitValue() == 0 && output.isNotEmpty()) {
+            val exitCode = process.exitValue()
+            CommandLogger.logResult(
+                tag = TAG,
+                command = command,
+                workDir = workDir,
+                exitCode = exitCode,
+                durationMs = durationMs,
+                output = output
+            )
+            if (exitCode == 0 && output.isNotEmpty()) {
                 output
             } else {
-                AppLogger.d(TAG, "⚠️ 命令返回非0或空输出 (exitCode=${process.exitValue()}): ${command.joinToString(" ")} -> $output")
+                AppLogger.d(TAG, "⚠️ 命令返回非0或空输出 (exitCode=$exitCode): ${command.joinToString(" ")} -> $output")
                 null
             }
         } catch (e: Exception) {
+            CommandLogger.logResult(
+                tag = TAG,
+                command = command,
+                workDir = workDir,
+                exitCode = -1,
+                durationMs = System.currentTimeMillis() - startMs,
+                error = e
+            )
             AppLogger.d(TAG, "❌ 执行命令异常 (${command.joinToString(" ")}): ${e.message}")
             null
         }

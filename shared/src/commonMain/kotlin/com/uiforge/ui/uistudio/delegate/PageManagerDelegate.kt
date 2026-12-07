@@ -8,6 +8,7 @@ import com.uiforge.getCurrentTimeMillis
 import com.uiforge.getPlatform
 import com.uiforge.model.ui.BlockProperties
 import com.uiforge.model.ui.UIBlockType
+import com.uiforge.model.ui.UIPageExtensionType
 import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.model.ui.UIStudioPage
 import com.uiforge.model.ui.UIViewFolder
@@ -402,6 +403,21 @@ class PageManagerDelegate(
             project = updatedProject,
             canvasWidth = if (state.currentViewId == viewId) clampedW else state.canvasWidth,
             canvasHeight = if (state.currentViewId == viewId) clampedH else state.canvasHeight,
+            dirtyPageIds = state.dirtyPageIds + viewId
+        )
+    }
+
+    /**
+     * 更新指定视图界面的扩展组件类型（默认 PANEL，即界面展示的「(无)」）并标脏。
+     */
+    fun updatePageExtensionType(viewId: String, extensionType: UIPageExtensionType) {
+        val proj = state.project ?: return
+        val targetPage = proj.studioPages.find { it.id == viewId } ?: return
+        if (targetPage.extensionType == extensionType) return
+        val updatedPage = targetPage.copy(extensionType = extensionType)
+        val updatedPages = proj.studioPages.map { if (it.id == viewId) updatedPage else it }
+        state = state.copy(
+            project = proj.copy(studioPages = updatedPages),
             dirtyPageIds = state.dirtyPageIds + viewId
         )
     }

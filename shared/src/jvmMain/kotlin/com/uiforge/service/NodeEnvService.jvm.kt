@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import com.uiforge.model.gameproject.NodeEnvStatus
+import com.uiforge.utils.CommandLogger
 import org.jetbrains.skiko.hostOs
 import java.util.concurrent.TimeUnit
 
@@ -99,14 +100,7 @@ class JvmNodeEnvService : NodeEnvService {
      * 执行可直接解析的可执行文件（node.exe, git.exe 等）。
      * @return 成功且输出非空时返回 trim 后的输出；否则 null
      */
-    private fun runCommand(vararg command: String): String? = try {
-        val process = ProcessBuilder(command.toList()).redirectErrorStream(true).start()
-        val output = process.inputStream.bufferedReader().readText().trim()
-        val finished = process.waitFor(10, TimeUnit.SECONDS)
-        if (finished && process.exitValue() == 0 && output.isNotEmpty()) output else null
-    } catch (e: Exception) {
-        null
-    }
+    private fun runCommand(vararg command: String): String? = execCommand(command.toList())
 
     /**
      * 执行 npm / pnpm / gradle 等命令：Windows 上经 cmd /c 包装以解析 .cmd/.bat 脚本。
@@ -117,14 +111,39 @@ class JvmNodeEnvService : NodeEnvService {
         } else {
             listOf(tool) + args.toList()
         }
+        return execCommand(full)
+    }
+
+    private fun execCommand(command: List<String>): String? {
+        val startMs = System.currentTimeMillis()
+        CommandLogger.logStart(TAG, command)
         return try {
-            val process = ProcessBuilder(full).redirectErrorStream(true).start()
+            val process = ProcessBuilder(command).redirectErrorStream(true).start()
             val output = process.inputStream.bufferedReader().readText().trim()
             val finished = process.waitFor(10, TimeUnit.SECONDS)
-            if (finished && process.exitValue() == 0 && output.isNotEmpty()) output else null
+            val exitCode = if (finished) process.exitValue() else -1
+            CommandLogger.logResult(
+                tag = TAG,
+                command = command,
+                exitCode = exitCode,
+                durationMs = System.currentTimeMillis() - startMs,
+                output = output
+            )
+            if (finished && exitCode == 0 && output.isNotEmpty()) output else null
         } catch (e: Exception) {
+            CommandLogger.logResult(
+                tag = TAG,
+                command = command,
+                exitCode = -1,
+                durationMs = System.currentTimeMillis() - startMs,
+                error = e
+            )
             null
         }
+    }
+
+    private companion object {
+        const val TAG = "JvmNodeEnvService"
     }
 }
 

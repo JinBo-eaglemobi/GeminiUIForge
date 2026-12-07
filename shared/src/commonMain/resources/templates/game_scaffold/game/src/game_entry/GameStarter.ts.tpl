@@ -43,19 +43,30 @@ export class {{GAME_PASCAL}}Starter extends BaseStarter implements IRunApplicati
     protected override onCreateScene(handler: ParamHandler) {
         super.onCreateScene(handler)
         // 纯代码 UIFactory 模式不依赖 .fui 二进制包，直接实例化 Scene 并挂载到 GRoot
-        Laya.timer.callLater(this, () => {
+        Laya.timer.callLater(this, async () => {
             const exported = window["__uiforgeExported"] || {}
             const layoutDir: string = exported.layoutDir || ""
-            const standalonePages: string[] = exported.standalonePages || []
+            const rawMainBundleUrl: string = exported.mainBundleUrl || `${layoutDir}/Main.json`
+            const rawMainLayoutKey: string = exported.mainLayoutKey || rawMainBundleUrl
 
-            let rawMainUrl = standalonePages.find(p => /(^|\/)Main\.json$/i.test(p))
-                || standalonePages[0]
-                || `${layoutDir}/Main.json`
+            const mainBundleUrl = rawMainBundleUrl.removeAll("assets/")
+            const mainLayoutKey = rawMainLayoutKey.removeAll("assets/")
+            const folderBundles = exported.folderBundles || {}
+            const bundleUrls: string[] = []
+            for (const key in folderBundles) {
+                const url = String(folderBundles[key] || "").removeAll("assets/")
+                if (url && bundleUrls.indexOf(url) < 0) {
+                    bundleUrls.push(url)
+                }
+            }
+            if (mainBundleUrl && bundleUrls.indexOf(mainBundleUrl) < 0) {
+                bundleUrls.unshift(mainBundleUrl)
+            }
+            for (const url of bundleUrls) {
+                await tsCore.UIFactory.loadBundle(url)
+            }
 
-            rawMainUrl = rawMainUrl.removeAll("assets/")
-            await tsCore.UIFactory.loadBundle(rawMainUrl)
-
-            const scene = tsCore.UIFactory.createFromConfig(rawMainUrl,
+            const scene = tsCore.UIFactory.createFromConfig(mainLayoutKey,
                 undefined, 0, 0, {{GAME_PASCAL}}Scene)
             this.baseScene = scene
             fgui.GRoot.inst.addChild(scene)

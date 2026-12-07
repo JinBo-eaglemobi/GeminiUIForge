@@ -1,9 +1,7 @@
 package com.uiforge.ui.uistudio.component
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -11,35 +9,33 @@ import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.uiforge.extend.rememberClipboardAction
 import com.uiforge.getCurrentTimeMillis
 import com.uiforge.data.repository.TemplateRepository
@@ -49,17 +45,21 @@ import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.model.ui.UIBlockType
 import com.uiforge.ui.component.AppMenu
 import com.uiforge.ui.component.AppMenuItemRow
+import com.uiforge.ui.component.AppMenuSectionHeader
 import com.uiforge.ui.component.AppMenuTier
+import com.uiforge.ui.component.AppSubMenu
 import com.uiforge.ui.component.CursorMenuAnchor
+import com.uiforge.ui.component.getDisplayNameRes
 import com.uiforge.ui.component.getIcon
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.theme.selectedBackground
 import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.ui.uistudio.UIStudioViewModel
-import com.uiforge.utils.readLocalFileBytes
-import com.uiforge.utils.toImageBitmap
+import com.uiforge.ui.uistudio.dialog.ReplaceBlockDialog
 import com.uiforge.utils.toShortHash
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.*
 
 /**
  * UI Studio 单个组件/图层树节点行项组件 (Hierarchy Item)。
@@ -80,6 +80,7 @@ import com.uiforge.utils.toShortHash
  * @param assetPathResolver 哈希→素材相对路径解析器（素材库唯一账本）
  * @param modifier 外部修饰符
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun UIStudioHierarchyItem(
     block: UIStudioBlock,
@@ -102,8 +103,10 @@ fun UIStudioHierarchyItem(
     val dynamicBodyStyle = if (spacing.isCompact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium
     val state = viewModel.state
     val copy = rememberClipboardAction()
+    val density = LocalDensity.current
     val isSelected = state.selectedBlockId == block.id
     var showContextMenu by remember { mutableStateOf(false) }
+    var showReplaceDialog by remember { mutableStateOf(false) }
     var menuAnchorOffset by remember { mutableStateOf(Offset.Zero) }
     var containerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var moreBtnCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -112,30 +115,9 @@ fun UIStudioHierarchyItem(
     val isEffectiveHidden = isAncestorHidden || !block.isVisible
     val isDragged = draggedBlockId == block.id
     val isHovered = hoveredBlockId == block.id
-    val hasParent = parentBlock != null || block.parent != null
-
-    // 真实图片缩略图异步加载（哈希引用模型：素材库按 assetHash 唯一解析路径）
-    val assetItem = remember(block.id, block.assetHash, state.assetLibrary.items) {
-        state.assetLibrary.items.find { (block.assetHash != null && it.hash == block.assetHash) || it.name == block.id }
-    }
-    val effectivePath = assetPathResolver(block.assetHash) ?: assetItem?.relativePath
-
-    var bitmap by remember(effectivePath, block.id) { mutableStateOf<ImageBitmap?>(null) }
-
-    LaunchedEffect(effectivePath, block.id) {
-        if (!effectivePath.isNullOrBlank()) {
-            withContext(Dispatchers.Default) {
-                val bytes = readLocalFileBytes(effectivePath)
-                if (bytes != null) {
-                    bitmap = bytes.toImageBitmap()
-                } else {
-                    bitmap = null
-                }
-            }
-        } else {
-            bitmap = null
-        }
-    }
+    val canConvertOrReplace = state.activeContainerId == null &&
+        block.parent == null &&
+        block.targetPageId.isNullOrBlank()
 
     var rowCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
@@ -262,34 +244,13 @@ fun UIStudioHierarchyItem(
                                 }
                             }
                     ) {
-                        // 图层真实图片缩略图 (若无图片则优雅回退为类型图标)
-                        if (bitmap != null) {
-                            Box(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(Color.Black.copy(alpha = 0.25f))
-                                    .border(
-                                        BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                                        RoundedCornerShape(3.dp)
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Image(
-                                    bitmap = bitmap!!,
-                                    contentDescription = block.id,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxSize().padding(1.dp)
-                                )
-                            }
-                        } else {
-                            Icon(
-                                imageVector = block.type.getIcon(),
-                                contentDescription = null,
-                                tint = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = contentAlpha),
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
+                        // 统一显示组件类型图标，确保 IMAGE 与 LOADER 等类型在图层树中一目了然
+                        Icon(
+                            imageVector = block.type.getIcon(),
+                            contentDescription = null,
+                            tint = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline.copy(alpha = contentAlpha),
+                            modifier = Modifier.size(16.dp)
+                        )
 
                         Spacer(modifier = Modifier.width(6.dp))
 
@@ -377,7 +338,9 @@ fun UIStudioHierarchyItem(
             CursorMenuAnchor(anchorOffset = menuAnchorOffset) {
                 AppMenu(
                     expanded = showContextMenu,
-                    onDismissRequest = { showContextMenu = false },
+                    onDismissRequest = {
+                        showContextMenu = false
+                    },
                     tier = AppMenuTier.COMPACT,
                     offset = DpOffset(0.dp, 0.dp)
                 ) {
@@ -426,6 +389,28 @@ fun UIStudioHierarchyItem(
                         onClick = {
                             viewModel.canvasEditor.toggleBlockLock(block.id, templateRepo)
                             showContextMenu = false
+                        }
+                    )
+
+                    // 转换成组件（封装为独立 panel 子组件）
+                    if (canConvertOrReplace) {
+                        AppMenuItemRow(
+                            title = stringResource(Res.string.hierarchy_menu_convert_to_component),
+                            icon = Icons.Default.Widgets,
+                            onClick = {
+                                viewModel.canvasEditor.convertBlockToComponent(block.id, templateRepo)
+                                showContextMenu = false
+                            }
+                        )
+                    }
+
+                    // 替换菜单项（点击打开「替换」搜索选择弹窗，支持工程页面、素材库切片与内置模块）
+                    AppMenuItemRow(
+                        title = stringResource(Res.string.hierarchy_menu_replace_with_page),
+                        icon = Icons.Default.SwapHoriz,
+                        onClick = {
+                            showContextMenu = false
+                            showReplaceDialog = true
                         }
                     )
 
@@ -504,5 +489,27 @@ fun UIStudioHierarchyItem(
                 }
             }
         }
+    }
+
+    if (showReplaceDialog) {
+        ReplaceBlockDialog(
+            block = block,
+            pages = state.project?.studioPages.orEmpty(),
+            currentViewId = state.currentViewId,
+            assets = state.assetLibrary.items,
+            onSelectPage = { targetPage ->
+                viewModel.canvasEditor.replaceBlockWithPage(block.id, targetPage.id, templateRepo)
+                showReplaceDialog = false
+            },
+            onSelectAsset = { asset ->
+                viewModel.canvasEditor.replaceBlockWithAsset(block.id, asset.hash, templateRepo)
+                showReplaceDialog = false
+            },
+            onSelectBuiltInType = { targetType ->
+                viewModel.canvasEditor.replaceBlockWithBuiltInType(block.id, targetType, templateRepo)
+                showReplaceDialog = false
+            },
+            onDismiss = { showReplaceDialog = false }
+        )
     }
 }

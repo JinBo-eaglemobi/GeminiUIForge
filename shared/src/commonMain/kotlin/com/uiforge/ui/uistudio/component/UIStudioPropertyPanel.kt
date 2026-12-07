@@ -281,8 +281,11 @@ fun UIStudioPropertyPanel(
                                     )
                                 }
 
-                                // 行 2：组件类型 (复用统一组件 DropdownInputField)
-                                InspectorPropRow(label = "组件类型") {
+                                // 行 2：组件类型 (图层类型在右侧属性面板一律只读，页面扩展类型请在视图页面属性中设置)
+                                InspectorPropRow(
+                                    label = "组件类型",
+                                    tooltip = stringResource(Res.string.property_type_subcomponent_readonly_tip)
+                                ) {
                                     val typeItems = UIBlockType.entries.map {
                                         it to stringResource(it.getDisplayNameRes())
                                     }
@@ -292,14 +295,13 @@ fun UIStudioPropertyPanel(
                                         value = currentTypeLabel,
                                         onValueChange = {},
                                         items = typeItems,
-                                        onItemSelected = { (newType, _) ->
-                                            viewModel.canvasEditor.updateBlockType(selectedBlock.id, newType, templateRepo)
-                                        },
+                                        onItemSelected = {},
                                         itemLabel = { it.second },
                                         isSelected = { it.first == selectedBlock.type },
                                         itemIcon = { it.first.getIcon() },
                                         leadingIcon = selectedBlock.type.getIcon(),
                                         readOnly = true,
+                                        enabled = false,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                 }

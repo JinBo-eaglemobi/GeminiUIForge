@@ -4,3 +4,5 @@ window.dataConfig = window.dataConfig || {
     currencyScale: 1,
     guestCoupons: 10000
 };
+
+socketUrl = 'wss://192.168.0.178:8090/sub';

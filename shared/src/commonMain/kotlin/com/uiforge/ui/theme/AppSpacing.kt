@@ -72,6 +72,9 @@ data class AppSpacing(
     /** 弹窗内列表/条目滚动区域最大高度约束（默认 240.dp） */
     val dialogListMaxHeight: Dp = 240.dp,
 
+    /** 弹窗内复杂配置表单区最大高度约束（默认 500.dp） */
+    val dialogContentMaxHeight: Dp = 500.dp,
+
     /** 行内置操作按钮（如“更新”、“卸载”、“安装”）最小安全宽度 */
     val buttonActionMinWidth: Dp = if (isCompact) 60.dp else 64.dp,
 

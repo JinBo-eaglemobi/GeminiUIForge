@@ -36,8 +36,8 @@
 
 | 运行状态 | 静态初筛 | 唯一构建 / 热替换通道 |
 | :--- | :--- | :--- |
-| **`compose-hot-reload` 在线 (`connected == true`)** | `idea_get_file_problems` 毫秒级 PSI 速查 | 0 错误后委派 `hot-reloader` 子代理（内部由 `compose-hot-reload.reload()` 增量重编与热替换） |
-| **`compose-hot-reload` 离线或未启动** | `idea_get_file_problems` | 调用 `idea_build_project(filesToRebuild = [...])` 对变动文件局部增量编译（仅验证桌面端 JVM） |
+| **`compose-hot-reload` 在线 (`connected == true`)** | `idea_get_file_problems(errorsOnly=true, timeout=60000)` 毫秒级 PSI 速查（`timedOut == true` 时重试，严禁跳过） | 确认 `timedOut != true` 且 0 错误后委派 `hot-reloader` 子代理（内部由 `compose-hot-reload.reload()` 增量重编与热替换） |
+| **`compose-hot-reload` 离线或未启动** | `idea_get_file_problems(errorsOnly=true, timeout=60000)` | 调用 `idea_build_project(filesToRebuild = [...])` 对变动文件局部增量编译（仅验证桌面端 JVM） |
 
 - **热重载专职子代理委派 (`hot-reloader`)**：
   - **日常热更 (`requireRestart: false`)**：UI 排版、样式、文案及函数体内逻辑修改，优先原地 HotSwap 与 `reset_ui()`：`subagent(agent: "hot-reloader", prompt: JSON.stringify({ requireRestart: false, modifiedFiles: [...] }))`。

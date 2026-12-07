@@ -665,7 +665,7 @@
     <string name="uistudio_repair_done">修复完成：已自动新建 %1$d 个独立页面，双击引用组件即可进入编辑。</string>
 
     <!-- UI Export & Game Project Unified Settings -->
-    <string name="export_settings_dialog_title">游戏工程关联与导出设置</string>
+    <string name="export_settings_dialog_title">项目配置</string>
     <string name="export_settings_format_section">纯代码资源导出格式</string>
     <string name="export_format_plain_title">明文 JSON 格式</string>
     <string name="export_format_plain_desc">按视图文件夹规则输出可读可查的 .json 明文配置（根目录单页独立导出，同文件夹及子文件夹强制合包）。</string>
@@ -675,7 +675,7 @@
     <string name="export_format_binary_tag">95%无损高压</string>
     <string name="export_settings_btn_save">保存配置</string>
     <string name="export_settings_btn_save_and_export">保存并立即导出</string>
-    <string name="uistudio_export_settings_tip">游戏工程关联与导出设置</string>
+    <string name="uistudio_export_settings_tip">项目配置</string>
     <string name="export_atlas_section_title">图集打包导出 (Texture Atlas)</string>
     <string name="export_atlas_toggle_label">合并导出为图集</string>
     <string name="export_atlas_toggle_desc">默认打包为一个图集，超出单张上限时自动拆分为多张图集图片（含坐标描述文件）</string>
@@ -715,6 +715,33 @@
     <string name="view_drop_root_hint">拖放此处移至根目录（独立导出单页）</string>
     <string name="view_btn_new">新建</string>
     <string name="view_btn_new_tip">新建视图、文件夹或添加内置模板</string>
+    <string name="hierarchy_menu_convert_to_component">转换成组件</string>
+    <string name="hierarchy_menu_replace_with_page">替换</string>
+    <string name="hierarchy_menu_replace_section">选择目标页面</string>
+    <string name="hierarchy_menu_replace_empty">暂无其他可替换页面</string>
+    <string name="replace_dialog_title">替换图层：%1$s</string>
+    <string name="replace_dialog_subtitle">保留原位置坐标 (x, y)，其余属性按目标对象重置为默认值</string>
+    <string name="replace_dialog_search_placeholder">搜索页面、素材切片或内置模块…</string>
+    <string name="replace_dialog_tab_all">全部</string>
+    <string name="replace_dialog_tab_pages">工程页面</string>
+    <string name="replace_dialog_tab_assets">素材切片</string>
+    <string name="replace_dialog_tab_builtin">内置模块</string>
+    <string name="replace_dialog_section_pages">工程页面</string>
+    <string name="replace_dialog_section_assets">素材库切片</string>
+    <string name="replace_dialog_section_builtin">内置基础模块</string>
+    <string name="replace_dialog_empty_search">未找到匹配的替换目标</string>
+    <string name="replace_dialog_current_tag">当前引用</string>
+    <string name="replace_dialog_size_fmt">%1$d × %2$d</string>
+    <string name="property_type_subcomponent_readonly_tip">图层组件类型不可在此修改，页面扩展类型请在「视图页面属性」中设置</string>
+    <string name="uistudio_inspector_page_extension_type">组件类型</string>
+    <string name="uistudio_inspector_page_extension_tip">设置当前页面的扩展组件类型（「(无)」代表默认 Panel 容器）</string>
+    <string name="page_ext_panel">(无)</string>
+    <string name="page_ext_button">按钮</string>
+    <string name="page_ext_label">标签</string>
+    <string name="page_ext_progressbar">进度条</string>
+    <string name="page_ext_scrollbar">滚动条</string>
+    <string name="page_ext_slider">滑动条</string>
+    <string name="page_ext_combobox">下拉框</string>
     <string name="action_delete">删除</string>
     <string name="uistudio_views_title">视图界面</string>
     <string name="uistudio_search_views_placeholder">搜索视图...</string>
@@ -1030,4 +1057,26 @@
     <string name="traffic_copy_sig_tip">一键复制完整思维签名密文</string>
     <string name="traffic_copy_payload_tip">一键复制完整未截断字符串</string>
     <string name="traffic_copy_sig_btn">复制签名</string>
+
+    <!-- 项目配置：主入口界面与预览 URL 参数 -->
+    <string name="project_config_main_page_title">主入口界面 (Main JSON)</string>
+    <string name="project_config_main_page_desc">指定游戏启动时加载的主界面（仅支持根节点 type 为 panel 的界面）</string>
+    <string name="project_config_main_page_select_tip">选择主入口界面</string>
+    <string name="project_config_main_page_menu_title">可选 Panel 界面列表</string>
+    <string name="project_config_main_page_empty">当前工程暂无可用界面</string>
+    <string name="project_config_main_page_root_folder">根目录</string>
+    <string name="project_config_main_page_panel_badge">panel</string>
+    <string name="project_config_preview_params_title">运行预览 URL 参数</string>
+    <string name="project_config_preview_params_desc">运行预览时自动附加到浏览器地址末尾，并随项目配置持久化缓存</string>
+    <string name="project_config_preview_params_add">添加参数</string>
+    <string name="project_config_preview_params_add_tip">新增一条自定义运行预览 URL 参数</string>
+    <string name="project_config_preview_params_reset">恢复默认</string>
+    <string name="project_config_preview_params_reset_tip">恢复为默认预览参数（gameId=1001, demo=1）</string>
+    <string name="project_config_preview_params_key_hint">参数名（如 gameId）</string>
+    <string name="project_config_preview_params_value_hint">参数值（如 1001）</string>
+    <string name="project_config_preview_params_delete_tip">删除此参数</string>
+    <string name="project_config_preview_params_enable_tip">启用或停用此参数</string>
+    <string name="project_config_preview_params_empty">暂无自定义 URL 参数，预览将不附加查询参数。</string>
+    <string name="project_config_preview_params_preview_label">拼接后缀预览：</string>
+    <string name="project_config_preview_params_preview_none">（无）</string>
 </resources>

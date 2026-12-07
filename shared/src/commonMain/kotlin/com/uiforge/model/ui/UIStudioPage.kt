@@ -26,5 +26,6 @@ data class UIStudioPage(
     val blocks: List<UIStudioBlock> = emptyList(),
     val controllers: List<JsonObject> = emptyList(),
     val transitions: List<JsonObject> = emptyList(),
-    val folderId: String? = null
+    val folderId: String? = null,
+    val extensionType: UIPageExtensionType = UIPageExtensionType.PANEL
 )

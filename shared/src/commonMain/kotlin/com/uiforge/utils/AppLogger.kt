@@ -43,6 +43,7 @@ object AppLogger {
             val debugLogBuffer = StringBuilder() // 全部日志
             val infoLogBuffer = StringBuilder()  // INFO, WARN 和 ERROR
             val errorLogBuffer = StringBuilder() // 仅 ERROR
+            val commandLogBuffer = StringBuilder() // 仅 COMMAND (外部命令执行审计)
             var lastFlushTime = com.uiforge.getCurrentTimeMillis()
             
             while (true) {
@@ -61,12 +62,15 @@ object AppLogger {
                     if (event.level == "ERROR") {
                         errorLogBuffer.append(formatted).append("\n")
                     }
+                    if (event.level == "COMMAND") {
+                        commandLogBuffer.append(formatted).append("\n")
+                    }
                 }
 
                 val now = com.uiforge.getCurrentTimeMillis()
                 // 当缓存足够大或者时间超过 1 秒时刷入磁盘
                 if (debugLogBuffer.length > 5000 || (now - lastFlushTime >= 1000 && debugLogBuffer.isNotEmpty())) {
-                    flushToDisk(debugLogBuffer, infoLogBuffer, errorLogBuffer)
+                    flushToDisk(debugLogBuffer, infoLogBuffer, errorLogBuffer, commandLogBuffer)
                     lastFlushTime = now
                 }
             }
@@ -88,7 +92,12 @@ object AppLogger {
         }
     }
 
-    private suspend fun flushToDisk(debugBuf: StringBuilder, infoBuf: StringBuilder, errorBuf: StringBuilder) {
+    private suspend fun flushToDisk(
+        debugBuf: StringBuilder,
+        infoBuf: StringBuilder,
+        errorBuf: StringBuilder,
+        commandBuf: StringBuilder
+    ) {
         val logDir = getPlatformLogDirectory()
         if (logDir.isNotEmpty()) {
             if (debugBuf.isNotEmpty()) {
@@ -109,10 +118,16 @@ object AppLogger {
                 appendToLocalFile("$logDir/$fileName", errorBuf.toString())
                 errorBuf.clear()
             }
+            if (commandBuf.isNotEmpty()) {
+                val fileName = "app_command.log"
+                checkAndRoll(logDir, fileName)
+                appendToLocalFile("$logDir/$fileName", commandBuf.toString())
+                commandBuf.clear()
+            }
             // 所有检查完后，标记为非首次启动
             justStarted = false
         } else {
-            debugBuf.clear(); infoBuf.clear(); errorBuf.clear()
+            debugBuf.clear(); infoBuf.clear(); errorBuf.clear(); commandBuf.clear()
         }
     }
 
@@ -181,6 +196,7 @@ object AppLogger {
     fun i(tag: String, message: String, throwable: Throwable? = null) = log("INFO", tag, message, throwable)
     fun w(tag: String, message: String, throwable: Throwable? = null) = log("WARN", tag, message, throwable)
     fun e(tag: String, message: String, throwable: Throwable? = null) = log("ERROR", tag, message, throwable)
+    fun cmd(tag: String, message: String, throwable: Throwable? = null) = log("COMMAND", tag, message, throwable)
 }
 
 expect fun getPlatformLogDirectory(): String

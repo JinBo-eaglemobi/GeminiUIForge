@@ -6,6 +6,7 @@ import com.uiforge.model.gameproject.CredentialStorageKind
 import com.uiforge.model.gameproject.GitCredentialInfo
 import com.uiforge.model.gameproject.GitCredentialSource
 import com.uiforge.utils.AppLogger
+import com.uiforge.utils.CommandLogger
 import java.io.File
 import java.net.URI
 import java.net.URLEncoder
@@ -37,8 +38,11 @@ class JvmGitService : GitService {
         timeoutSec: Long = 600,
         extraEnv: Map<String, String> = emptyMap()
     ): ExecResult {
+        val cmd = listOf("git") + args
+        val startMs = System.currentTimeMillis()
+        CommandLogger.logStart(TAG, cmd, workingDir)
         return try {
-            val process = ProcessBuilder(listOf("git") + args).apply {
+            val process = ProcessBuilder(cmd).apply {
                 workingDir?.let { directory(it) }
                 redirectErrorStream(true)
                 environment().putAll(extraEnv)
@@ -47,8 +51,25 @@ class JvmGitService : GitService {
             val output = process.inputStream.bufferedReader(Charsets.UTF_8).readText().trim()
             val finished = process.waitFor(timeoutSec, TimeUnit.SECONDS)
             if (!finished) process.destroyForcibly()
-            ExecResult(if (finished) process.exitValue() else -1, output)
+            val exitCode = if (finished) process.exitValue() else -1
+            CommandLogger.logResult(
+                tag = TAG,
+                command = cmd,
+                workDir = workingDir,
+                exitCode = exitCode,
+                durationMs = System.currentTimeMillis() - startMs,
+                output = output
+            )
+            ExecResult(exitCode, output)
         } catch (e: Exception) {
+            CommandLogger.logResult(
+                tag = TAG,
+                command = cmd,
+                workDir = workingDir,
+                exitCode = -1,
+                durationMs = System.currentTimeMillis() - startMs,
+                error = e
+            )
             ExecResult(-1, e.message ?: "git 命令执行异常")
         }
     }
@@ -64,6 +85,8 @@ class JvmGitService : GitService {
         extraEnv: Map<String, String> = emptyMap(),
         timeoutSec: Long = 30
     ): ExecResult {
+        val startMs = System.currentTimeMillis()
+        CommandLogger.logStart(TAG, args)
         return try {
             val process = ProcessBuilder(args).apply {
                 redirectErrorStream(true)
@@ -76,8 +99,23 @@ class JvmGitService : GitService {
             val output = process.inputStream.bufferedReader(Charsets.UTF_8).readText().trim()
             val finished = process.waitFor(timeoutSec, TimeUnit.SECONDS)
             if (!finished) process.destroyForcibly()
-            ExecResult(if (finished) process.exitValue() else -1, output)
+            val exitCode = if (finished) process.exitValue() else -1
+            CommandLogger.logResult(
+                tag = TAG,
+                command = args,
+                exitCode = exitCode,
+                durationMs = System.currentTimeMillis() - startMs,
+                output = output
+            )
+            ExecResult(exitCode, output)
         } catch (e: Exception) {
+            CommandLogger.logResult(
+                tag = TAG,
+                command = args,
+                exitCode = -1,
+                durationMs = System.currentTimeMillis() - startMs,
+                error = e
+            )
             ExecResult(-1, e.message ?: "命令执行异常")
         }
     }
@@ -139,24 +177,60 @@ class JvmGitService : GitService {
         extraEnv: Map<String, String> = emptyMap(),
         onLog: (String) -> Unit
     ): Int {
-        val process = ProcessBuilder(listOf("git") + args).apply {
-            directory(workingDir)
-            redirectErrorStream(true)
-            environment().putAll(extraEnv)
-        }.start()
+        val cmd = listOf("git") + args
+        val startMs = System.currentTimeMillis()
+        CommandLogger.logStart(TAG, cmd, workingDir)
+        val process = try {
+            ProcessBuilder(cmd).apply {
+                directory(workingDir)
+                redirectErrorStream(true)
+                environment().putAll(extraEnv)
+            }.start()
+        } catch (e: Exception) {
+            CommandLogger.logResult(
+                tag = TAG,
+                command = cmd,
+                workDir = workingDir,
+                exitCode = -1,
+                durationMs = System.currentTimeMillis() - startMs,
+                error = e
+            )
+            throw e
+        }
+        val outputSb = StringBuilder()
         return try {
             val reader = process.inputStream.bufferedReader(Charsets.UTF_8)
             var line: String?
             while (reader.readLine().also { line = it } != null) {
-                onLog(line!!)
+                val currentLine = line!!
+                outputSb.appendLine(currentLine)
+                onLog(currentLine)
             }
             val finished = process.waitFor(timeoutSec, TimeUnit.SECONDS)
-            if (finished) process.exitValue() else {
+            val exitCode = if (finished) process.exitValue() else {
                 process.destroyForcibly()
                 -1
             }
+            CommandLogger.logResult(
+                tag = TAG,
+                command = cmd,
+                workDir = workingDir,
+                exitCode = exitCode,
+                durationMs = System.currentTimeMillis() - startMs,
+                output = outputSb.toString()
+            )
+            exitCode
         } catch (e: Exception) {
             process.destroyForcibly()
+            CommandLogger.logResult(
+                tag = TAG,
+                command = cmd,
+                workDir = workingDir,
+                exitCode = -1,
+                durationMs = System.currentTimeMillis() - startMs,
+                output = outputSb.toString(),
+                error = e
+            )
             AppLogger.e(TAG, "流式命令执行异常: git ${args.firstOrNull()}", e)
             -1
         }

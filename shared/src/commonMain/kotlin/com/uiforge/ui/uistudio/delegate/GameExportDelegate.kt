@@ -119,6 +119,7 @@ class GameExportDelegate(
                 )
                 true
             } catch (e: Exception) {
+                AppLogger.e("GameExportDelegate", "自动保存页面失败，已中止导出: ${e.message}", e)
                 Toast.show("自动保存页面失败，已中止导出: ${e.message}", ToastType.ERROR)
                 false
             }
@@ -243,8 +244,10 @@ class GameExportDelegate(
                 exportConfig = exportConfig
             )
             if (exportResult.isFailure) {
+                val err = exportResult.exceptionOrNull()
+                AppLogger.e("GameExportDelegate", "executeExportAndPreview 导出 UI 资源失败 (targetDir=$targetDir): ${err?.message ?: "未知错误"}", err)
                 Toast.show(
-                    "UI 资源导出失败: ${exportResult.exceptionOrNull()?.message ?: "未知错误"}",
+                    "UI 资源导出失败: ${err?.message ?: "未知错误"}",
                     ToastType.ERROR
                 )
                 return
@@ -252,18 +255,22 @@ class GameExportDelegate(
 
             val compileResult = scaffoldBridge.compileGameSourceIfNeeded(targetDir)
             if (compileResult.isFailure) {
+                val err = compileResult.exceptionOrNull()
+                AppLogger.e("GameExportDelegate", "executeExportAndPreview 源码编译失败 (targetDir=$targetDir): ${err?.message ?: "未知错误"}", err)
                 Toast.show(
-                    "源码编译失败: ${compileResult.exceptionOrNull()?.message ?: "未知错误"}",
+                    "源码编译失败: ${err?.message ?: "未知错误"}",
                     ToastType.ERROR
                 )
                 return
             }
 
-            val previewUrl = scaffoldBridge.getPreviewUrl(targetDir)
+            val rawPreviewUrl = scaffoldBridge.getPreviewUrl(targetDir)
+            val previewUrl = rawPreviewUrl?.let { exportConfig.buildPreviewUrl(it) }
             if (!previewUrl.isNullOrBlank()) {
                 Toast.show("UI 资源已导出并同步最新源码，正在打开预览", ToastType.SUCCESS)
                 getPlatform().openInBrowser(previewUrl)
             } else {
+                AppLogger.e("GameExportDelegate", "executeExportAndPreview 未找到预览入口页面 (build/index.html, targetDir=$targetDir)", null)
                 Toast.show("未找到预览入口页面 (build/index.html)", ToastType.ERROR)
             }
         } else {
@@ -335,8 +342,10 @@ class GameExportDelegate(
                         exportConfig = exportCfg
                     )
                     if (exportResult.isFailure) {
+                        val err = exportResult.exceptionOrNull()
+                        AppLogger.e("GameExportDelegate", "executeRunPreview 导出 UI 资源失败 (gamePath=$gamePath): ${err?.message ?: "未知错误"}", err)
                         Toast.show(
-                            "UI 资源导出失败: ${exportResult.exceptionOrNull()?.message ?: "未知错误"}",
+                            "UI 资源导出失败: ${err?.message ?: "未知错误"}",
                             ToastType.ERROR
                         )
                         return
@@ -347,15 +356,18 @@ class GameExportDelegate(
 
             val compileResult = scaffoldBridge.compileGameSourceIfNeeded(gamePath)
             if (compileResult.isFailure) {
+                val err = compileResult.exceptionOrNull()
+                AppLogger.e("GameExportDelegate", "executeRunPreview 源码编译失败 (gamePath=$gamePath): ${err?.message ?: "未知错误"}", err)
                 Toast.show(
-                    "源码编译失败: ${compileResult.exceptionOrNull()?.message ?: "未知错误"}",
+                    "源码编译失败: ${err?.message ?: "未知错误"}",
                     ToastType.ERROR
                 )
                 return
             }
             val didCompile = compileResult.getOrDefault(false)
 
-            val previewUrl = scaffoldBridge.getPreviewUrl(gamePath)
+            val rawPreviewUrl = scaffoldBridge.getPreviewUrl(gamePath)
+            val previewUrl = rawPreviewUrl?.let { exportCfg.buildPreviewUrl(it) }
             if (!previewUrl.isNullOrBlank()) {
                 val statusMsg = when {
                     didExport && didCompile -> "UI 资源已同步且源码编译完成，正在打开预览"
@@ -366,6 +378,7 @@ class GameExportDelegate(
                 Toast.show(statusMsg, ToastType.SUCCESS)
                 getPlatform().openInBrowser(previewUrl)
             } else {
+                AppLogger.e("GameExportDelegate", "executeRunPreview 未找到预览入口页面 (build/index.html, gamePath=$gamePath)", null)
                 Toast.show("未找到预览入口页面 (build/index.html)", ToastType.ERROR)
             }
         } finally {
@@ -481,8 +494,10 @@ class GameExportDelegate(
                         exportConfig = exportConfig
                     )
                     if (exportResult.isFailure) {
+                        val err = exportResult.exceptionOrNull()
+                        AppLogger.e("GameExportDelegate", "executeActivateGameProject 脚手架激活成功但导出 UI 资源失败 (targetDir=$targetDir): ${err?.message ?: "未知错误"}", err)
                         Toast.show(
-                            "脚手架激活成功，但 UI 资源导出失败: ${exportResult.exceptionOrNull()?.message ?: "未知错误"}",
+                            "脚手架激活成功，但 UI 资源导出失败: ${err?.message ?: "未知错误"}",
                             ToastType.ERROR
                         )
                         return
@@ -491,9 +506,12 @@ class GameExportDelegate(
 
                 Toast.show("游戏项目初始化与构建成功！", ToastType.SUCCESS)
 
-                val previewUrl = scaffoldBridge.getPreviewUrl(targetDir)
+                val rawPreviewUrl = scaffoldBridge.getPreviewUrl(targetDir)
+                val previewUrl = rawPreviewUrl?.let { exportConfig.buildPreviewUrl(it) }
                 if (!previewUrl.isNullOrBlank()) {
                     getPlatform().openInBrowser(previewUrl)
+                } else {
+                    AppLogger.e("GameExportDelegate", "executeActivateGameProject 未找到预览入口页面 (build/index.html, targetDir=$targetDir)", null)
                 }
             },
             onFailure = { err ->
@@ -585,8 +603,10 @@ class GameExportDelegate(
                         exportConfig = exportConfig
                     )
                     if (exportResult.isFailure) {
+                        val err = exportResult.exceptionOrNull()
+                        AppLogger.e("GameExportDelegate", "executeBindExistingGameProject 关联成功但导出 UI 资源失败 (targetDir=$targetDir): ${err?.message ?: "未知错误"}", err)
                         Toast.show(
-                            "关联成功，但 UI 资源导出失败: ${exportResult.exceptionOrNull()?.message ?: "未知错误"}",
+                            "关联成功，但 UI 资源导出失败: ${err?.message ?: "未知错误"}",
                             ToastType.ERROR
                         )
                         return
@@ -595,8 +615,10 @@ class GameExportDelegate(
 
                 val compileResult = scaffoldBridge.compileGameSourceIfNeeded(targetDir)
                 if (compileResult.isFailure) {
+                    val err = compileResult.exceptionOrNull()
+                    AppLogger.e("GameExportDelegate", "executeBindExistingGameProject 源码编译失败 (targetDir=$targetDir): ${err?.message ?: "未知错误"}", err)
                     Toast.show(
-                        "源码编译失败: ${compileResult.exceptionOrNull()?.message ?: "未知错误"}",
+                        "源码编译失败: ${err?.message ?: "未知错误"}",
                         ToastType.ERROR
                     )
                     return
@@ -604,9 +626,12 @@ class GameExportDelegate(
 
                 Toast.show("成功关联已有游戏工程并同步最新资源！", ToastType.SUCCESS)
 
-                val previewUrl = scaffoldBridge.getPreviewUrl(targetDir)
+                val rawPreviewUrl = scaffoldBridge.getPreviewUrl(targetDir)
+                val previewUrl = rawPreviewUrl?.let { exportConfig.buildPreviewUrl(it) }
                 if (!previewUrl.isNullOrBlank()) {
                     getPlatform().openInBrowser(previewUrl)
+                } else {
+                    AppLogger.e("GameExportDelegate", "executeBindExistingGameProject 未找到预览入口页面 (build/index.html, targetDir=$targetDir)", null)
                 }
             },
             onFailure = { err ->

@@ -14,6 +14,7 @@ import com.uiforge.model.app.FullEnvironmentStatus
 import com.uiforge.model.app.PipPackageInfo
 import com.uiforge.model.app.PipPackageJson
 import com.uiforge.utils.AppLogger
+import com.uiforge.utils.CommandLogger
 import com.uiforge.utils.DownloadSourceSpeedTester
 import com.uiforge.utils.PythonEnvResolver
 import org.jetbrains.skiko.hostOs
@@ -1098,6 +1099,10 @@ $depArrayItems
         commandList: List<String>
     ): Pair<Boolean, Int> {
         AppLogger.i(TAG, "🚀 执行子命令 [$tag]: ${commandList.joinToString(" ")}")
+        val startMs = System.currentTimeMillis()
+        val cmdTag = "$TAG:$tag"
+        CommandLogger.logStart(cmdTag, commandList)
+        val outputSb = StringBuilder()
         return try {
             val process = ProcessBuilder(commandList)
                 .redirectErrorStream(true)
@@ -1122,14 +1127,30 @@ $depArrayItems
                     continue
                 }
                 if (currentLine.isNotEmpty()) {
+                    outputSb.appendLine(currentLine)
                     AppLogger.d(TAG, "[$tag] $currentLine")
                     emit(currentLine)
                 }
             }
             val exitCode = process.waitFor()
+            CommandLogger.logResult(
+                tag = cmdTag,
+                command = commandList,
+                exitCode = exitCode,
+                durationMs = System.currentTimeMillis() - startMs,
+                output = outputSb.toString()
+            )
             AppLogger.i(TAG, "🏁 子命令 [$tag] 结束，退出码: $exitCode")
             (exitCode == 0) to exitCode
         } catch (e: Exception) {
+            CommandLogger.logResult(
+                tag = cmdTag,
+                command = commandList,
+                exitCode = -1,
+                durationMs = System.currentTimeMillis() - startMs,
+                output = outputSb.toString(),
+                error = e
+            )
             AppLogger.e(TAG, "⚠️ 子命令 [$tag] 执行异常: ${e.message}")
             false to -1
         }
@@ -1151,6 +1172,10 @@ $depArrayItems
         commandList: List<String>
     ) {
         AppLogger.i(TAG, "🚀 开始执行依赖$actionLabel [$tag], 命令行: ${commandList.joinToString(" ")}")
+        val startMs = System.currentTimeMillis()
+        val cmdTag = "$TAG:$tag-$actionLabel"
+        CommandLogger.logStart(cmdTag, commandList)
+        val outputSb = StringBuilder()
         try {
             val process = ProcessBuilder(commandList)
                 .redirectErrorStream(true)
@@ -1173,10 +1198,18 @@ $depArrayItems
                 ) {
                     continue
                 }
+                outputSb.appendLine(currentLine)
                 AppLogger.d(TAG, "[$tag-$actionLabel] $currentLine")
                 emit(currentLine)
             }
             val exitCode = process.waitFor()
+            CommandLogger.logResult(
+                tag = cmdTag,
+                command = commandList,
+                exitCode = exitCode,
+                durationMs = System.currentTimeMillis() - startMs,
+                output = outputSb.toString()
+            )
             if (exitCode == 0) {
                 AppLogger.i(TAG, "✅ $tag ${actionLabel}完成，退出码: 0")
                 emit("✅ $tag ${actionLabel}完成！")
@@ -1185,6 +1218,14 @@ $depArrayItems
                 emit("❌ $tag ${actionLabel}失败，退出码: $exitCode")
             }
         } catch (e: Exception) {
+            CommandLogger.logResult(
+                tag = cmdTag,
+                command = commandList,
+                exitCode = -1,
+                durationMs = System.currentTimeMillis() - startMs,
+                output = outputSb.toString(),
+                error = e
+            )
             AppLogger.e(TAG, "❌ $tag ${actionLabel}出错: ${e.message}", e)
             emit("❌ ${actionLabel}出错: ${e.message}")
         }

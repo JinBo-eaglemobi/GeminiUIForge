@@ -16,6 +16,8 @@ import kotlinx.serialization.Serializable
  * @property atlasPowerOfTwo 是否将图集尺寸向上对齐至 2 的幂次方（默认 false，即默认启用紧凑 NPOT 尺寸）
  * @property atlasMetadataFormat 图集描述文件格式（默认 JSON）
  * @property atlasSingleMetadata 是否所有图集图片共用单个坐标配置文件（默认 true：1 个配置文件 + 多张图集图片；false：每张图集图片对应 1 个配置文件）
+ * @property mainPageId 游戏启动时加载的主入口界面 ID（对应根节点 type == "panel" 的界面，默认 "Main"）
+ * @property previewParams 运行预览时附加到 URL 的自定义查询参数列表（默认包含 gameId=1001 与 demo=1）
  */
 @Serializable
 data class UIExportConfig(
@@ -28,5 +30,61 @@ data class UIExportConfig(
     val atlasPadding: Int = 0,
     val atlasPowerOfTwo: Boolean = false,
     val atlasMetadataFormat: AtlasMetadataFormat = AtlasMetadataFormat.JSON,
-    val atlasSingleMetadata: Boolean = true
-)
+    val atlasSingleMetadata: Boolean = true,
+    val mainPageId: String = "Main",
+    val previewParams: List<PreviewUrlParam> = defaultPreviewParams()
+) {
+    /**
+     * 将已启用且键名非空的自定义参数编码并拼接到预览基础 URL 尾部。
+     */
+    fun buildPreviewUrl(baseUrl: String): String {
+        val query = buildPreviewQueryString()
+        if (query.isEmpty()) return baseUrl
+        val hashIndex = baseUrl.indexOf('#')
+        val mainPart = if (hashIndex >= 0) baseUrl.substring(0, hashIndex) else baseUrl
+        val hashPart = if (hashIndex >= 0) baseUrl.substring(hashIndex) else ""
+        val separator = when {
+            mainPart.endsWith("?") || mainPart.endsWith("&") -> ""
+            '?' in mainPart -> "&"
+            else -> "?"
+        }
+        return "$mainPart$separator$query$hashPart"
+    }
+
+    /**
+     * 生成不含前导 `?` 的 URL 查询参数串（供界面实时预览使用）。
+     */
+    fun buildPreviewQueryString(): String {
+        return previewParams
+            .filter { it.enabled && it.key.isNotBlank() }
+            .joinToString("&") { "${encodeUrlComponent(it.key.trim())}=${encodeUrlComponent(it.value.trim())}" }
+    }
+
+    companion object {
+        fun defaultPreviewParams(): List<PreviewUrlParam> = listOf(
+            PreviewUrlParam(key = "gameId", value = "1001", enabled = true),
+            PreviewUrlParam(key = "demo", value = "1", enabled = true)
+        )
+
+        private fun encodeUrlComponent(input: String): String {
+            if (input.isEmpty()) return ""
+            val bytes = input.encodeToByteArray()
+            val sb = StringBuilder(bytes.size)
+            for (b in bytes) {
+                val c = b.toInt() and 0xFF
+                val isUnreserved = (c in 'A'.code..'Z'.code) ||
+                    (c in 'a'.code..'z'.code) ||
+                    (c in '0'.code..'9'.code) ||
+                    c == '-'.code || c == '_'.code || c == '.'.code || c == '~'.code
+                if (isUnreserved) {
+                    sb.append(c.toChar())
+                } else {
+                    sb.append('%')
+                    sb.append("0123456789ABCDEF"[c ushr 4])
+                    sb.append("0123456789ABCDEF"[c and 0x0F])
+                }
+            }
+            return sb.toString()
+        }
+    }
+}

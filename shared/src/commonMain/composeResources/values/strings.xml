@@ -665,7 +665,7 @@
     <string name="uistudio_repair_done">Repair complete: created %1$d standalone pages. Double-click any component to edit.</string>
 
     <!-- UI Export & Game Project Unified Settings -->
-    <string name="export_settings_dialog_title">Game Project &amp; Export Settings</string>
+    <string name="export_settings_dialog_title">Project Config</string>
     <string name="export_settings_format_section">Pure-Code Resource Export Format</string>
     <string name="export_format_plain_title">Plain JSON Format</string>
     <string name="export_format_plain_desc">Outputs human-readable .json files following folder grouping rules (standalone pages in root, merged packages per folder).</string>
@@ -675,7 +675,7 @@
     <string name="export_format_binary_tag">95% Compressed</string>
     <string name="export_settings_btn_save">Save Settings</string>
     <string name="export_settings_btn_save_and_export">Save &amp; Export Now</string>
-    <string name="uistudio_export_settings_tip">Game Project &amp; Export Settings</string>
+    <string name="uistudio_export_settings_tip">Project Config</string>
     <string name="export_atlas_section_title">Texture Atlas Packing</string>
     <string name="export_atlas_toggle_label">Merge Assets into Atlas</string>
     <string name="export_atlas_toggle_desc">Pack sprite slices into a single atlas by default, automatically splitting into multiple atlas images when exceeding max size</string>
@@ -715,6 +715,33 @@
     <string name="view_drop_root_hint">Drop here to move to root (export as standalone JSON)</string>
     <string name="view_btn_new">New</string>
     <string name="view_btn_new_tip">Create view, folder, or add built-in template</string>
+    <string name="hierarchy_menu_convert_to_component">Convert to Component</string>
+    <string name="hierarchy_menu_replace_with_page">Replace</string>
+    <string name="hierarchy_menu_replace_section">Select Target Page</string>
+    <string name="hierarchy_menu_replace_empty">No other pages available</string>
+    <string name="replace_dialog_title">Replace Layer: %1$s</string>
+    <string name="replace_dialog_subtitle">Keep position (x, y) and reset other properties to target defaults</string>
+    <string name="replace_dialog_search_placeholder">Search pages, assets, or built-in modules...</string>
+    <string name="replace_dialog_tab_all">All</string>
+    <string name="replace_dialog_tab_pages">Pages</string>
+    <string name="replace_dialog_tab_assets">Assets</string>
+    <string name="replace_dialog_tab_builtin">Built-in</string>
+    <string name="replace_dialog_section_pages">Project Pages</string>
+    <string name="replace_dialog_section_assets">Asset Slices</string>
+    <string name="replace_dialog_section_builtin">Built-in Modules</string>
+    <string name="replace_dialog_empty_search">No matching replacement targets found</string>
+    <string name="replace_dialog_current_tag">Current</string>
+    <string name="replace_dialog_size_fmt">%1$d × %2$d</string>
+    <string name="property_type_subcomponent_readonly_tip">Layer component type is read-only here; set page extension type in View Page Properties</string>
+    <string name="uistudio_inspector_page_extension_type">Component Type</string>
+    <string name="uistudio_inspector_page_extension_tip">Set the extension component type of this page (None represents default Panel)</string>
+    <string name="page_ext_panel">(None)</string>
+    <string name="page_ext_button">Button</string>
+    <string name="page_ext_label">Label</string>
+    <string name="page_ext_progressbar">ProgressBar</string>
+    <string name="page_ext_scrollbar">ScrollBar</string>
+    <string name="page_ext_slider">Slider</string>
+    <string name="page_ext_combobox">ComboBox</string>
     <string name="action_delete">Delete</string>
     <string name="uistudio_views_title">Views</string>
     <string name="uistudio_search_views_placeholder">Search views...</string>
@@ -1030,4 +1057,26 @@
     <string name="traffic_copy_sig_tip">Copy complete thought signature text</string>
     <string name="traffic_copy_payload_tip">Copy complete unredacted string</string>
     <string name="traffic_copy_sig_btn">Copy Signature</string>
+
+    <!-- Project Config: Main Page & Preview URL Params -->
+    <string name="project_config_main_page_title">Main Entry Page (Main JSON)</string>
+    <string name="project_config_main_page_desc">Select the entry page loaded when the game starts (must be a panel-type page)</string>
+    <string name="project_config_main_page_select_tip">Select main entry page</string>
+    <string name="project_config_main_page_menu_title">Available Panel Pages</string>
+    <string name="project_config_main_page_empty">No pages available in current project</string>
+    <string name="project_config_main_page_root_folder">Root</string>
+    <string name="project_config_main_page_panel_badge">panel</string>
+    <string name="project_config_preview_params_title">Preview URL Query Parameters</string>
+    <string name="project_config_preview_params_desc">Appended to the game preview URL automatically and cached with the project</string>
+    <string name="project_config_preview_params_add">Add Parameter</string>
+    <string name="project_config_preview_params_add_tip">Add a custom URL query parameter</string>
+    <string name="project_config_preview_params_reset">Reset Defaults</string>
+    <string name="project_config_preview_params_reset_tip">Reset to default preview parameters (gameId=1001, demo=1)</string>
+    <string name="project_config_preview_params_key_hint">Key (e.g. gameId)</string>
+    <string name="project_config_preview_params_value_hint">Value (e.g. 1001)</string>
+    <string name="project_config_preview_params_delete_tip">Delete parameter</string>
+    <string name="project_config_preview_params_enable_tip">Enable or disable this parameter</string>
+    <string name="project_config_preview_params_empty">No custom parameters configured; preview URL will open without query parameters.</string>
+    <string name="project_config_preview_params_preview_label">Query suffix: </string>
+    <string name="project_config_preview_params_preview_none">(none)</string>
 </resources>

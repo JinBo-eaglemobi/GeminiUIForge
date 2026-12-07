@@ -14,6 +14,7 @@ import com.uiforge.service.atlas.AtlasPackerService
 import com.uiforge.service.atlas.AtlasSpriteInput
 import com.uiforge.ui.uistudio.model.UIAssetItem
 import com.uiforge.ui.uistudio.model.UIAssetLibrary
+import com.uiforge.utils.AppLogger
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
@@ -32,6 +33,8 @@ import java.util.zip.Deflater
  * 4. 程序绝对不参与业务代码 (Main.ts) 的篡改，绝对不参与编译打包与运行调度，代码与运行完全交由嵌入式 AI 自主执行！
  */
 object GameUiExportService {
+
+    private const val TAG = "GameUiExportService"
 
     /**
      * 检查导出目录中是否已存在当前选定格式对应的完整导出资源，且时间比当前项目最后修改时间更新。
@@ -52,9 +55,10 @@ object GameUiExportService {
     ): Boolean {
         if (!gameRootDir.exists() || !gameRootDir.isDirectory || pages.isEmpty()) return false
 
-        // 1. 校验 forge-game.json 中记录的导出格式与图集模式是否与当前配置一致
+        // 1. 校验 forge-game.json 中记录的导出格式、主入口界面与图集模式是否与当前配置一致
         val config = GameScaffoldService.readForgeGameConfig(gameRootDir)
         if (config?.exportManifest?.format != exportConfig.format) return false
+        if (config.exportManifest?.mainPageId != exportConfig.mainPageId) return false
         val hadAtlasFiles = config.exportManifest?.atlasFiles?.isNotEmpty() == true
         if (exportConfig.packAtlas != hadAtlasFiles) return false
 
@@ -163,13 +167,17 @@ object GameUiExportService {
         exportConfig: UIExportConfig = UIExportConfig(),
         onLog: (String) -> Unit = {}
     ): Result<Unit> = runCatching {
+        AppLogger.i(TAG, "开始导出 UI 静态资源: gameRoot=${gameRootDir.absolutePath}, pageId=${page.id}, totalPages=${allPages.size}, format=${exportConfig.format.name}")
         if (!gameRootDir.exists() || !gameRootDir.isDirectory) {
             error("游戏项目根目录不存在: ${gameRootDir.absolutePath}")
         }
 
         val pagesToExport = if (allPages.isNotEmpty()) allPages else listOf(page)
-        val mainPageId = pagesToExport.find { it.id.equals("Main", ignoreCase = true) }?.id ?: page.id
-        onLog("🚀 开始导出 UI Studio 静态界面资源 (格式: ${exportConfig.format.name}, 页面数: ${pagesToExport.size})...")
+        val mainPage = pagesToExport.find { it.id == exportConfig.mainPageId }
+            ?: pagesToExport.find { it.id.equals("Main", ignoreCase = true) }
+            ?: page
+        val mainPageId = mainPage.id
+        onLog("🚀 开始导出 UI Studio 静态界面资源 (格式: ${exportConfig.format.name}, 页面数: ${pagesToExport.size}, 主入口: $mainPageId)...")
 
         // 1. 解析有效导出目录（默认归入 build/assets/{gameDir}/ 与 res.js 同目录）
         val dirs = resolveEffectiveExportDirs(gameRootDir, exportConfig)
@@ -308,17 +316,31 @@ object GameUiExportService {
         val layoutMap = mutableMapOf<String, JsonObject>()
         val jsonSerializer = Json { prettyPrint = true; encodeDefaults = true }
 
+        val folderMap = viewFolders.associateBy { it.id }
+        val bundledPageIds: Set<String> = pagesToExport
+            .filter { resolveRootViewFolder(it.folderId, folderMap) != null }
+            .map { it.id }
+            .toSet()
+
         for (p in pagesToExport) {
-            val pageJson = serializePageToJson(p, blockAssetNames, serializeLayoutDir)
+            val pageJson = serializePageToJson(p, blockAssetNames, serializeLayoutDir, bundledPageIds)
             val pathKey = "${dirs.layoutDirRelToBuild}/${p.id}.json"
             layoutMap[pathKey] = pageJson
         }
 
+        // 校验选定的主入口界面根节点 type 必须为 "panel"
+        val mainPageType = layoutMap["${dirs.layoutDirRelToBuild}/${mainPageId}.json"]
+            ?.get("type")?.jsonPrimitive?.contentOrNull
+        if (mainPageType != "panel") {
+            error("主入口界面 '$mainPageId' 的根类型必须为 panel，当前为: ${mainPageType ?: "unknown"}")
+        }
+
         // 5. 按逻辑文件夹规则分流（根目录独立单包；同根文件夹含子文件夹强制合包），再按明文/二进制编码输出
-        val folderMap = viewFolders.associateBy { it.id }
         val standalonePagePaths = mutableListOf<String>()
         val folderBundlesMap = mutableMapOf<String, String>()
         val exportedPagePaths = mutableListOf<String>()
+        var mainBundleUrl = ""
+        var mainLayoutKey = ""
         val isBinary = exportConfig.format == UIExportFormat.BINARY
         val ext = if (isBinary) "bin" else "json"
 
@@ -347,6 +369,10 @@ object GameUiExportService {
             }
             standalonePagePaths.add(relPath)
             exportedPagePaths.add(relPath)
+            if (p.id == mainPageId) {
+                mainBundleUrl = relPath
+                mainLayoutKey = relPath
+            }
             onLog("📄 [根目录独立单页] 生成布局 ($ext): build/$relPath")
         }
 
@@ -375,6 +401,10 @@ object GameUiExportService {
             }
             folderBundlesMap[safeFolderName] = relPath
             exportedPagePaths.add(relPath)
+            if (groupPages.any { it.id == mainPageId }) {
+                mainBundleUrl = relPath
+                mainLayoutKey = mainPageId
+            }
             onLog("📦 [文件夹强制合包] ${rootFolder.name} (${groupPages.size} 个视图, $ext) -> build/$relPath")
         }
 
@@ -387,6 +417,9 @@ object GameUiExportService {
             isBinary = isBinary,
             layoutDir = dirs.layoutDirRelToBuild,
             assetDir = "${dirs.assetDirRelToBuild}/",
+            mainPageId = mainPageId,
+            mainBundleUrl = mainBundleUrl,
+            mainLayoutKey = mainLayoutKey,
             standalonePages = standalonePagePaths,
             folderBundles = folderBundlesMap,
             onLog = onLog
@@ -449,6 +482,8 @@ object GameUiExportService {
         }
 
         onLog("🎉 UI 静态资源导出完成！具体的业务逻辑代码与运行由嵌入式 AI 自主执行。")
+    }.onFailure { e ->
+        AppLogger.e(TAG, "UI 静态资源导出失败 (gameRoot=${gameRootDir.absolutePath}): ${e.message}", e)
     }
 
     private fun collectAssetItems(library: UIAssetLibrary, map: MutableMap<String, UIAssetItem>) {
@@ -481,6 +516,9 @@ object GameUiExportService {
         isBinary: Boolean,
         layoutDir: String,
         assetDir: String,
+        mainPageId: String,
+        mainBundleUrl: String,
+        mainLayoutKey: String,
         standalonePages: List<String>,
         folderBundles: Map<String, String>,
         onLog: (String) -> Unit
@@ -510,6 +548,9 @@ object GameUiExportService {
                 put("format", formatName)
                 put("layoutDir", layoutDir)
                 put("assetDir", assetDir)
+                put("mainPageId", mainPageId)
+                put("mainBundleUrl", mainBundleUrl)
+                put("mainLayoutKey", mainLayoutKey)
                 put("standalonePages", JsonArray(standalonePages.map { JsonPrimitive(it) }))
                 put("folderBundles", buildJsonObject {
                     folderBundles.forEach { (k, v) -> put(k, v) }
@@ -649,8 +690,9 @@ if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
     fun serializePageToJson(
         page: UIStudioPage,
         assetNameMap: Map<String, String>,
-        layoutDir: String = "res/layout"
-    ): JsonObject = GameUiLayoutSerializer.serializePageToJson(page, assetNameMap, layoutDir)
+        layoutDir: String = "res/layout",
+        bundledPageIds: Set<String> = emptySet()
+    ): JsonObject = GameUiLayoutSerializer.serializePageToJson(page, assetNameMap, layoutDir, bundledPageIds)
 
     /**
      * 递归将单个 UIStudioBlock 序列化为符合 UIFactory 标准的 JsonObject
@@ -658,8 +700,9 @@ if (mainPanel && fgui.GRoot && fgui.GRoot.inst) {
     fun serializeBlockToJson(
         block: UIStudioBlock,
         assetNameMap: Map<String, String>,
-        layoutDir: String = "res/layout"
-    ): JsonObject = GameUiLayoutSerializer.serializeBlockToJson(block, assetNameMap, layoutDir)
+        layoutDir: String = "res/layout",
+        bundledPageIds: Set<String> = emptySet()
+    ): JsonObject = GameUiLayoutSerializer.serializeBlockToJson(block, assetNameMap, layoutDir, bundledPageIds)
 
     /**
      * 将原始合包 JSON 字节流封包为标准的 28 字节头部 + Raw-Deflate 高压二进制文件流 (ui_bundle.bin)。

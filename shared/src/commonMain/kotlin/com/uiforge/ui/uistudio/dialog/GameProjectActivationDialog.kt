@@ -3,7 +3,9 @@ package com.uiforge.ui.uistudio.dialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -32,6 +34,8 @@ import com.uiforge.ui.uistudio.dialog.component.ActivationLogConsole
 import com.uiforge.ui.uistudio.dialog.component.ActivationProjectSection
 import com.uiforge.ui.uistudio.dialog.component.AtlasExportConfigSection
 import com.uiforge.ui.uistudio.dialog.component.ExportFormatCard
+import com.uiforge.ui.uistudio.dialog.component.MainPageConfigSection
+import com.uiforge.ui.uistudio.dialog.component.PreviewParamsConfigSection
 import com.uiforge.utils.rememberFilePicker
 import org.jetbrains.compose.resources.stringResource
 import uiforge.composeapp.generated.resources.*
@@ -75,6 +79,8 @@ fun GameProjectActivationDialog(
     var atlasPowerOfTwo by remember { mutableStateOf(existingExportConfig.atlasPowerOfTwo) }
     var atlasMetadataFormat by remember { mutableStateOf(existingExportConfig.atlasMetadataFormat) }
     var atlasSingleMetadata by remember { mutableStateOf(existingExportConfig.atlasSingleMetadata) }
+    var mainPageId by remember { mutableStateOf(existingExportConfig.mainPageId) }
+    var previewParams by remember { mutableStateOf(existingExportConfig.previewParams) }
     var isConsoleFullscreen by remember { mutableStateOf(false) }
     val copyToClipboard = rememberClipboardAction()
 
@@ -158,73 +164,95 @@ fun GameProjectActivationDialog(
                 verticalArrangement = Arrangement.spacedBy(spacing.medium)
             ) {
                 if (!isConsoleFullscreen) {
-                    // 顶部说明提示条（Unity / Figma 工业中性深炭灰风格）
-                    Surface(
-                        shape = RoundedCornerShape(spacing.small),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = spacing.dialogContentMaxHeight)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(spacing.medium)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(spacing.small),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(spacing.small)
+                        // 顶部说明提示条（Unity / Figma 工业中性深炭灰风格）
+                        Surface(
+                            shape = RoundedCornerShape(spacing.small),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f))
                         ) {
-                            Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(spacing.iconStandardSize))
-                            Text(stringResource(Res.string.game_activation_dialog_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(spacing.small),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(spacing.small)
+                            ) {
+                                Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(spacing.iconStandardSize))
+                                Text(stringResource(Res.string.game_activation_dialog_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
-                    }
 
-                    // 板块一：游戏工程关联物理路径与智能特征探测
-                    ActivationProjectSection(
-                        inputProjectName = inputProjectName, onProjectNameChange = { inputProjectName = it },
-                        inputParentPath = inputParentPath, onParentPathChange = { inputParentPath = it },
-                        finalProjectDirectory = finalProjectDirectory, isPathValid = isPathValid,
-                        pathErrorMsg = pathErrorMsg, isActivating = isActivating, inspection = inspection,
-                        onPickDirectory = dirPicker, onCopyFullPath = { text, toast -> copyToClipboard(text, toast) }
-                    )
-
-                    // 板块二：纯代码 UIFactory 资源导出格式定制
-                    Text(
-                        text = stringResource(Res.string.export_settings_format_section),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
-                        ExportFormatCard(
-                            title = stringResource(Res.string.export_format_plain_title),
-                            description = stringResource(Res.string.export_format_plain_desc),
-                            icon = Icons.Default.Description,
-                            tag = stringResource(Res.string.export_format_plain_tag),
-                            isSelected = selectedFormat == UIExportFormat.PLAIN_JSON,
-                            onClick = { selectedFormat = UIExportFormat.PLAIN_JSON },
-                            modifier = Modifier.weight(1f)
+                        // 板块一：游戏工程关联物理路径与智能特征探测
+                        ActivationProjectSection(
+                            inputProjectName = inputProjectName, onProjectNameChange = { inputProjectName = it },
+                            inputParentPath = inputParentPath, onParentPathChange = { inputParentPath = it },
+                            finalProjectDirectory = finalProjectDirectory, isPathValid = isPathValid,
+                            pathErrorMsg = pathErrorMsg, isActivating = isActivating, inspection = inspection,
+                            onPickDirectory = dirPicker, onCopyFullPath = { text, toast -> copyToClipboard(text, toast) }
                         )
-                        ExportFormatCard(
-                            title = stringResource(Res.string.export_format_binary_title),
-                            description = stringResource(Res.string.export_format_binary_desc),
-                            icon = Icons.Default.Bolt,
-                            tag = stringResource(Res.string.export_format_binary_tag),
-                            isSelected = selectedFormat == UIExportFormat.BINARY,
-                            onClick = { selectedFormat = UIExportFormat.BINARY },
-                            modifier = Modifier.weight(1f)
+
+                        // 板块二：主入口界面 (Main JSON, type == panel) 选择与持久化缓存
+                        MainPageConfigSection(
+                            pages = currentProject?.studioPages.orEmpty(),
+                            folders = currentProject?.studioViewFolders.orEmpty(),
+                            selectedMainPageId = mainPageId,
+                            onMainPageChange = { mainPageId = it }
+                        )
+
+                        // 板块三：运行预览 URL 参数配置与缓存
+                        PreviewParamsConfigSection(
+                            params = previewParams,
+                            onParamsChange = { previewParams = it }
+                        )
+
+                        // 板块四：纯代码 UIFactory 资源导出格式定制
+                        Text(
+                            text = stringResource(Res.string.export_settings_format_section),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+                            ExportFormatCard(
+                                title = stringResource(Res.string.export_format_plain_title),
+                                description = stringResource(Res.string.export_format_plain_desc),
+                                icon = Icons.Default.Description,
+                                tag = stringResource(Res.string.export_format_plain_tag),
+                                isSelected = selectedFormat == UIExportFormat.PLAIN_JSON,
+                                onClick = { selectedFormat = UIExportFormat.PLAIN_JSON },
+                                modifier = Modifier.weight(1f)
+                            )
+                            ExportFormatCard(
+                                title = stringResource(Res.string.export_format_binary_title),
+                                description = stringResource(Res.string.export_format_binary_desc),
+                                icon = Icons.Default.Bolt,
+                                tag = stringResource(Res.string.export_format_binary_tag),
+                                isSelected = selectedFormat == UIExportFormat.BINARY,
+                                onClick = { selectedFormat = UIExportFormat.BINARY },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        // 板块五：图集打包导出选项
+                        AtlasExportConfigSection(
+                            packAtlas = packAtlas,
+                            onPackAtlasChange = { packAtlas = it },
+                            atlasMaxSize = atlasMaxSize,
+                            onAtlasMaxSizeChange = { atlasMaxSize = it },
+                            atlasPadding = atlasPadding,
+                            onAtlasPaddingChange = { atlasPadding = it },
+                            atlasPowerOfTwo = atlasPowerOfTwo,
+                            onAtlasPowerOfTwoChange = { atlasPowerOfTwo = it },
+                            atlasMetadataFormat = atlasMetadataFormat,
+                            onAtlasMetadataFormatChange = { atlasMetadataFormat = it },
+                            atlasSingleMetadata = atlasSingleMetadata,
+                            onAtlasSingleMetadataChange = { atlasSingleMetadata = it }
                         )
                     }
-
-                    // 板块三：图集打包导出选项
-                    AtlasExportConfigSection(
-                        packAtlas = packAtlas,
-                        onPackAtlasChange = { packAtlas = it },
-                        atlasMaxSize = atlasMaxSize,
-                        onAtlasMaxSizeChange = { atlasMaxSize = it },
-                        atlasPadding = atlasPadding,
-                        onAtlasPaddingChange = { atlasPadding = it },
-                        atlasPowerOfTwo = atlasPowerOfTwo,
-                        onAtlasPowerOfTwoChange = { atlasPowerOfTwo = it },
-                        atlasMetadataFormat = atlasMetadataFormat,
-                        onAtlasMetadataFormatChange = { atlasMetadataFormat = it },
-                        atlasSingleMetadata = atlasSingleMetadata,
-                        onAtlasSingleMetadataChange = { atlasSingleMetadata = it }
-                    )
                 } else {
                     // 全屏模式下展示紧凑单行状态摘要
                     Surface(
@@ -303,7 +331,9 @@ fun GameProjectActivationDialog(
                 atlasPadding = atlasPadding,
                 atlasPowerOfTwo = atlasPowerOfTwo,
                 atlasMetadataFormat = atlasMetadataFormat,
-                atlasSingleMetadata = atlasSingleMetadata
+                atlasSingleMetadata = atlasSingleMetadata,
+                mainPageId = mainPageId,
+                previewParams = previewParams
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {

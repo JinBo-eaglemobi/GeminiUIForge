@@ -83,6 +83,7 @@ class UIStudioViewModel {
      * @param project 传入的工程对象，若为 null 则自动创建默认空白工程
      */
     fun loadProject(project: ProjectState?) {
+        canvasEditor.clearUnsavedTypeCache()
         val rawProject = project ?: createDefaultBlankProject("NewUIStudioProject", 1920f, 1080f)
         val effectiveProject = pageManager.healStudioPagesAndComponents(rawProject)
         val firstPage = effectiveProject.studioPages.firstOrNull()
@@ -285,6 +286,7 @@ class UIStudioViewModel {
                 viewport.saveViewportCache(proj.projectId)
                 viewport.saveWorkspaceLayout(proj.projectId)
                 val now = getCurrentTimeMillis()
+                canvasEditor.clearUnsavedTypeCache()
                 state = state.copy(
                     project = state.project?.copy(updatedAt = now),
                     isDirty = false,

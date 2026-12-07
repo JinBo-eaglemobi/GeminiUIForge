@@ -76,33 +76,86 @@ object SystemElevationHelper {
     fun isAdministrator(): Boolean {
         if (!hostOs.isWindows) {
             // macOS / Linux 下通过 uid 判断 (root 为 0)
+            val cmd = listOf("id", "-u")
+            val startMs = System.currentTimeMillis()
+            CommandLogger.logStart("SystemElevation", cmd)
             return try {
-                val proc = ProcessBuilder("id", "-u").start()
+                val proc = ProcessBuilder(cmd).start()
                 val uid = proc.inputStream.bufferedReader().readLine()?.trim()
-                proc.waitFor()
+                val exitCode = proc.waitFor()
+                CommandLogger.logResult(
+                    tag = "SystemElevation",
+                    command = cmd,
+                    exitCode = exitCode,
+                    durationMs = System.currentTimeMillis() - startMs,
+                    output = uid.orEmpty()
+                )
                 uid == "0"
             } catch (e: Exception) {
+                CommandLogger.logResult(
+                    tag = "SystemElevation",
+                    command = cmd,
+                    exitCode = -1,
+                    durationMs = System.currentTimeMillis() - startMs,
+                    error = e
+                )
                 true
             }
         }
 
         // Windows 平台：fltmc (筛选器管理器控制程序) 只有管理员身份方可正常执行，退出码为 0
         // 普通受限权限下退出码为 1 并抛出拒绝访问，耗时 < 30ms，纯 Windows 原生自带
+        val fltmcCmd = listOf("fltmc")
+        val fltmcStartMs = System.currentTimeMillis()
+        CommandLogger.logStart("SystemElevation", fltmcCmd)
         return try {
-            val proc = ProcessBuilder("fltmc")
+            val proc = ProcessBuilder(fltmcCmd)
                 .redirectErrorStream(true)
                 .start()
+            val output = proc.inputStream.bufferedReader().readText().trim()
             val exitCode = proc.waitFor()
+            CommandLogger.logResult(
+                tag = "SystemElevation",
+                command = fltmcCmd,
+                exitCode = exitCode,
+                durationMs = System.currentTimeMillis() - fltmcStartMs,
+                output = output
+            )
             exitCode == 0
         } catch (e: Exception) {
+            CommandLogger.logResult(
+                tag = "SystemElevation",
+                command = fltmcCmd,
+                exitCode = -1,
+                durationMs = System.currentTimeMillis() - fltmcStartMs,
+                error = e
+            )
             // 备用探测：net session 同样需要管理员权限
+            val netCmd = listOf("net", "session")
+            val netStartMs = System.currentTimeMillis()
+            CommandLogger.logStart("SystemElevation", netCmd)
             try {
-                val proc = ProcessBuilder("net", "session")
+                val proc = ProcessBuilder(netCmd)
                     .redirectErrorStream(true)
                     .start()
+                val output = proc.inputStream.bufferedReader().readText().trim()
                 val exitCode = proc.waitFor()
+                CommandLogger.logResult(
+                    tag = "SystemElevation",
+                    command = netCmd,
+                    exitCode = exitCode,
+                    durationMs = System.currentTimeMillis() - netStartMs,
+                    output = output
+                )
                 exitCode == 0
             } catch (e2: Exception) {
+                CommandLogger.logResult(
+                    tag = "SystemElevation",
+                    command = netCmd,
+                    exitCode = -1,
+                    durationMs = System.currentTimeMillis() - netStartMs,
+                    error = e2
+                )
                 // 若系统严重受限无法调用上述命令，则保守放行避免死锁
                 false
             }
@@ -166,16 +219,37 @@ object SystemElevationHelper {
             }
 
             AppLogger.i("SystemElevation", "🚀 正在调起 Windows UAC 请求全局管理员权限...")
-            val pb = ProcessBuilder("powershell", "-NoProfile", "-NonInteractive", "-Command", powershellScript)
+            val cmd = listOf("powershell", "-NoProfile", "-NonInteractive", "-Command", powershellScript)
+            val startMs = System.currentTimeMillis()
+            CommandLogger.logStart("SystemElevation", cmd)
+            val pb = ProcessBuilder(cmd)
             pb.environment()[ELEVATION_ENV_KEY] = "1"
-            val proc = pb.start()
+            val proc = try {
+                pb.start()
+            } catch (e: Exception) {
+                CommandLogger.logResult(
+                    tag = "SystemElevation",
+                    command = cmd,
+                    exitCode = -1,
+                    durationMs = System.currentTimeMillis() - startMs,
+                    error = e
+                )
+                throw e
+            }
+            val errorMsg = proc.errorStream.bufferedReader().readText().trim()
             val exitCode = proc.waitFor()
+            CommandLogger.logResult(
+                tag = "SystemElevation",
+                command = cmd,
+                exitCode = exitCode,
+                durationMs = System.currentTimeMillis() - startMs,
+                output = errorMsg
+            )
 
             if (exitCode == 0) {
                 AppLogger.i("SystemElevation", "✅ 已成功通过 UAC 拉起具有管理员权限的新进程！")
                 true
             } else {
-                val errorMsg = proc.errorStream.bufferedReader().readText().trim()
                 AppLogger.w("SystemElevation", "⚠️ 用户取消了 UAC 管理员提权或提权执行受限 (Code: $exitCode): $errorMsg")
                 false
             }

@@ -118,7 +118,13 @@ fun main(args: Array<String>) {
                         // 设置防无限循环标记
                         env["UIFORGE_TRAMPOLINE"] = "1"
 
-                        pb.start()
+                        try {
+                            pb.start()
+                            com.uiforge.utils.CommandLogger.logLaunch("DesktopMain", command)
+                        } catch (e: Exception) {
+                            com.uiforge.utils.CommandLogger.logLaunch("DesktopMain", command, error = e)
+                            throw e
+                        }
                         kotlin.system.exitProcess(0)
                     }
                 }

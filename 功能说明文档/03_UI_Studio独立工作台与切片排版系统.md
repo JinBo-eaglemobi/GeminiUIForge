@@ -97,7 +97,7 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
 - **标题栏右侧原位批量操作栏 (`UIStudioAssetBatchBar`)**：多选（>1）时保持标题栏左侧图标、标题与总数徽章不动，直接将标题栏右侧常规工具按钮组原位替换为紧凑内联批量操作条（`AppShapes.small`、`spacing.inspectorFieldHeight`），展示已选 N 项徽章、全选、取消多选（`Esc`）与批量删除按钮，彻底避免列表纵向抖动；
 - **Windows 物理键盘 Delete 极速删除**：焦点位于素材面板时，按下物理 `Key.Delete` 键一键唤起批量删除二次确认弹窗；
 - **专属右键多选上下文菜单与光标跟随锚定**：在素材文件夹或素材切片上右键时，弹出菜单通过 `CursorMenuAnchor` 跟随鼠标点击坐标就近弹出，点击行尾 `MoreVert` 按钮时锚定于按钮下方；在已多选素材上右键保留多选集合并弹出批量操作菜单，支持批量彻底删除、批量跨文件夹移动（`moveAssetsToFolder`）、全选与取消选择；
-- **图层层级树右键与更多按钮对齐 (`UIStudioHierarchyItem`)**：图层层级节点同样支持右键跟随光标点击坐标弹出菜单（及 `MoreVert` 按钮下方就近锚定），保持图层图标与标题既有左对齐缩进不变；
+- **图层层级树类型图标、右键「转换成组件 / 替换」与页面扩展类型 (`UIStudioHierarchyItem`、`ReplaceBlockDialog` & `UIStudioMainViewInspector`)**：图层层级节点左侧统一显示组件类型图标（`block.type.getIcon()`，不再直接覆盖原图缩略图，使 `IMAGE` 与 `LOADER` 等类型一目了然）；支持右键跟随光标点击坐标弹出菜单（及 `MoreVert` 按钮下方就近锚定），保持图层图标与标题既有左对齐缩进不变；右键菜单提供「转换成组件」（将当前页面直接图元封装为独立 `panel` 类型子组件页面，内部坐标归零、新组件宽高等于原图层宽高）与「替换」（弹出 `ReplaceBlockDialog` 搜索选择弹窗，默认选中「全部」标签，支持跨工程页面、素材库切片缩略图与 13 类内置基础模块实时过滤并一键替换，保留原图元坐标 `(x, y)`，宽高与属性按目标对象还原默认）；页面扩展组件类型（默认 `panel` 即「(无)」，可选 `button`/`label`/`progressbar`/`scrollbar`/`slider`/`combobox`）在右侧「视图页面属性」检查器的「组件类型」下拉框中设置；右侧图层「组件属性」面板中的「组件类型」一律只读展示（`enabled = false`）；
 - **二次确认防误触**：批量删除强制弹出 `AppConfirmDialog`，经用户授权后物理抹除磁盘文件并即时原子刷盘。
 
 ### 5. 素材切片拖拽排版与画布交互
@@ -138,6 +138,10 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
     10. **`SCROLL_BAR` (滚动条)**：配置固定滑块尺寸与微调箭头；
     11. **`COMPONENT` (容器组件)**：配置一维流式排版模型（vertical/horizontal/none）、流间距 `gap`、折行 `flexWrap`、交叉轴/主轴对齐约束、滚动与背景色；
     12. **`IMAGE` (图片图元)**：配置缩放拉伸模式与九宫格切边拉伸数据（sizeGrid 四周固定边距）。
+- **组件类型无损切换缓存与画布差异化实时渲染 (`BlockPropertyConverter` & `unsavedTypeCache`)**：
+  - **跨类型属性智能迁移**：在属性检查器切换组件类型时，自动通过 `BlockPropertyConverter` 尽量迁移同名或等价属性（如 `IMAGE` ➔ `LOADER` 自动从工程素材库解析当前切片文件名并写入 `LoaderProperties.url`、默认 `fill = "scalefree"`；`TEXT` ↔ `INPUT` ↔ `BUTTON` 迁移文本/字号/颜色/对齐；`PROGRESS_BAR` ↔ `SLIDER` 迁移 `value`/`max`；`COMPONENT` ↔ `LIST` 迁移 `gap`/`layout`/`overflow`），不支持的字段自动使用目标类型默认值；
+  - **未保存前无损缓存**：在 `CanvasEditorDelegate` 维护会话级 `unsavedTypeCache`（按 `(pageId, blockId, UIBlockType)` 存储快照）。未保存前在任意类型间反复切换时，原始类型与原始数据（含 `assetHash`/`properties`/`text`/`targetPageId`/`children`）无损保留，切回原类型即刻 1:1 还原，且全程接入撤销重做快照栈；仅当工程通过 `saveProject` 成功持久化落盘或重新加载新工程（`loadProject`）时才清空缓存；
+  - **画布差异化实时渲染 (`UIStudioBlockItem`)**：`LOADER` 根据 `url` 动态解析工程素材切片并按 `fill`（`none`/`scale`/`scalefree`/`scaleMatchWidth`/`scaleMatchHeight`）、`align`/`verticalAlign` 与 `clip` 裁剪规则实时渲染；`TEXT`、`INPUT`、`PROGRESS_BAR`、`SLIDER`、`SPINE`、`SCROLL_BAR`、`COMBO_BOX` 均在画布呈现各自真实的字体/颜色/对齐/进度条/滑块等预览形态。
 - **即时持久化与撤销快照**：
   - 修改面板中任何配置参数，通过 `updateBlockProperties` 即时更新图元树并标脏，且完整纳入撤销重做（Undo/Redo）快照栈。
 

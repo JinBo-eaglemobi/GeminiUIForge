@@ -83,6 +83,12 @@ fun <T> DropdownInputField(
     ) {
         if (streamlined && readOnly) {
             val capsuleShape = RoundedCornerShape(spacing.inspectorFieldCornerRadius)
+            val contentAlpha = if (enabled) 1f else 0.48f
+            val activeTint = if (value.isNotBlank()) {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha)
+            } else {
+                MaterialTheme.colorScheme.outline.copy(alpha = contentAlpha)
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -90,10 +96,18 @@ fun <T> DropdownInputField(
                     .fillMaxWidth()
                     .height(spacing.inspectorFieldHeight)
                     .clip(capsuleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f))
+                    .background(
+                        MaterialTheme.colorScheme.surfaceContainerHighest.copy(
+                            alpha = if (enabled) 0.45f else 0.25f
+                        )
+                    )
                     .border(
-                        width = if (expanded) 1.dp else 0.8.dp,
-                        color = if (expanded) MaterialTheme.colorScheme.selectedBorder else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                        width = if (expanded && enabled) 1.dp else 0.8.dp,
+                        color = if (expanded && enabled) {
+                            MaterialTheme.colorScheme.selectedBorder
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (enabled) 0.35f else 0.2f)
+                        },
                         shape = capsuleShape
                     )
                     .clickable(enabled = enabled && hasMenu) { expanded = !expanded }
@@ -109,7 +123,7 @@ fun <T> DropdownInputField(
                         Icon(
                             imageVector = leadingIcon,
                             contentDescription = null,
-                            tint = if (value.isNotBlank()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+                            tint = activeTint,
                             modifier = Modifier.size(spacing.inspectorInlineIconSize)
                         )
                     }
@@ -119,7 +133,7 @@ fun <T> DropdownInputField(
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                         style = (textStyle ?: dynamicBodyStyle).copy(
-                            color = if (value.isNotBlank()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
+                            color = activeTint
                         )
                     )
                 }
@@ -138,7 +152,7 @@ fun <T> DropdownInputField(
                         )
                         Spacer(Modifier.width(spacing.inspectorControlGap))
                     }
-                    if (hasMenu) {
+                    if (hasMenu && enabled) {
                         Icon(
                             imageVector = if (expanded) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown,
                             contentDescription = null,

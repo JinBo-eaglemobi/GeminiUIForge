@@ -19,6 +19,8 @@ import com.uiforge.ui.component.ToastType
 import com.uiforge.ui.uistudio.DragRemoveLastChildContext
 import com.uiforge.ui.uistudio.UIStudioHistoryEntry
 import com.uiforge.ui.uistudio.UIStudioState
+import com.uiforge.ui.uistudio.model.TypeSwitchCacheKey
+import com.uiforge.ui.uistudio.model.TypeSwitchSnapshot
 import com.uiforge.utils.Toast
 import com.uiforge.utils.bindParents
 import com.uiforge.utils.calculateBlockAbsoluteBounds
@@ -42,6 +44,20 @@ class CanvasEditorDelegate(
     private var state: UIStudioState
         get() = getState()
         set(value) = setState(value)
+
+    /**
+     * 未保存前的组件类型切换快照缓存：
+     * 只要未执行显式保存，在各类型之间来回切换时均无损保留原始类型与历史属性数据；
+     * 仅在保存落盘或切换工程后清空。
+     */
+    private val unsavedTypeCache = mutableMapOf<TypeSwitchCacheKey, TypeSwitchSnapshot>()
+
+    /**
+     * 清空未保存的类型切换缓存（仅在项目显式保存成功或加载新项目时调用）。
+     */
+    fun clearUnsavedTypeCache() {
+        unsavedTypeCache.clear()
+    }
 
     /**
      * 递归遍历并更新模块树中的目标图元。
@@ -641,14 +657,235 @@ class CanvasEditorDelegate(
         val view = state.currentView ?: return
         val existingBlock = view.blocks.findBlockById(blockId) as? UIStudioBlock ?: return
         if (existingBlock.type == newType) return
-        val updatedBlocks = updateBlockInTreeRecursively(view.blocks, blockId) {
-            val newDefaultProps = createDefaultPropertiesForType(newType)
-            it.copy(type = newType, properties = newDefaultProps)
+
+        saveSnapshot("切换组件类型")
+
+        // 1. 缓存当前类型的完整属性与引用快照，未保存前切回原类型时可无损恢复
+        unsavedTypeCache[TypeSwitchCacheKey(view.id, blockId, existingBlock.type)] = TypeSwitchSnapshot(
+            properties = existingBlock.properties,
+            assetHash = existingBlock.assetHash,
+            targetPageId = existingBlock.targetPageId
+        )
+
+        // 2. 若目标类型在本次未保存会话中已有缓存，优先恢复；否则执行跨类型智能属性迁移
+        val cachedTarget = unsavedTypeCache[TypeSwitchCacheKey(view.id, blockId, newType)]
+        val assetItems = state.assetLibrary.items
+        val updatedBlocks = updateBlockInTreeRecursively(view.blocks, blockId) { block ->
+            if (cachedTarget != null) {
+                block.copy(
+                    type = newType,
+                    properties = cachedTarget.properties,
+                    assetHash = cachedTarget.assetHash,
+                    targetPageId = cachedTarget.targetPageId
+                )
+            } else {
+                val migratedProps = BlockPropertyConverter.convert(block, newType, assetItems)
+                val resolvedHash = BlockPropertyConverter.resolveAssetHash(block, newType, assetItems)
+                block.copy(
+                    type = newType,
+                    properties = migratedProps,
+                    assetHash = resolvedHash
+                )
+            }
         }.bindParents()
         val updatedPages = state.project?.studioPages?.map {
             if (it.id == view.id) it.copy(blocks = updatedBlocks) else it
         } ?: return
         state = state.copy(project = state.project?.copy(studioPages = updatedPages), dirtyPageIds = state.dirtyPageIds + view.id)
+    }
+
+    /**
+     * 使用工程中已有的指定页面替换当前图元：
+     * 仅保留原图元位置坐标 (x, y)，其余属性（宽高按目标页面默认宽高、默认值、targetPageId 等）全部还原默认。
+     */
+    fun replaceBlockWithPage(
+        blockId: String,
+        targetPageId: String,
+        repo: TemplateRepository = TemplateRepository()
+    ) {
+        val proj = state.project ?: return
+        val view = state.currentView ?: return
+        if (targetPageId == view.id) return
+        val targetPage = proj.studioPages.find { it.id == targetPageId } ?: return
+        val existingBlock = view.blocks.findBlockById(blockId) as? UIStudioBlock ?: return
+
+        saveSnapshot("替换组件页面")
+
+        val originX = existingBlock.bounds.left
+        val originY = existingBlock.bounds.top
+        val newW = targetPage.width.coerceAtLeast(1f)
+        val newH = targetPage.height.coerceAtLeast(1f)
+        val updatedBlocks = updateBlockInTreeRecursively(view.blocks, blockId) { block ->
+            UIStudioBlock(
+                id = block.id,
+                type = UIBlockType.COMPONENT,
+                bounds = SerialRect(originX, originY, originX + newW, originY + newH),
+                properties = BlockProperties.ViewProperties(),
+                children = emptyList(),
+                targetPageId = targetPage.id,
+                parent = block.parent,
+                isVisible = block.isVisible,
+                isLocked = block.isLocked
+            )
+        }.bindParents()
+
+        updateViewBlocksAndSave(view.id, updatedBlocks, repo)
+        Toast.show("已替换为页面组件: ${targetPage.id}", ToastType.SUCCESS)
+    }
+
+    /**
+     * 使用素材库中的指定素材切片替换当前图元：
+     * 仅保留原图元位置坐标 (x, y)，类型重置为 IMAGE，宽高按素材原始尺寸，其余属性还原默认。
+     */
+    fun replaceBlockWithAsset(
+        blockId: String,
+        assetHash: String,
+        repo: TemplateRepository = TemplateRepository()
+    ) {
+        val view = state.currentView ?: return
+        val asset = state.assetLibrary.items.find { it.hash == assetHash } ?: return
+        saveSnapshot("替换为素材切片")
+
+        val originX = (view.blocks.findBlockById(blockId) as? UIStudioBlock)?.bounds?.left ?: return
+        val originY = (view.blocks.findBlockById(blockId) as? UIStudioBlock)?.bounds?.top ?: return
+        val newW = asset.width.toFloat().coerceAtLeast(1f)
+        val newH = asset.height.toFloat().coerceAtLeast(1f)
+
+        val updatedBlocks = updateBlockInTreeRecursively(view.blocks, blockId) { block ->
+            UIStudioBlock(
+                id = block.id,
+                type = UIBlockType.IMAGE,
+                bounds = SerialRect(originX, originY, originX + newW, originY + newH),
+                assetHash = asset.hash,
+                properties = createDefaultPropertiesForType(UIBlockType.IMAGE),
+                children = emptyList(),
+                targetPageId = null,
+                parent = block.parent,
+                isVisible = block.isVisible,
+                isLocked = block.isLocked
+            )
+        }.bindParents()
+
+        updateViewBlocksAndSave(view.id, updatedBlocks, repo)
+        Toast.show("已替换为素材: ${asset.name}", ToastType.SUCCESS)
+    }
+
+    /**
+     * 使用指定内置基础模块类型替换当前图元：
+     * 仅保留原图元位置坐标 (x, y)，其余属性与默认宽高按该内置模块类型还原默认。
+     */
+    fun replaceBlockWithBuiltInType(
+        blockId: String,
+        targetType: UIBlockType,
+        repo: TemplateRepository = TemplateRepository()
+    ) {
+        val view = state.currentView ?: return
+        val existingBlock = view.blocks.findBlockById(blockId) as? UIStudioBlock ?: return
+        saveSnapshot("替换为内置模块")
+
+        val originX = existingBlock.bounds.left
+        val originY = existingBlock.bounds.top
+        val (newW, newH) = defaultDimensionsForBuiltInType(targetType)
+
+        val updatedBlocks = updateBlockInTreeRecursively(view.blocks, blockId) { block ->
+            UIStudioBlock(
+                id = block.id,
+                type = targetType,
+                bounds = SerialRect(originX, originY, originX + newW, originY + newH),
+                assetHash = null,
+                properties = createDefaultPropertiesForType(targetType),
+                children = emptyList(),
+                targetPageId = null,
+                parent = block.parent,
+                isVisible = block.isVisible,
+                isLocked = block.isLocked
+            )
+        }.bindParents()
+
+        updateViewBlocksAndSave(view.id, updatedBlocks, repo)
+        Toast.show("已替换为内置模块: ${targetType.name}", ToastType.SUCCESS)
+    }
+
+    private fun defaultDimensionsForBuiltInType(type: UIBlockType): Pair<Float, Float> {
+        return when (type) {
+            UIBlockType.BUTTON -> 160f to 64f
+            UIBlockType.COMPONENT -> 200f to 200f
+            UIBlockType.TEXT -> 180f to 48f
+            UIBlockType.IMAGE -> 160f to 160f
+            UIBlockType.LIST -> 320f to 240f
+            UIBlockType.SPINE -> 200f to 200f
+            UIBlockType.COMBO_BOX -> 180f to 48f
+            UIBlockType.PROGRESS_BAR -> 240f to 32f
+            UIBlockType.POPUP_MENU -> 180f to 200f
+            UIBlockType.LOADER -> 160f to 160f
+            UIBlockType.SCROLL_BAR -> 24f to 200f
+            UIBlockType.SLIDER -> 240f to 36f
+            UIBlockType.INPUT -> 220f to 48f
+        }
+    }
+
+    /**
+     * 将当前图元封装转换为一个新的默认 panel 类型独立子组件页面，
+     * 内部原图元坐标归零 (0, 0)、新组件宽高等于原图元宽高，原位置替换为引用该新组件的 COMPONENT 实例。
+     */
+    fun convertBlockToComponent(
+        blockId: String,
+        repo: TemplateRepository = TemplateRepository()
+    ) {
+        val proj = state.project ?: return
+        val view = state.currentView ?: return
+        val existingBlock = view.blocks.findBlockById(blockId) as? UIStudioBlock ?: return
+
+        saveSnapshot("转换成组件")
+
+        val baseName = "${existingBlock.id.ifBlank { "Component" }}_Comp"
+        var candidateId = baseName
+        var suffix = 1
+        while (proj.studioPages.any { it.id.equals(candidateId, ignoreCase = true) }) {
+            candidateId = "${baseName}_$suffix"
+            suffix++
+        }
+
+        val w = existingBlock.bounds.width.coerceAtLeast(1f)
+        val h = existingBlock.bounds.height.coerceAtLeast(1f)
+        val innerBlock = existingBlock.copy(
+            bounds = SerialRect(0f, 0f, w, h),
+            parent = null
+        )
+        val newPage = UIStudioPage(
+            id = candidateId,
+            width = w,
+            height = h,
+            blocks = listOf(innerBlock).bindParents(),
+            folderId = view.folderId
+        )
+
+        val updatedBlocks = updateBlockInTreeRecursively(view.blocks, blockId) { block ->
+            UIStudioBlock(
+                id = block.id,
+                type = UIBlockType.COMPONENT,
+                bounds = block.bounds,
+                properties = BlockProperties.ViewProperties(),
+                children = emptyList(),
+                targetPageId = candidateId,
+                parent = block.parent,
+                isVisible = block.isVisible,
+                isLocked = block.isLocked
+            )
+        }.bindParents()
+
+        val updatedPages = proj.studioPages.map {
+            if (it.id == view.id) it.copy(blocks = updatedBlocks) else it
+        } + newPage
+        val updatedProject = proj.copy(studioPages = updatedPages)
+        state = state.copy(
+            project = updatedProject,
+            dirtyPageIds = state.dirtyPageIds + view.id + candidateId
+        )
+        scope.launch {
+            repo.saveTemplate(updatedProject.projectId, updatedProject, unloadedPageIds = state.unloadedPageIds)
+        }
+        Toast.show("已转换成组件: $candidateId", ToastType.SUCCESS)
     }
 
     /**

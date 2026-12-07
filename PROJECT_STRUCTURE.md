@@ -13,7 +13,7 @@
 | **应用根入口 / 全局路由 / 快捷键** | `App.kt`、`model/app/AppScreen.kt`、`viewmodel/AppViewModel.kt`、`state/app/AppState.kt`、`state/app/AppGlobalState.kt` |
 | **工程大厅 / 工程卡片 / 建工程向导** | `ui/feature/HomeScreen.kt`、`ui/feature/ModuleCard.kt`、`ui/feature/gameproject/GameProjectCreateScreen.kt`、`StandaloneUIProjectForm.kt` |
 | **UI Studio 主工作台与三栏布局** | `ui/uistudio/UIStudioScreen.kt`、`UIStudioState.kt`、`UIStudioViewModel.kt`、`component/UIStudioLeftSidebar.kt`、`UIStudioCanvasArea.kt`、`UIStudioRightSidebar.kt` |
-| **UI Studio 10 大领域 Delegate** | `ui/uistudio/delegate/`：`PageManagerDelegate`（视图）、`CanvasEditorDelegate`（图元树/撤销/变换）、`AssetLibraryDelegate`（素材库）、`ViewportDelegate`（视口/布局缓存）、`AiAgentDelegate`、`AiConfigDelegate`、`AiLayoutDelegate`、`ChatSessionDelegate`、`SliceImportDelegate`、`GameExportDelegate` |
+| **UI Studio 10 大领域 Delegate** | `ui/uistudio/delegate/`：`PageManagerDelegate`（视图）、`CanvasEditorDelegate`（图元树/撤销/变换）+ `BlockPropertyConverter`（类型迁移）、`AssetLibraryDelegate`（素材库）、`ViewportDelegate`（视口/布局缓存）、`AiAgentDelegate`、`AiConfigDelegate`、`AiLayoutDelegate`、`ChatSessionDelegate`、`SliceImportDelegate`、`GameExportDelegate` |
 | **UI Studio 画布选中 / 8 手柄 / 坐标** | `ui/uistudio/component/UIStudioCanvasArea.kt`、`UIStudioBlockItem.kt`、`UIStudioBlockSelectionOverlay.kt`、`utils/geometry/RectTransformHelper.kt`、`utils/UiGeometryHelper.kt`、`utils/UIBlockUtils.kt` |
 | **UI Studio 属性检查器（13 类组件）** | `ui/uistudio/component/UIStudioPropertyPanel.kt`、`UIStudioMainViewInspector.kt`、`component/property/UIStudioSpecificProperties.kt` 及 12 个 `*PropertiesSection.kt` |
 | **图元模型与树协议** | `model/ui/BaseBlock.kt`、`UIStudioBlock.kt`、`UIStudioPage.kt`、`UIStudioProjectConfig.kt`、`UIViewFolder.kt`、`BlockProperties.kt`、`UIBlockType.kt`、`SerialRect.kt` |
@@ -115,7 +115,7 @@ GeminiUIForge/
   - **游戏导出与脚手架**：`service/game/GameUiLayoutSerializer.kt`（转译为 `tsCore.UIFactory` JSON）、`GameUiExportService.kt`（布局/切片/图集与清单导出）、`GameScaffoldService.kt`、`GameEnvironmentManager.kt`、`EffectiveExportDirs.kt`
   - **内置 MCP 服务**：`service/mcp/McpServerManager.kt`（Ktor CIO + MCP Kotlin SDK Streamable HTTP 服务端）
   - **JCEF 与运行环境**：`service/CefEnvironment.jvm.kt`、`utils/SystemElevationHelper.kt`、`PythonEnvResolver.kt`、`DownloadSourceSpeedTester.kt`
-  - **SLF4J 日志桥接**：`utils/{AppLoggerWrapper, AppLoggerSlf4jProvider, AppLoggerFactory}.kt` + `resources/META-INF/services/org.slf4j.spi.SLF4JServiceProvider`
+  - **SLF4J 与命令审计日志**：`utils/{AppLoggerWrapper, AppLoggerSlf4jProvider, AppLoggerFactory, CommandLogger}.kt` + `resources/META-INF/services/org.slf4j.spi.SLF4JServiceProvider`
 - **`shared/src/commonTest/kotlin/com/uiforge/`（5 个测试文件）**：
   `PathTest.kt`、`service/GeminiModelsTest.kt`、`service/GeminiModelsGeneratorTest.kt`、`service/atlas/MaxRectsBinPackerTest.kt`、`service/atlas/AtlasPackerServiceTest.kt`。
 
@@ -148,8 +148,8 @@ GeminiUIForge/
 | 子包 | 核心模型 |
 | :--- | :--- |
 | **`model/` 根** | `GeminiModel.kt`、`GeminiModelStudioMeta.kt`（`StudioModelResolver`）、`SystemMetrics.kt` |
-| **`model/ui/`** | `BaseBlock.kt`、`UIStudioBlock.kt`、`UIStudioPage.kt`、`UIStudioPageIndexItem.kt`、`UIStudioProjectConfig.kt`、`UIViewFolder.kt`、`UIStudioNestingContract.kt`、`BlockProperties.kt`（`TextStyled`/`ImageResizeMode`/`NinePatchConfig`/`BlockProperties`）、`UIBlockType.kt`、`UIBlockTypeSerializer.kt`、`SerialRect.kt`、`SerialRectSerializer.kt`、`DropPosition.kt` |
-| **`model/export/`** | `UIExportConfig.kt`、`UIExportFormat.kt`、`AtlasMetadataFormat.kt`、`UIExportManifest.kt`、`UIFactoryLayoutBundle.kt`、`UIFactoryPanelConfig.kt` |
+| **`model/ui/`** | `BaseBlock.kt`、`UIStudioBlock.kt`、`UIStudioPage.kt`、`UIPageExtensionType.kt`、`UIStudioPageIndexItem.kt`、`UIStudioProjectConfig.kt`、`UIViewFolder.kt`、`UIStudioNestingContract.kt`、`BlockProperties.kt`（`TextStyled`/`ImageResizeMode`/`NinePatchConfig`/`BlockProperties`）、`UIBlockType.kt`、`UIBlockTypeSerializer.kt`、`SerialRect.kt`、`SerialRectSerializer.kt`、`DropPosition.kt` |
+| **`model/export/`** | `PreviewUrlParam.kt`、`UIExportConfig.kt`、`UIExportFormat.kt`、`AtlasMetadataFormat.kt`、`UIExportManifest.kt`、`UIFactoryLayoutBundle.kt`、`UIFactoryPanelConfig.kt` |
 | **`model/sandbox/`** | `SandboxDocumentTab.kt`、`SandboxContentType.kt`、`SandboxLayoutPage.kt`、`SandboxLayoutNode.kt`、`SandboxLayoutFormat.kt`、`SandboxJsonNode.kt`、`SandboxJsonKind.kt`、`SandboxControllerDef.kt`、`SandboxControllerPageDef.kt`、`SandboxControllerBinding.kt`、`SandboxControllerBindingRole.kt`、`SandboxTransitionDef.kt`、`SandboxRelationItem.kt`、`SandboxRelationCategory.kt`、`SandboxAssetResolution.kt`、`SandboxUifbMetadata.kt`、`UifbDecodeOutcome.kt`、`MarkdownHeadingItem.kt` |
 | **`model/gameproject/`** | `GameProjectInfo.kt`、`GameProjectRegistry.kt`、`GameProjectSession.kt`、`GameProjectKind.kt`、`GameProjectInspection.kt`、`GameLanguage.kt`、`ForgeGameProjectConfig.kt`、`CloneStep.kt`、`CloneProgress.kt`、`GitCredentialInfo.kt`、`NodeEnvStatus.kt`、`PnpmDependencyStatus.kt`、`PackageManagerMode.kt`、`ResourceTreeNode.kt`、`DebugBridgeModels.kt` |
 | **`model/chat/` & `api/`** | `VisualChatSession.kt`（含 `ChatMentionTag`/`ChatToolCallRecord`/`VisualChatMessage`）、`ThinkingLevel.kt`、`MentionItem.kt`、`TrafficRecord.kt`；`api/{ChatMessage, GitHubRelease, GitHubAsset, InteractionModels, gemini/GeminiFile*}` |
@@ -209,18 +209,18 @@ GeminiUIForge/
 - **`ui/sandbox/`（17 个文件）**：
   - `ExternalSandboxScreen.kt` 及 `component/*`（16 个：多标签栏、只读工具栏、布局预览/树/检查器、JSON 结构树、Markdown 大纲与拖放路由）
 
-### 6.4 `ui/uistudio/`（UI Studio 独立工作台，110 个文件）
+### 6.4 `ui/uistudio/`（UI Studio 独立工作台，117 个文件）
 - **根（3 个）**：`UIStudioScreen.kt`、`UIStudioState.kt`、`UIStudioViewModel.kt`
 - **`chat/`（1 个）**：`UIProjectAiStudioDialog.kt`
-- **`delegate/`（10 个）**：`AiAgentDelegate`、`AiConfigDelegate`、`AiLayoutDelegate`、`AssetLibraryDelegate`、`CanvasEditorDelegate`、`ChatSessionDelegate`、`GameExportDelegate`、`PageManagerDelegate`、`SliceImportDelegate`、`ViewportDelegate`
+- **`delegate/`（11 个）**：`AiAgentDelegate`、`AiConfigDelegate`、`AiLayoutDelegate`、`AssetLibraryDelegate`、`BlockPropertyConverter`、`CanvasEditorDelegate`、`ChatSessionDelegate`、`GameExportDelegate`、`PageManagerDelegate`、`SliceImportDelegate`、`ViewportDelegate`
 - **`component/`（38 个）**：
   - 布局骨架：`UIStudioTopBarBreadcrumb`、`UIStudioTopBarItems`、`UIStudioLeftSidebar`、`UIStudioPageTabBar`、`UIStudioCanvasArea`、`UIStudioCanvasToolbar`、`UIStudioRightSidebar`、`UIStudioRightSidebarHeader`、`UIStudioDialogHost`、`UIStudioDataIntegrityBanner`
   - 视图与图层树：`UIStudioViewsPanel`、`UIStudioViewFolderRow`、`UIStudioViewRowItem`、`UIStudioViewsNewMenu`、`UIStudioViewsBatchBar`、`UIStudioViewsBatchMoveDialog`、`UIStudioViewsPanelDialogs`、`UIStudioPageDragGhostBadge`、`ViewTreeNode`、`UIStudioHierarchyPanel`、`UIStudioHierarchyItem`
   - 素材与切片：`UIStudioAssetPanel`、`UIStudioAssetTreeLeafItem`、`UIStudioAssetBatchBar`、`UIStudioDragGhostBadge`、`AssetImportDraftDialog`、`AssetSlicingItemCard`、`AssetSlicingProgressOverlay`
   - 画布图元、检查器与对话：`UIStudioBlockItem`、`UIStudioBlockSelectionOverlay`（`T` 键激活 8 手柄）、`RenderableBlockInfo`、`UIStudioPropertyPanel`、`UIStudioMainViewInspector`、`UIStudioPreviewPanel`、`UIStudioChildPreviewThumbnail`、`UIStudioEmbeddedChatPanel`、`ChatImageActionRow`、`UIStudioSearchField`
 - **`component/property/`（13 个）**：`UIStudioSpecificProperties` + `Button`/`ComboBox`/`Component`/`Image`/`Input`/`List`/`Loader`/`ProgressBar`/`ScrollBar`/`Slider`/`Spine`/`Text` 共 12 个属性分区表单
-- **`dialog/`（15 个）**：`ApplyLayoutConfirmDialog`、`GameProjectActivationDialog`、`ImportAssetSheetDialog`、`NestingRepairConfirmDialog`、`NewFolderDialog`、`NewViewDialog`、`SaveChatImageToAssetDialog`、`UIStudioAiAssetGalleryDialog`、`UIStudioHistoryDialog`、`UIStudioImageEditorDialog`、`UIStudioRenameDialog` + `component/{ActivationLogConsole, ActivationProjectSection, AtlasExportConfigSection, ExportFormatCard}`
-- **`model/`（17 个）**：`AgentPreference`、`AiGeneratedAssetEntry`、`BuiltInTemplateResourceLoader`、`BuiltInViewPackageType`、`BuiltInViewTemplates`、`ImportConflictFile`、`ImportConflictState`、`ImportConflictStrategy`、`NestingRepairPlan`、`PendingExportAction`、`TurnCheckpoint`、`UIStudioAssetModels`、`UIStudioDataError`、`UIStudioDataErrorType`、`UIStudioFocusArea`、`UIStudioImageEditTarget`、`UIStudioRightTab`
+- **`dialog/`（18 个）**：`ApplyLayoutConfirmDialog`、`GameProjectActivationDialog`、`ImportAssetSheetDialog`、`NestingRepairConfirmDialog`、`NewFolderDialog`、`NewViewDialog`、`ReplaceBlockDialog`、`SaveChatImageToAssetDialog`、`UIStudioAiAssetGalleryDialog`、`UIStudioHistoryDialog`、`UIStudioImageEditorDialog`、`UIStudioRenameDialog` + `component/{ActivationLogConsole, ActivationProjectSection, AtlasExportConfigSection, ExportFormatCard, MainPageConfigSection, PreviewParamsConfigSection}`
+- **`model/`（20 个）**：`AgentPreference`、`AiGeneratedAssetEntry`、`BuiltInTemplateResourceLoader`、`BuiltInViewPackageType`、`BuiltInViewTemplates`、`ImportConflictFile`、`ImportConflictState`、`ImportConflictStrategy`、`NestingRepairPlan`、`PendingExportAction`、`ReplaceBlockTab`、`TurnCheckpoint`、`TypeSwitchCacheKey`、`TypeSwitchSnapshot`、`UIStudioAssetModels`、`UIStudioDataError`、`UIStudioDataErrorType`、`UIStudioFocusArea`、`UIStudioImageEditTarget`、`UIStudioRightTab`
 - **`utils/`（2 个）**：`StudioDataDiagnostics.kt`、`StudioNestingRepairService.kt`
 - **`verify/`（11 个）**：`AssetSliceVerifyDialog`、`AssetSliceVerifyTopBar`、`AssetSliceCanvas`、`AssetSliceListPanel`、`AssetSlicePropertyPanel`、`AssetSliceSidebar`、`AssetSliceVerifyModels`、`component/{MattingTaskProgressCard, MattingTaskStepRow}`、`model/{MattingStepItem, MattingStepStatus}`
 

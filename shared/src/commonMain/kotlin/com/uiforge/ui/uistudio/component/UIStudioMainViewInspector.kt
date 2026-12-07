@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import com.uiforge.data.repository.TemplateRepository
+import com.uiforge.model.ui.UIPageExtensionType
 import com.uiforge.model.ui.UIStudioPage
 import com.uiforge.ui.common.VerticalScrollbarAdapter
 import com.uiforge.ui.component.*
@@ -31,6 +32,8 @@ import com.uiforge.ui.theme.selectedBorder
 import com.uiforge.ui.uistudio.UIStudioViewModel
 import org.jetbrains.compose.resources.stringResource
 import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.uistudio_inspector_page_extension_tip
+import uiforge.composeapp.generated.resources.uistudio_inspector_page_extension_type
 import uiforge.composeapp.generated.resources.uistudio_inspector_bg_custom
 import uiforge.composeapp.generated.resources.uistudio_inspector_bg_default_tip
 import uiforge.composeapp.generated.resources.uistudio_inspector_bg_forest
@@ -96,6 +99,32 @@ fun UIStudioMainViewInspector(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
+                )
+            }
+
+            InspectorPropRow(
+                label = stringResource(Res.string.uistudio_inspector_page_extension_type),
+                tooltip = stringResource(Res.string.uistudio_inspector_page_extension_tip),
+                modifier = Modifier.padding(horizontal = spacing.extraSmall)
+            ) {
+                val extItems = UIPageExtensionType.entries.map {
+                    it to stringResource(it.getDisplayNameRes())
+                }
+                val currentExtLabel = extItems.find { it.first == view.extensionType }?.second
+                    ?: stringResource(view.extensionType.getDisplayNameRes())
+                DropdownInputField(
+                    value = currentExtLabel,
+                    onValueChange = {},
+                    items = extItems,
+                    onItemSelected = { (extType, _) ->
+                        viewModel.pageManager.updatePageExtensionType(view.id, extType)
+                    },
+                    itemLabel = { it.second },
+                    isSelected = { it.first == view.extensionType },
+                    itemIcon = { it.first.getIcon() },
+                    leadingIcon = view.extensionType.getIcon(),
+                    readOnly = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 

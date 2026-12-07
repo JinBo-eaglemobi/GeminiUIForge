@@ -19,9 +19,10 @@ internal object GameUiLayoutSerializer {
     fun serializePageToJson(
         page: UIStudioPage,
         assetNameMap: Map<String, String>,
-        layoutDir: String = "res/layout"
+        layoutDir: String = "res/layout",
+        bundledPageIds: Set<String> = emptySet()
     ): JsonObject = buildJsonObject {
-        put("type", "panel")
+        put("type", page.extensionType.exportType)
         put("name", page.id.ifBlank { "MainView" })
         put("x", 0)
         put("y", 0)
@@ -39,7 +40,7 @@ internal object GameUiLayoutSerializer {
         val elementsArray = buildJsonArray {
             for (block in page.blocks) {
                 if (!block.isVisible) continue
-                add(serializeBlockToJson(block, assetNameMap, layoutDir))
+                add(serializeBlockToJson(block, assetNameMap, layoutDir, bundledPageIds))
             }
         }
         put("elements", elementsArray)
@@ -51,7 +52,8 @@ internal object GameUiLayoutSerializer {
     fun serializeBlockToJson(
         block: UIStudioBlock,
         assetNameMap: Map<String, String>,
-        layoutDir: String = "res/layout"
+        layoutDir: String = "res/layout",
+        bundledPageIds: Set<String> = emptySet()
     ): JsonObject = buildJsonObject {
         val assetFileName = assetNameMap[block.id]
         val x = block.bounds.left.toInt()
@@ -60,11 +62,13 @@ internal object GameUiLayoutSerializer {
         val h = block.bounds.height.toInt()
         val alpha = block.opacity
 
-        // 外部组件引用解耦：若该节点为组件引用实例 (targetPageId != null)，输出 src 外部引用属性，零 children
+        // 外部组件引用解耦：合包内页面在 UIFactory 中以纯 pageId 注册，独立页面以路径键注册
         if (!block.targetPageId.isNullOrBlank()) {
+            val targetId = block.targetPageId
+            val srcKey = if (targetId in bundledPageIds) targetId else "$layoutDir/$targetId.json"
             put("type", "panel")
             put("name", block.id)
-            put("src", "$layoutDir/${block.targetPageId}.json")
+            put("src", srcKey)
             put("x", x)
             put("y", y)
             put("width", w)
@@ -93,7 +97,7 @@ internal object GameUiLayoutSerializer {
                 val btnElements = buildJsonArray {
                     if (!assetFileName.isNullOrBlank()) {
                         add(buildJsonObject {
-                            put("type", "icon")
+                            put("type", "image")
                             put("name", "${block.id}_icon")
                             put("url", assetFileName)
                             put("x", 0)
@@ -103,7 +107,7 @@ internal object GameUiLayoutSerializer {
                         })
                     }
                     for (child in block.children) {
-                        if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir))
+                        if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir, bundledPageIds))
                     }
                 }
                 put("elements", btnElements)
@@ -139,7 +143,7 @@ internal object GameUiLayoutSerializer {
                 if (block.children.isNotEmpty()) {
                     val listElements = buildJsonArray {
                         for (child in block.children) {
-                            if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir))
+                            if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir, bundledPageIds))
                         }
                     }
                     put("elements", listElements)
@@ -263,7 +267,7 @@ internal object GameUiLayoutSerializer {
                 }
                 val childElements = buildJsonArray {
                     for (child in block.children) {
-                        if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir))
+                        if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir, bundledPageIds))
                     }
                 }
                 put("elements", childElements)
@@ -271,7 +275,7 @@ internal object GameUiLayoutSerializer {
 
             UIBlockType.TEXT -> {
                 val props = block.properties as? BlockProperties.TextProperties ?: BlockProperties.TextProperties()
-                val textVal = props.text.ifBlank { block.id }
+                val textVal = props.text
                 val hAlign = props.horizontalAlign.lowercase()
                 val vAlign = if (props.verticalAlign.equals("CENTER", true)) "middle" else props.verticalAlign.lowercase()
                 put("type", "text")
@@ -331,7 +335,7 @@ internal object GameUiLayoutSerializer {
                     val containerElements = buildJsonArray {
                         if (!assetFileName.isNullOrBlank()) {
                             add(buildJsonObject {
-                                put("type", "icon")
+                                put("type", "image")
                                 put("name", "${block.id}_bg")
                                 put("url", assetFileName)
                                 put("x", 0)
@@ -341,17 +345,17 @@ internal object GameUiLayoutSerializer {
                             })
                         }
                         for (child in block.children) {
-                            if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir))
+                            if (child.isVisible) add(serializeBlockToJson(child, assetNameMap, layoutDir, bundledPageIds))
                         }
                     }
                     put("elements", containerElements)
                 } else if (!assetFileName.isNullOrBlank()) {
-                    put("type", "icon")
+                    put("type", "image")
                     put("name", block.id)
                     put("url", assetFileName)
                     if (imgProps != null && imgProps.resizeMode == ImageResizeMode.NINE_PATCH) {
                         val np = imgProps.ninePatchConfig
-                        put("sizeGrid", "${np.left},${np.top},${np.right},${np.bottom}")
+                        put("scale9Grid", "${np.left},${np.top},${np.right},${np.bottom}")
                     }
                     put("x", x)
                     put("y", y)

@@ -3,6 +3,7 @@ package com.uiforge.service.game
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.uiforge.utils.AppLogger
+import com.uiforge.utils.CommandLogger
 import org.jetbrains.skiko.hostOs
 import java.io.File
 import java.nio.charset.Charset
@@ -136,7 +137,9 @@ object GameEnvironmentManager {
         timeoutMinutes: Long = 10,
         onLog: (String) -> Unit
     ): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        val startMs = System.currentTimeMillis()
         AppLogger.i(TAG, "Running process in ${workDir?.absolutePath ?: "CWD"}: ${command.joinToString(" ")}")
+        CommandLogger.logStart(TAG, command, workDir)
         try {
             val pb = ProcessBuilder(command).apply {
                 if (workDir != null) directory(workDir)
@@ -158,25 +161,65 @@ object GameEnvironmentManager {
             }
             val finished = process.waitFor(timeoutMinutes, TimeUnit.MINUTES)
             val exitCode = if (finished) process.exitValue() else -1
+            val durationMs = System.currentTimeMillis() - startMs
+            val outputStr = fullOutput.toString()
+            CommandLogger.logResult(
+                tag = TAG,
+                command = command,
+                workDir = workDir,
+                exitCode = exitCode,
+                durationMs = durationMs,
+                output = outputStr
+            )
             if (finished && exitCode == 0) {
-                Pair(true, fullOutput.toString())
+                Pair(true, outputStr)
             } else {
-                Pair(false, "Process failed with exit code $exitCode\n$fullOutput")
+                Pair(false, "Process failed with exit code $exitCode\n$outputStr")
             }
         } catch (e: Exception) {
+            val durationMs = System.currentTimeMillis() - startMs
             val errorMsg = "Process exception: ${e.message}"
             AppLogger.e(TAG, errorMsg, e)
+            CommandLogger.logResult(
+                tag = TAG,
+                command = command,
+                workDir = workDir,
+                exitCode = -1,
+                durationMs = durationMs,
+                error = e
+            )
             onLog("❌ $errorMsg")
             Pair(false, errorMsg)
         }
     }
 
-    private fun runQuickCommand(command: List<String>): String? = try {
-        val process = ProcessBuilder(command).redirectErrorStream(true).start()
-        val text = process.inputStream.bufferedReader().readText().trim()
-        val finished = process.waitFor(8, TimeUnit.SECONDS)
-        if (finished && process.exitValue() == 0 && text.isNotEmpty()) text else null
-    } catch (e: Exception) {
-        null
+    private fun runQuickCommand(command: List<String>): String? {
+        val startMs = System.currentTimeMillis()
+        CommandLogger.logStart(TAG, command)
+        return try {
+            val process = ProcessBuilder(command).redirectErrorStream(true).start()
+            val text = process.inputStream.bufferedReader().readText().trim()
+            val finished = process.waitFor(8, TimeUnit.SECONDS)
+            val exitCode = if (finished) process.exitValue() else -1
+            val durationMs = System.currentTimeMillis() - startMs
+            CommandLogger.logResult(
+                tag = TAG,
+                command = command,
+                exitCode = exitCode,
+                durationMs = durationMs,
+                output = text
+            )
+            if (finished && exitCode == 0 && text.isNotEmpty()) text else null
+        } catch (e: Exception) {
+            val durationMs = System.currentTimeMillis() - startMs
+            CommandLogger.logResult(
+                tag = TAG,
+                command = command,
+                exitCode = -1,
+                durationMs = durationMs,
+                error = e
+            )
+            null
+        }
     }
 }

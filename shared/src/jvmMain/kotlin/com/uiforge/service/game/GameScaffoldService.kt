@@ -387,7 +387,9 @@ object GameScaffoldService {
         onLog: (String) -> Unit = {}
     ): Result<Boolean> = withContext(Dispatchers.IO) {
         if (!gameRootDir.exists() || !gameRootDir.isDirectory) {
-            return@withContext Result.failure(IllegalStateException("游戏工程目录不存在: ${gameRootDir.absolutePath}"))
+            val msg = "游戏工程目录不存在: ${gameRootDir.absolutePath}"
+            AppLogger.e(TAG, msg)
+            return@withContext Result.failure(IllegalStateException(msg))
         }
 
         val config = readForgeGameConfig(gameRootDir)
@@ -451,6 +453,8 @@ object GameScaffoldService {
         onLog("🔨 检测到源码库有更新或运行产物缺失，开始编译运行 JS 库...")
         val envReady = GameEnvironmentManager.ensureEnvironment(onLog)
         if (!envReady) {
+            val msg = "Node.js 运行环境未就绪，无法编译源码 (gameRoot=${gameRootDir.absolutePath})"
+            AppLogger.e(TAG, msg)
             return@withContext Result.failure(IllegalStateException("Node.js 运行环境未就绪，无法编译源码"))
         }
 
@@ -469,10 +473,13 @@ object GameScaffoldService {
             onLog = onLog
         )
         if (!ok) {
+            AppLogger.e(TAG, "源码编译失败 (gameRoot=${gameRootDir.absolutePath}, cmd=${compileCmd.joinToString(" ")}): $msg")
             return@withContext Result.failure(IllegalStateException("源码编译失败: $msg"))
         }
         if (!mainBundleFile.exists() || mainBundleFile.length() <= 0L) {
-            return@withContext Result.failure(IllegalStateException("编译完成但运行 JS 库产物缺失: $mainBundleRel"))
+            val errMsg = "编译完成但运行 JS 库产物缺失: $mainBundleRel"
+            AppLogger.e(TAG, "$errMsg (gameRoot=${gameRootDir.absolutePath})")
+            return@withContext Result.failure(IllegalStateException(errMsg))
         }
 
         onLog("✅ 源码编译完成: $mainBundleRel")

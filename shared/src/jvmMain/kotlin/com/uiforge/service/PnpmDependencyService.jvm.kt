@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import com.uiforge.model.gameproject.InstallChoice
 import com.uiforge.model.gameproject.PnpmDependencyStatus
+import com.uiforge.utils.CommandLogger
 import com.uiforge.utils.looseJson
 import org.jetbrains.skiko.hostOs
 import java.io.File
@@ -58,9 +59,13 @@ class JvmPnpmDependencyService : PnpmDependencyService {
             } else {
                 listOf("pnpm", "install")
             }
+            val workDir = File(projectDir)
+            val startMs = System.currentTimeMillis()
+            CommandLogger.logStart(TAG, full, workDir)
+            val outputSb = StringBuilder()
             try {
                 val process = ProcessBuilder(full).apply {
-                    directory(File(projectDir))
+                    directory(workDir)
                     redirectErrorStream(true)
                 }.start()
                 // Windows 下 cmd 工具链输出按 GBK 解码（与既有 EnvironmentCheckService 保持一致）
@@ -68,14 +73,38 @@ class JvmPnpmDependencyService : PnpmDependencyService {
                 val reader = process.inputStream.bufferedReader(charset)
                 var line: String?
                 while (reader.readLine().also { line = it } != null) {
-                    onLog(line!!)
+                    val currentLine = line!!
+                    outputSb.appendLine(currentLine)
+                    onLog(currentLine)
                 }
                 val finished = process.waitFor(30, TimeUnit.MINUTES)
-                if (finished && process.exitValue() == 0) null else "pnpm install 失败 (退出码 ${process.exitValue()})"
+                val exitCode = if (finished) process.exitValue() else -1
+                CommandLogger.logResult(
+                    tag = TAG,
+                    command = full,
+                    workDir = workDir,
+                    exitCode = exitCode,
+                    durationMs = System.currentTimeMillis() - startMs,
+                    output = outputSb.toString()
+                )
+                if (finished && exitCode == 0) null else "pnpm install 失败 (退出码 ${process.exitValue()})"
             } catch (e: Exception) {
+                CommandLogger.logResult(
+                    tag = TAG,
+                    command = full,
+                    workDir = workDir,
+                    exitCode = -1,
+                    durationMs = System.currentTimeMillis() - startMs,
+                    output = outputSb.toString(),
+                    error = e
+                )
                 "pnpm 执行失败: ${e.message}"
             }
         }
+
+    private companion object {
+        const val TAG = "JvmPnpmDependencyService"
+    }
 }
 
 /** JVM 平台的服务实例化工厂实现 */

@@ -85,24 +85,42 @@ actual suspend fun executeSystemCommand(
     }
     val fullCmd = listOf(resolvedCmd) + args
     AppLogger.i("SystemCommand", "[RAW COMMAND EXEC] ${fullCmd.joinToString(" ")}")
+    val startMs = System.currentTimeMillis()
+    CommandLogger.logStart("SystemCommand", fullCmd)
     return@withContext try {
         val process = ProcessBuilder(fullCmd)
             .redirectErrorStream(true)
             .start()
         
+        val outputBuilder = StringBuilder()
         process.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
             lines.forEach { 
+                outputBuilder.appendLine(it)
                 // 确保在主线程上调用 UI 回调
                 withContext(Dispatchers.Main) { onLog(it) }
             }
         }
         
         val exitCode = process.waitFor()
+        CommandLogger.logResult(
+            tag = "SystemCommand",
+            command = fullCmd,
+            exitCode = exitCode,
+            durationMs = System.currentTimeMillis() - startMs,
+            output = outputBuilder.toString()
+        )
         if (exitCode != 0) {
             withContext(Dispatchers.Main) { onLog("Process exited with non-zero code: $exitCode") }
         }
         exitCode == 0
     } catch (e: Exception) {
+        CommandLogger.logResult(
+            tag = "SystemCommand",
+            command = fullCmd,
+            exitCode = -1,
+            durationMs = System.currentTimeMillis() - startMs,
+            error = e
+        )
         withContext(Dispatchers.Main) { onLog("Failed to execute command: ${e.message}") }
         false
     }

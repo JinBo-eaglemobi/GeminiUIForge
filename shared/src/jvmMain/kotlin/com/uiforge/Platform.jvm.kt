@@ -29,17 +29,31 @@ class JVMPlatform : Platform {
                 when {
                     // Windows: 如果是文件，尝试打开并高亮选中；如果是目录，直接打开。
                     hostOs.isWindows -> {
-                        if (isDirectory) {
-                            ProcessBuilder("explorer.exe", file.absolutePath).start()
+                        val cmd = if (isDirectory) {
+                            listOf("explorer.exe", file.absolutePath)
                         } else {
-                            ProcessBuilder("explorer.exe", "/select,", file.absolutePath).start()
+                            listOf("explorer.exe", "/select,", file.absolutePath)
                         }
-                        true
+                        try {
+                            ProcessBuilder(cmd).start()
+                            com.uiforge.utils.CommandLogger.logLaunch("JVMPlatform", cmd)
+                            true
+                        } catch (e: Exception) {
+                            com.uiforge.utils.CommandLogger.logLaunch("JVMPlatform", cmd, error = e)
+                            throw e
+                        }
                     }
                     // macOS: 尝试打开并高亮选中文件
                     hostOs.isMacOS -> {
-                        ProcessBuilder("open", "-R", file.absolutePath).start()
-                        true
+                        val cmd = listOf("open", "-R", file.absolutePath)
+                        try {
+                            ProcessBuilder(cmd).start()
+                            com.uiforge.utils.CommandLogger.logLaunch("JVMPlatform", cmd)
+                            true
+                        } catch (e: Exception) {
+                            com.uiforge.utils.CommandLogger.logLaunch("JVMPlatform", cmd, error = e)
+                            throw e
+                        }
                     }
                     else -> false
                 }
@@ -67,15 +81,23 @@ class JVMPlatform : Platform {
     }
 
     override fun openCredentialStore() {
+        var cmd: List<String>? = null
         try {
-            when {
+            cmd = when {
                 // Windows：唤起控制面板的凭据管理器页
-                hostOs.isWindows -> ProcessBuilder("control.exe", "/name", "Microsoft.CredentialManager").start()
+                hostOs.isWindows -> listOf("control.exe", "/name", "Microsoft.CredentialManager")
                 // macOS：打开钥匙串访问应用
-                hostOs.isMacOS -> ProcessBuilder("open", "-a", "Keychain Access").start()
-                else -> Unit
+                hostOs.isMacOS -> listOf("open", "-a", "Keychain Access")
+                else -> null
+            }
+            if (cmd != null) {
+                ProcessBuilder(cmd).start()
+                com.uiforge.utils.CommandLogger.logLaunch("JVMPlatform", cmd)
             }
         } catch (e: Exception) {
+            if (cmd != null) {
+                com.uiforge.utils.CommandLogger.logLaunch("JVMPlatform", cmd, error = e)
+            }
             e.printStackTrace()
         }
     }
@@ -90,7 +112,7 @@ class JVMPlatform : Platform {
             val destPath = currentFile.absolutePath
             val pid = ManagementFactory.getRuntimeMXBean().name.split("@")[0]
 
-            if (hostOs.isWindows) {
+            val cmd = if (hostOs.isWindows) {
                 val batchFile = File.createTempFile("updater", ".bat")
                 batchFile.writeText("""
                     @echo off
@@ -106,7 +128,7 @@ class JVMPlatform : Platform {
                     del "%~f0"
                 """.trimIndent(), charset("GBK"))
                 
-                ProcessBuilder("cmd", "/c", "start", "", batchFile.absolutePath).start()
+                listOf("cmd", "/c", "start", "", batchFile.absolutePath)
             } else {
                 val shFile = File.createTempFile("updater", ".sh")
                 shFile.setExecutable(true)
@@ -118,7 +140,15 @@ class JVMPlatform : Platform {
                     rm -- "${'$'}0"
                 """.trimIndent())
                 
-                ProcessBuilder("bash", shFile.absolutePath).start()
+                listOf("bash", shFile.absolutePath)
+            }
+
+            try {
+                ProcessBuilder(cmd).start()
+                com.uiforge.utils.CommandLogger.logLaunch("JVMPlatform", cmd)
+            } catch (e: Exception) {
+                com.uiforge.utils.CommandLogger.logLaunch("JVMPlatform", cmd, error = e)
+                throw e
             }
 
             // 2. 立即退出，让影子脚本接管
