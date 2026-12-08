@@ -61,7 +61,7 @@ fun CommonChatMessageList(
     readyAssetCount: Int = 0,
     onSuggestionClick: (String) -> Unit = {},
     onImageClick: ((String) -> Unit)? = null,
-    onEditRequested: ((String) -> Unit)? = null,
+    onEditRequested: ((VisualChatMessage) -> Unit)? = null,
     onRegenerateRequested: ((VisualChatMessage) -> Unit)? = null,
     onDeleteRequested: ((VisualChatMessage) -> Unit)? = null,
     onVariantIndexChanged: ((message: VisualChatMessage, newIndex: Int) -> Unit)? = null,

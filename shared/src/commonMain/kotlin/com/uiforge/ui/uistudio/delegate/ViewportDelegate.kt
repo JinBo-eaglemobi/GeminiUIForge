@@ -17,6 +17,7 @@ import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.ui.uistudio.UIStudioState
 import com.uiforge.ui.uistudio.ViewportState
 import com.uiforge.ui.uistudio.UIStudioLayoutConfig
+import com.uiforge.ui.uistudio.UIStudioLeftBottomTab
 import com.uiforge.ui.uistudio.model.UIStudioRightTab
 import com.uiforge.utils.AppLogger
 import com.uiforge.utils.bindParents
@@ -165,6 +166,7 @@ class ViewportDelegate(
                     if (bytes != null && bytes.isNotEmpty()) {
                         val layout = jsonHelper.decodeFromString(UIStudioLayoutConfig.serializer(), bytes.decodeToString())
                         val restoredTab = runCatching { UIStudioRightTab.valueOf(layout.activeRightTabName) }.getOrDefault(UIStudioRightTab.PROPERTY)
+                        val restoredLeftBottomTab = runCatching { UIStudioLeftBottomTab.valueOf(layout.activeLeftBottomTabName) }.getOrDefault(UIStudioLeftBottomTab.ASSETS)
                         val unifiedWidth = layout.rightPanelWidthDp.dp.coerceAtLeast(180.dp)
 
                         // 仅当上次记录的页面在当前工程 studioPages 中仍然合法存在时，才进行恢复
@@ -187,6 +189,7 @@ class ViewportDelegate(
                                 propertySidebarWidth = unifiedWidth,
                                 aiChatSidebarWidth = unifiedWidth,
                                 activeRightTab = restoredTab,
+                                leftBottomTab = restoredLeftBottomTab,
                                 isRightSidebarVisible = layout.isRightSidebarVisible,
                                 viewsPanelHeightRatio = layout.viewsPanelHeightRatio.coerceIn(0.05f, 0.95f),
                                 propertyPanelHeightRatio = layout.propertyPanelHeightRatio.coerceIn(0.05f, 0.95f),
@@ -230,7 +233,8 @@ class ViewportDelegate(
                     openViewIds = state.openViewIds,
                     currentViewId = state.currentViewId,
                     expandedAssetFolderIds = state.expandedFolderIds.toList(),
-                    expandedViewFolderIds = state.expandedViewFolderIds.toList()
+                    expandedViewFolderIds = state.expandedViewFolderIds.toList(),
+                    activeLeftBottomTabName = state.leftBottomTab.name
                 )
                 val tFile = TemplateFile(path)
                 tFile.createParentDirs()

@@ -382,7 +382,9 @@ class PageManagerDelegate(
      * 切换左侧边栏下半部分的工作区 Tab (素材库 / 图层层级)。
      */
     fun switchLeftBottomTab(tab: UIStudioLeftBottomTab) {
+        if (state.leftBottomTab == tab) return
         state = state.copy(leftBottomTab = tab)
+        viewport.saveWorkspaceLayout()
     }
 
     /**

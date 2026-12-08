@@ -26,7 +26,7 @@ class InvokeAiTextTool(
     override val name: String = "invoke_ai_text"
 
     override val description: String =
-        "使用本程序已配置的 Gemini 密钥直接执行一次纯文本推理调用（翻译、解析、文本润色、方案评估等）。不读写任何工程模板数据，对程序状态零影响。"
+        "Invoke Gemini text inference directly using the configured API key without modifying any project files or app state."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = false,
@@ -40,23 +40,23 @@ class InvokeAiTextTool(
         put("properties", buildJsonObject {
             put("prompt", buildJsonObject {
                 put("type", "string")
-                put("description", "要提交给 Gemini 的用户提示词或待处理文本")
+                put("description", "Required: User prompt or text to process.")
             })
             put("systemPrompt", buildJsonObject {
                 put("type", "string")
-                put("description", "可选的系统级指令（System Instruction），设定 AI 角色或回答规范")
+                put("description", "Optional: System instruction.")
             })
             put("model", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：使用的 Gemini 模型名。留空时将自动使用系统配置的默认快速文本模型")
+                put("description", "Optional: Gemini model name. Defaults to system fast text model.")
             })
             put("temperature", buildJsonObject {
                 put("type", "number")
-                put("description", "采样随机度 (0.0 ~ 2.0)，默认 0.7")
+                put("description", "Optional: Sampling temperature (0.0 ~ 2.0), default 0.7.")
             })
             put("async", buildJsonObject {
                 put("type", "boolean")
-                put("description", "可选：是否采用异步任务模式执行。默认为 true（立即返回 jobId 并通过 get_job_status 长轮询进度，彻底免疫客户端超时）。传入 false 则保持同步阻塞等待。")
+                put("description", "Optional: Run asynchronously and return jobId, default true.")
             })
         })
         put("required", buildJsonArray {

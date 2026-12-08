@@ -104,6 +104,7 @@ class UIStudioViewModel {
             isDirty = false,
             selectedBlockId = null,
             isTransformMode = false,
+            leftBottomTab = UIStudioLeftBottomTab.ASSETS,
             expandedFolderIds = emptySet(),
             expandedViewFolderIds = emptySet()
         )

@@ -7,6 +7,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -48,6 +49,7 @@ import com.uiforge.service.ai.GeminiGenerationConfig
 import com.uiforge.service.ai.ImageGenIntentDetector
 import com.uiforge.service.canvas.CanvasScreenshotService
 import com.uiforge.service.canvas.CanvasSnapshotMode
+import com.uiforge.service.mcp.McpInteractionBridge
 import com.uiforge.service.tool.ToolResult
 import com.uiforge.ui.component.ToastType
 import com.uiforge.ui.component.chat.CommonChatAttachment
@@ -87,6 +89,9 @@ class AiAgentDelegate(
     private var state: UIStudioState
         get() = getState()
         set(value) = setState(value)
+
+    /** 当前对话轮次是否已获准调用 generate_image（显式生图意图 / 生图专属模型 / 用户弹窗确认） */
+    private var currentTurnImageGenAuthorized: Boolean = false
 
     /** 通信归档作用域标识：动态求值（依赖当前已加载工程），杜绝构造期快照错位 */
     private val trafficScopeId: String
@@ -241,6 +246,28 @@ class AiAgentDelegate(
                 )
                 records.add(record)
                 continue
+            }
+            if (name == "generate_image" && !currentTurnImageGenAuthorized) {
+                val confirmResult = McpInteractionBridge.requestConfirmation(
+                    title = "AI 请求调用生图模型",
+                    message = "当前对话未检测到明确的生图指令，但 AI 准备调用 generate_image 生成新图片。\n\n是否允许执行本次生图？（若仅需对附带图片进行切片或优化，请点击拒绝）",
+                    confirmText = "允许生图",
+                    dismissText = "拒绝",
+                    isDestructive = false
+                )
+                if (!confirmResult.approved) {
+                    val deniedRecord = toolDispatcher.buildToolCallRecord(
+                        id = "tool_${getCurrentTimeMillis()}_$name",
+                        toolName = name,
+                        arguments = enrichedArgs,
+                        result = ToolResult.error("User denied image generation permission. Do NOT call generate_image again in this turn. Instead, use 'import_asset_sheet_pipeline' or 'process_image_skia' on the attached image or existing project assets."),
+                        durationMs = 0L,
+                        callId = fc.callId
+                    )
+                    records.add(deniedRecord)
+                    continue
+                }
+                currentTurnImageGenAuthorized = true
             }
             state = state.copy(streamingAiText = "🛠️ 正在执行系统工具 [$name] 并保存到素材库...")
             val t0 = getCurrentTimeMillis()
@@ -640,6 +667,8 @@ class AiAgentDelegate(
                     com.uiforge.service.studio.StudioAssetManagerService.clearTurnTrash(it)
                 }
                 // 若存在无 localUri 仅有 bytes 的内存附件，协程内异步落盘并补齐持久化 URI
+                val persistedLocalImagePaths = mutableListOf<String>()
+                attachmentsList.mapNotNull { it.localUri?.takeIf { u -> u.isNotBlank() } }.forEach { persistedLocalImagePaths.add(it) }
                 if (attachmentsList.any { it.localUri.isNullOrBlank() && it.bytes != null && it.bytes.isNotEmpty() }) {
                     val proj = state.project
                     val sanitized = proj?.projectId?.trim()?.replace(" ", "_") ?: "default"
@@ -660,6 +689,7 @@ class AiAgentDelegate(
                         } else null
                     }
                     if (persistedUris.isNotEmpty()) {
+                        persistedUris.forEach { if (it !in persistedLocalImagePaths) persistedLocalImagePaths.add(it) }
                         val correctedUserMsg = userMsg.copy(inputImageUris = persistedUris)
                         val correctedMessages = updatedSession.messages.map { if (it.id == userMsg.id) correctedUserMsg else it }
                         val correctedSession = updatedSession.copy(messages = correctedMessages)
@@ -862,12 +892,17 @@ class AiAgentDelegate(
                 val resolvedModel = AiModelRegistry.resolveOrFallback(selectedModel, fallbackRole = AiModelRole.CHAT)
                 val requestModel = resolveChatRequestModel(resolvedModel, userText)
                 val isImageGenTurn = ImageGenIntentDetector.isImageSpecialized(requestModel)
+                currentTurnImageGenAuthorized = isImageGenTurn || ImageGenIntentDetector.isImageGenIntent(userText)
+
+                val attachedPathsHint = if (persistedLocalImagePaths.isNotEmpty()) {
+                    "\n\n<attached_local_images>\n${persistedLocalImagePaths.joinToString("\n") { "  <image path=\"$it\"/>" }}\n</attached_local_images>"
+                } else ""
 
                 val chatRequest = GeminiChatRequest(
                     apiKey = effectiveApiKey,
                     model = requestModel,
                     apiFlavor = apiFlavor,
-                    prompt = assembledPayload.compositeUserPrompt,
+                    prompt = assembledPayload.compositeUserPrompt + attachedPathsHint,
                     systemInstruction = assembledPayload.pureSystemInstruction,
                     tools = if (isImageGenTurn) emptyList() else toolConfigs,
                     attachments = chatAttachments,
@@ -1205,6 +1240,7 @@ class AiAgentDelegate(
                         history = updatedHistory,
                         prompt = "",
                         userPrompt = "",
+                        attachments = emptyList(),
                         functionResults = functionResponses,
                         previousInteractionId = result.interactionId ?: currentChatRequest.previousInteractionId
                     )
@@ -1259,6 +1295,11 @@ class AiAgentDelegate(
                     finalResult.thoughtText ?: liveAssistantMsg.thought
                 }
 
+                val latestMsgInState = state.currentChatSession?.messages?.find { it.id == liveMsgId }
+                if (!isActive || latestMsgInState?.isCancelled == true) {
+                    return@launch
+                }
+
                 val assistantMsg = liveAssistantMsg.copy(
                     prompt = finalAssistantText,
                     variants = if (finalAssistantText.isNotBlank()) listOf(finalAssistantText) else emptyList(),
@@ -1274,6 +1315,7 @@ class AiAgentDelegate(
                     timestamp = getCurrentTimeMillis(),
                     isError = !finalResult.isSuccess,
                     errorMessage = if (!finalResult.isSuccess) finalResult.errorMessage ?: "服务调用异常" else null,
+                    isCancelled = false,
                     toolCalls = allExecutedToolRecords,
                     generatedImageUri = generatedImgPath
                 )
@@ -1294,8 +1336,38 @@ class AiAgentDelegate(
                     aiLayout.checkAndExecuteLayoutTool(finalResult.rawResponseJson, finalResult.text, autoPromptDialog = false)
                 }
             } catch (e: Exception) {
-                AppLogger.e("AiAgentDelegate", "AI Chat 处理异常", e)
-                state = state.copy(isAiChatSending = false)
+                if (e is kotlinx.coroutines.CancellationException) {
+                    AppLogger.i("AiAgentDelegate", "AI Chat 已由用户主动中止")
+                    val latestSession = state.currentChatSession
+                    if (latestSession != null) {
+                        val lastMsg = latestSession.messages.lastOrNull()
+                        if (lastMsg != null && lastMsg.role == "model" && !lastMsg.isCancelled) {
+                            val cancelledMsg = lastMsg.copy(
+                                isCancelled = true,
+                                isError = false,
+                                errorMessage = null
+                            )
+                            val updatedSession = latestSession.copy(
+                                messages = latestSession.messages.dropLast(1) + cancelledMsg,
+                                updatedAt = getCurrentTimeMillis()
+                            )
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                chatSession.saveSession(updatedSession)
+                            }
+                            state = state.copy(
+                                chatSessions = state.chatSessions.map { if (it.id == updatedSession.id) updatedSession else it },
+                                isAiChatSending = false
+                            )
+                        } else {
+                            state = state.copy(isAiChatSending = false)
+                        }
+                    } else {
+                        state = state.copy(isAiChatSending = false)
+                    }
+                } else {
+                    AppLogger.e("AiAgentDelegate", "AI Chat 处理异常", e)
+                    state = state.copy(isAiChatSending = false)
+                }
             } finally {
                 activeChatJob = null
             }
@@ -1449,6 +1521,7 @@ class AiAgentDelegate(
                 )
 
                 val toolConfigs = UiStudioSkillManager.buildToolConfigs(triggeredSkills, enableGoogleSearch = true)
+                currentTurnImageGenAuthorized = isImageGenTurn || ImageGenIntentDetector.isImageGenIntent(userMsg.prompt)
 
                 val chatRequest = GeminiChatRequest(
                     apiKey = effectiveApiKey,
@@ -1709,6 +1782,7 @@ class AiAgentDelegate(
                             history = updatedHistory,
                             prompt = "",
                             userPrompt = "",
+                            attachments = emptyList(),
                             functionResults = functionResponses,
                             previousInteractionId = result.interactionId ?: currentChatRequest.previousInteractionId
                         )
@@ -1791,7 +1865,9 @@ class AiAgentDelegate(
                     val updatedSession = activeSession.copy(messages = updatedMessages, updatedAt = getCurrentTimeMillis())
                     val updatedSessions = state.chatSessions.map { if (it.id == updatedSession.id) updatedSession else it }
                     state = state.copy(chatSessions = updatedSessions, isAiChatSending = false)
-                    chatSession.saveSession(updatedSession)
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                        chatSession.saveSession(updatedSession)
+                    }
                 } else {
                     AppLogger.e("AiAgentDelegate", "重新生成失败", e)
                     val errorMsg = liveAssistantMsg.copy(
@@ -1803,7 +1879,9 @@ class AiAgentDelegate(
                     val updatedSession = activeSession.copy(messages = updatedMessages, updatedAt = getCurrentTimeMillis())
                     val updatedSessions = state.chatSessions.map { if (it.id == updatedSession.id) updatedSession else it }
                     state = state.copy(chatSessions = updatedSessions, isAiChatSending = false)
-                    chatSession.saveSession(updatedSession)
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                        chatSession.saveSession(updatedSession)
+                    }
                 }
             } finally {
                 activeChatJob = null

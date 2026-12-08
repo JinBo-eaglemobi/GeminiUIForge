@@ -475,8 +475,53 @@ fun CommonChatStudioContent(
                         onDeleteRequested = { msg ->
                             onDeleteMessage?.invoke(msg.id)
                         },
-                        onEditRequested = { textToEdit ->
-                            inputTextToInject = textToEdit
+                        onEditRequested = { msg ->
+                            // 1. 回填文案
+                            inputTextToInject = msg.effectiveText
+
+                            // 2. 回填 @ 引用的上下文资源
+                            if (mentionState != null) {
+                                mentionState.clearMentions()
+                                msg.attachedMentions.forEach { tag ->
+                                    val rawPath = tag.path.orEmpty()
+                                    val cleanTagTitle = tag.title.trim()
+                                        .removePrefix("📁").removePrefix("📦").removePrefix("📄")
+                                        .removePrefix("❖").removePrefix("🗖").trim()
+                                    val matched = mentionCandidates.find { candidate ->
+                                        (rawPath.isNotBlank() && (
+                                            candidate.id == rawPath ||
+                                            (candidate.payload as? MentionPayload.DocPayload)?.absolutePath == rawPath ||
+                                            (candidate.payload as? MentionPayload.AssetPayload)?.assetHash == rawPath ||
+                                            "asset_folder:${(candidate.payload as? MentionPayload.AssetFolderPayload)?.folderId}" == rawPath
+                                        )) || candidate.title.equals(tag.title, ignoreCase = true) ||
+                                            candidate.title.contains(cleanTagTitle, ignoreCase = true)
+                                    } ?: if (rawPath.isNotBlank()) {
+                                        val fileName = rawPath.replace('\\', '/').substringAfterLast('/').ifBlank { cleanTagTitle }
+                                        MentionItem(
+                                            id = rawPath,
+                                            title = cleanTagTitle.ifBlank { fileName },
+                                            subtitle = rawPath,
+                                            category = MentionCategory.DOC,
+                                            payload = MentionPayload.DocPayload(
+                                                fileName = fileName,
+                                                absolutePath = rawPath
+                                            )
+                                        )
+                                    } else null
+
+                                    if (matched != null) {
+                                        mentionState.attachMention(matched)
+                                    }
+                                }
+                            }
+
+                            // 3. 回填附带的图片/文件资产
+                            if (msg.inputImageUris.isNotEmpty()) {
+                                filesToInject = msg.inputImageUris
+                            }
+
+                            // 4. 直接删除本轮对话（含用户提问及其紧随的 AI 回复）
+                            onDeleteMessage?.invoke(msg.id)
                         },
                         onOpenViewRequested = onOpenViewRequested,
                         onFallbackFlashModelRequested = onFallbackFlashModelRequested,

@@ -16,7 +16,7 @@ class NotifyUserTool : ToolDefinition {
     override val name: String = "notify_user"
 
     override val description: String =
-        "向用户桌面应用推送即时 Toast 提示消息。适用于操作完成提醒、长耗时任务进度里程碑报告或轻量状态告知，即发即忘，不阻塞执行。"
+        "Push an instant lightweight toast notification to the desktop application. Useful for completion alerts, milestone updates, or status notices without blocking execution."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -30,11 +30,11 @@ class NotifyUserTool : ToolDefinition {
         put("properties", buildJsonObject {
             put("message", buildJsonObject {
                 put("type", "string")
-                put("description", "要展示给用户的通知文本内容")
+                put("description", "Notification text content to display to the user.")
             })
             put("type", buildJsonObject {
                 put("type", "string")
-                put("description", "通知类型：INFO (默认), SUCCESS, WARNING, ERROR")
+                put("description", "Notification severity type: INFO (default), SUCCESS, WARNING, or ERROR.")
                 put("enum", buildJsonArray {
                     add("INFO")
                     add("SUCCESS")
@@ -44,7 +44,7 @@ class NotifyUserTool : ToolDefinition {
             })
             put("durationMillis", buildJsonObject {
                 put("type", "integer")
-                put("description", "气泡展示时长（毫秒），默认 3000")
+                put("description", "Optional: Toast display duration in milliseconds. Defaults to 3000.")
             })
         })
         put("required", buildJsonArray {

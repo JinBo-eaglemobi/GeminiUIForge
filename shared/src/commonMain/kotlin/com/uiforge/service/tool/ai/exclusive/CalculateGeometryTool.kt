@@ -14,7 +14,7 @@ class CalculateGeometryTool : ToolDefinition {
     override val name: String = "calculate_geometry"
 
     override val description: String =
-        "执行严格的 8pt 空间网格对齐、嵌套同心圆角曲率半径计算 (R_outer = R_inner + Padding)、纵横比外切/内嵌等纯数学几何计算。"
+        "Perform deterministic UI geometry calculations: 8pt spatial grid snapping, nested concentric corner radius (R_outer = R_inner + Padding), and aspect-ratio fitting."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -31,16 +31,13 @@ class CalculateGeometryTool : ToolDefinition {
                     add("concentric_radius")
                     add("aspect_ratio_fit")
                 })
-                put("description", "运算类型：8pt_snap (对齐到最近的8倍数), concentric_radius (同心嵌套圆角曲率计算), aspect_ratio_fit (纵横比外切/内嵌计算)")
+                put("description", "Calculation type: '8pt_snap', 'concentric_radius', or 'aspect_ratio_fit'.")
             })
             put("parameters", buildJsonObject {
                 put("type", "object")
                 put(
                     "description",
-                    "运算参数字典。根据 operation 不同传入对应子字段：\n" +
-                    "- '8pt_snap' 期望: { 'value': number }（需对齐的原始浮点数值）\n" +
-                    "- 'concentric_radius' 期望: { 'inner_radius': number, 'padding': number }（基于内圆角与内边距推导外圆角）\n" +
-                    "- 'aspect_ratio_fit' 期望: { 'target_width': number, 'target_height': number, 'max_width': number, 'max_height': number }（在最大外框约束下计算保比缩放尺寸）"
+                    "Operation parameters object: '8pt_snap' -> { value }; 'concentric_radius' -> { inner_radius, padding }; 'aspect_ratio_fit' -> { target_width, target_height, max_width, max_height }."
                 )
             })
         })

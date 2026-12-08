@@ -22,7 +22,7 @@ class UpdateBlockTool(
     override val name: String = "update_block"
 
     override val description: String =
-        "更新指定 UI Studio 工程视图中某个图元的属性配置。支持修改坐标与尺寸(bounds)、组件类型(type)、切片哈希(assetHash/assetFileName)、层级移入移出(parentId)、显隐(isVisible)与透明度(opacity)。"
+        "Update properties of a specific UI block in a UI Studio project view, including bounds, component type, assetHash/assetFileName binding, parentId reparenting, isVisible, and opacity."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = false,
@@ -34,45 +34,45 @@ class UpdateBlockTool(
         put("properties", buildJsonObject {
             put("projectName", buildJsonObject {
                 put("type", "string")
-                put("description", "工程项目名称")
+                put("description", "Target project name.")
             })
             put("viewName", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：目标视图 ID（如 'MainPage'）")
+                put("description", "Optional: Target view ID (e.g. 'MainPage').")
             })
             put("id", buildJsonObject {
                 put("type", "string")
-                put("description", "目标图元的唯一标识 id")
+                put("description", "Unique ID of the target block.")
             })
             put("type", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：图元组件类型（如 'VIEW', 'BUTTON', 'IMAGE', 'TEXT' 等）")
+                put("description", "Optional: Block component type (e.g. 'VIEW', 'BUTTON', 'IMAGE', 'TEXT').")
             })
             put("assetHash", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：UI Studio 切片 SHA-256 哈希值，传入空字符串 \"\" 表示解绑")
+                put("description", "Optional: UI Studio asset SHA-256 hash; pass empty string \"\" to unbind.")
             })
             put("assetFileName", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：素材库切片文件名（如 'icon_gem.png'），自动匹配并绑定哈希")
+                put("description", "Optional: Asset library filename (e.g. 'icon_gem.png') to automatically match and bind its hash.")
             })
             put("parentId", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：新父容器图元 id。移到页面根层级传入 \"\" 或 \"null\"")
+                put("description", "Optional: New parent container block ID. Pass \"\" or \"null\" to move to page root.")
             })
             put("isVisible", buildJsonObject {
                 put("type", "boolean")
-                put("description", "可选：图层是否可见")
+                put("description", "Optional: Layer visibility.")
             })
             put("opacity", buildJsonObject {
                 put("type", "number")
-                put("description", "可选：独立不透明度 (0.0 ~ 1.0)")
+                put("description", "Optional: Independent opacity (0.0 ~ 1.0).")
             })
             put("bounds", buildJsonObject {
-                put("description", "可选：局部相对坐标与尺寸，支持 [left, top, right, bottom] 或 { left, top, right, bottom }")
+                put("description", "Optional: Local relative coordinates and size as [left, top, right, bottom] or { left, top, right, bottom }.")
             })
             put("cropRect", buildJsonObject {
-                put("description", "可选：局部裁切区域，支持 [left, top, right, bottom] 或 { left, top, right, bottom }")
+                put("description", "Optional: Local crop region as [left, top, right, bottom] or { left, top, right, bottom }.")
             })
         })
         put("required", buildJsonArray {

@@ -17,7 +17,7 @@ import com.uiforge.service.mcp.UiRoadmapRegistry
  */
 class GetUiRoadmapTool : ToolDefinition {
     override val name: String = "get_ui_roadmap"
-    override val description: String = "获取应用全局 UI 结构图/路线图，包括当前所在界面、前台活动弹窗、未保存状态及各界面跳转行为与弹窗风险说明。AI 必须根据路线图感知状态，先关闭/处理前台弹窗，再执行页面交互。"
+    override val description: String = "Get the global application UI roadmap including current screen, active foreground dialogs, unsaved state, and navigation risks. Handle foreground dialogs before interacting with underlying pages."
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
         put("properties", buildJsonObject {})

@@ -17,7 +17,7 @@ class QueryImageJobTool : ToolDefinition {
     override val name: String = "query_image_job"
 
     override val description: String =
-        "查询指定异步生图任务（jobId）的实时状态与生成产物。当生图仍在进行中时返回当前进度与耗时；当生图成功完成时，直接返回 ToolResult.Image 图像产物与规格信息；若任务失败返回具体错误原因。"
+        "Query the live status and output of an asynchronous image generation job by jobId. Returns progress while running, image output and dimensions on success, or error details on failure."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -32,7 +32,7 @@ class QueryImageJobTool : ToolDefinition {
         put("properties", buildJsonObject {
             put("jobId", buildJsonObject {
                 put("type", "string")
-                put("description", "要查询的异步生图任务唯一标识（由 generate_image 工具返回，形如 'img_job_1794187939_123456'）")
+                put("description", "Unique async image job ID returned by generate_image (e.g. 'img_job_1794187939_123456').")
             })
         })
         put("required", buildJsonArray {

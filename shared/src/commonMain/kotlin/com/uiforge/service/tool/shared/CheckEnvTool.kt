@@ -7,6 +7,7 @@ import com.uiforge.service.tool.ToolResult
 
 import kotlinx.serialization.json.*
 import com.uiforge.service.createEnvironmentCheckService
+import com.uiforge.service.createScriptExecutionService
 
 /**
  * 检查当前主机的依赖与运行环境
@@ -16,7 +17,7 @@ class CheckEnvTool : ToolDefinition {
     override val name: String = "check_environment"
 
     override val description: String =
-        "检查宿主机的运行环境状态，包括 Python 是否就绪、关键 Pip 包安装情况等。"
+        "Check host runtime environment readiness, including Python, Node.js, Shell availability, and required Python packages."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -32,15 +33,22 @@ class CheckEnvTool : ToolDefinition {
         arguments: JsonObject,
         onProgress: ((progress: Float, message: String?) -> Unit)?
     ): ToolResult {
-        onProgress?.invoke(0.2f, "正在探测 Python 与本地环境...")
+        onProgress?.invoke(0.2f, "Probing Python, Node.js, and Shell runtimes...")
         val envService = createEnvironmentCheckService()
+        val scriptService = createScriptExecutionService()
         val isPythonOk = envService.isPythonAvailable()
-        onProgress?.invoke(0.6f, "正在核对依赖包版本与就绪状态...")
+        val scriptCaps = scriptService.probeCapabilities()
+        onProgress?.invoke(0.6f, "Checking installed Python packages...")
         val status = envService.checkAll()
-        onProgress?.invoke(1.0f, "环境检测完成")
+        onProgress?.invoke(1.0f, "Environment check completed")
 
         val resultJson = buildJsonObject {
             put("isPythonAvailable", isPythonOk)
+            put("isNodeAvailable", scriptCaps.nodeAvailable)
+            scriptCaps.nodeVersion?.let { put("nodeVersion", it) }
+            put("isShellAvailable", scriptCaps.shellAvailable)
+            put("shellName", scriptCaps.shellName)
+            put("recommendedScriptLanguage", scriptCaps.recommendedLanguage)
             put("isAllReady", status.isAllReady)
             put("dependencies", buildJsonArray {
                 status.items.forEach { item ->

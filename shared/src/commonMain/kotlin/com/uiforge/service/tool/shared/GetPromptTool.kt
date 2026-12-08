@@ -19,7 +19,7 @@ class GetPromptTool(
     override val name: String = "get_prompt"
 
     override val description: String =
-        "获取指定 AI 提示词或规范模板的完整文本内容。可选择获取当前最终生效的文本，或仅获取系统出厂原始预设。"
+        "Get the full text of a prompt or specification template by ID (effective version or factory default)."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -31,11 +31,11 @@ class GetPromptTool(
         put("properties", buildJsonObject {
             put("id", buildJsonObject {
                 put("type", "string")
-                put("description", "提示词模板唯一标识 ID（可通过 list_prompts 获取，如 'analyze_template', 'IMAGE_TO_UI_SPEC', 'ai_optimize_prompt'）")
+                put("description", "Required: Prompt template ID (discoverable via list_prompts).")
             })
             put("onlyDefault", buildJsonObject {
                 put("type", "boolean")
-                put("description", "是否强制仅读取内部出厂内置预设（忽略外部用户自定义修改），默认 false")
+                put("description", "Optional: Return built-in factory default ignoring user customizations, default false.")
             })
         })
         put("required", buildJsonArray {

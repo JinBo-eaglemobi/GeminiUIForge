@@ -19,7 +19,7 @@ class SavePromptTool(
     override val name: String = "save_prompt"
 
     override val description: String =
-        "保存或更新指定的 AI 提示词/规范模板内容。修改后立即持久化至本地外部存储目录 (~/.uiforge/prompts/) 并对后续全部生成任务即时生效。"
+        "Save or update the content of a specified AI prompt or spec template. Persists immediately to local external storage (~/.uiforge/prompts/) and takes effect for all subsequent tasks."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = false,
@@ -31,11 +31,11 @@ class SavePromptTool(
         put("properties", buildJsonObject {
             put("id", buildJsonObject {
                 put("type", "string")
-                put("description", "要更新的提示词模板 ID（如 'analyze_template', 'IMAGE_TO_UI_SPEC' 等）")
+                put("description", "Prompt template ID to update (e.g. 'analyze_template', 'IMAGE_TO_UI_SPEC').")
             })
             put("content", buildJsonObject {
                 put("type", "string")
-                put("description", "新的完整提示词或规范文本内容（不能为空白）")
+                put("description", "New complete prompt or spec text content (must not be blank).")
             })
         })
         put("required", buildJsonArray {

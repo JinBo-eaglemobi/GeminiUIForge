@@ -171,12 +171,10 @@ fun ThinkingProcessCard(
                     )
                     Spacer(Modifier.height(spacing.extraSmall))
 
-                    SelectionContainer {
-                        AppMarkdown(
-                            content = thought,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    AppMarkdown(
+                        content = thought,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }

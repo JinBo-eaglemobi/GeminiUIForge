@@ -19,17 +19,17 @@ import com.uiforge.service.mcp.UiRoadmapRegistry
 class SetUiInputTextTool : ToolDefinition {
     override val name: String = "set_ui_input_text"
     override val description: String =
-        "模拟人工输入，直接将文本填入当前界面的指定输入框。支持通过数字 ID、testTag、或路线图标识 (如 input_template_name, input_prompt_zh 等) 定位，触发原生的 SetText 与 onValueChange 状态联动。"
+        "Set text directly on an input field in the active UI via semantic node ID, testTag, or roadmap ID (e.g. input_template_name), triggering onValueChange."
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
         put("properties", buildJsonObject {
             put("nodeId", buildJsonObject {
                 put("type", "string")
-                put("description", "目标输入框节点的语义选择器 (支持数字ID、testTag，或手写节点标识如 input_template_name 等)")
+                put("description", "Required: Target input node selector (numeric ID, testTag, or roadmap ID).")
             })
             put("text", buildJsonObject {
                 put("type", "string")
-                put("description", "要填入的完整文本字符串")
+                put("description", "Required: Full text string to set.")
             })
         })
         put("required", kotlinx.serialization.json.buildJsonArray {

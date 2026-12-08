@@ -17,8 +17,7 @@ class AskUserChoiceTool : ToolDefinition {
     override val name: String = "ask_user_choice"
 
     override val description: String =
-        "向真实用户展示单选抉择弹窗并挂起等待用户做出选择。当 AI 面临多个可行方案、生成风格或设计分支时，可主动询问用户意向。" +
-        "建议优先使用 ask_user_question 工具以获得带描述卡片、推荐置顶、多选及自定义输入的完整问询体验。"
+        "Show a single-choice dialog to the user and wait for their selection. Prefer ask_user_question for richer option cards, recommendations, multi-select, and custom input."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -32,28 +31,28 @@ class AskUserChoiceTool : ToolDefinition {
         put("properties", buildJsonObject {
             put("title", buildJsonObject {
                 put("type", "string")
-                put("description", "抉择弹窗标题，如：请选择新图元的布局方向")
+                put("description", "Required: Choice dialog title.")
             })
             put("message", buildJsonObject {
                 put("type", "string")
-                put("description", "引导说明或背景描述")
+                put("description", "Optional: Guidance or context description.")
             })
             put("options", buildJsonObject {
                 put("type", "array")
-                put("description", "供用户选择的方案或文案列表（最少2项，最多8项）")
+                put("description", "Required: List of 2 to 8 option labels for the user to choose from.")
                 put("items", buildJsonObject { put("type", "string") })
             })
             put("allowCancel", buildJsonObject {
                 put("type", "boolean")
-                put("description", "是否允许用户放弃/取消选择，默认 true")
+                put("description", "Optional: Allow the user to cancel, default true.")
             })
             put("timeoutSeconds", buildJsonObject {
                 put("type", "integer")
-                put("description", "等待用户选择的超时秒数，默认 240 秒")
+                put("description", "Optional: Timeout in seconds, default 240.")
             })
             put("async", buildJsonObject {
                 put("type", "boolean")
-                put("description", "可选：是否采用异步任务模式执行。默认为 false（保持同步阻塞挂起协程，等待用户在屏幕界面点击选项后方可返回结果）。仅当外部调用方有极短超时限制时方可传入 true。")
+                put("description", "Optional: Run asynchronously and return a jobId immediately, default false.")
             })
         })
         put("required", buildJsonArray {

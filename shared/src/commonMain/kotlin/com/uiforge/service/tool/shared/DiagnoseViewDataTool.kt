@@ -22,7 +22,7 @@ class DiagnoseViewDataTool(
     override val name: String = "diagnose_view_data"
 
     override val description: String =
-        "诊断 UI Studio 视图页面的数据完整性与架构规范合规性。检测包括：1. INLINE_PAGE_NESTED (界面级复合单元被内嵌在页面中，未拆分为独立页面引用)；2. CONTRACT_CHILD_INVALID (官方复合组件契约违规或非白名单携带 children)；3. REFERENCE_WITH_CHILDREN (引用图元仍含冗余历史子图元)；4. TARGET_PAGE_NOT_FOUND (引用的独立页面不存在)；5. ROOT_CONFIG_INVALID (页面根控制器/动效配置非法或悬空)。支持按 viewName/viewId 定向筛选或扫描全工程，返回详尽的问题清单及 edit_view_layout 工具的具体修复指引。"
+        "Diagnose UI Studio view data integrity and architectural compliance: INLINE_PAGE_NESTED, CONTRACT_CHILD_INVALID, REFERENCE_WITH_CHILDREN, TARGET_PAGE_NOT_FOUND, and ROOT_CONFIG_INVALID. Returns issues and edit_view_layout fix guidance."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -36,15 +36,15 @@ class DiagnoseViewDataTool(
         put("properties", buildJsonObject {
             put("projectName", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：目标工程名称。若缺省则自动使用当前活跃工作区的工程。")
+                put("description", "Optional: Target project name. Defaults to the currently active workspace project.")
             })
             put("viewName", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：指定要诊断的目标视图页面名称（例如 'MainPage'、'slots_window'）。若缺省则扫描全工程所有视图。")
+                put("description", "Optional: Filter by target view name (e.g. 'MainPage'). Scans all views if omitted.")
             })
             put("viewId", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：指定要诊断的目标视图页面 ID。若缺省则扫描全工程所有视图。")
+                put("description", "Optional: Filter by target view ID. Scans all views if omitted.")
             })
         })
     }

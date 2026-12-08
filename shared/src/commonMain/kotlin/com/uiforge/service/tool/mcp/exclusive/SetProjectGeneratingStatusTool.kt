@@ -19,21 +19,21 @@ import kotlinx.serialization.json.putJsonObject
  */
 class SetProjectGeneratingStatusTool : ToolDefinition {
     override val name: String = "set_project_generating_status"
-    override val description: String = "设置或解除大厅工程的 AI 生成中锁定状态。isGenerating 为 true 时在大厅卡片展示呼吸动效并拦截点击；为 false 时恢复正常可访问状态。"
+    override val description: String = "Set or clear the AI-generating lock state on a lobby project card. When isGenerating is true, the card displays a breathing indicator and blocks user entry."
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
         putJsonObject("properties") {
             putJsonObject("projectName") {
                 put("type", "string")
-                put("description", "目标工程名称")
+                put("description", "Required: Target project name.")
             }
             putJsonObject("isGenerating") {
                 put("type", "boolean")
-                put("description", "是否处于生成中锁定状态（true 为锁定禁止进入，false 为解锁恢复正常）")
+                put("description", "Required: True to lock the project card as generating, false to unlock.")
             }
             putJsonObject("status") {
                 put("type", "string")
-                put("description", "可选：卡片上显示的生成状态提示文案（缺省为系统默认提示）")
+                put("description", "Optional: Status message displayed on the project card.")
             }
         }
         put("required", buildJsonArray {

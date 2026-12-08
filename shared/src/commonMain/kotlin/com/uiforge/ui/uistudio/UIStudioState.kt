@@ -320,7 +320,9 @@ data class UIStudioLayoutConfig(
     /** 素材库已展开的文件夹 ID 列表（持久化记忆恢复） */
     val expandedAssetFolderIds: List<String> = emptyList(),
     /** 视图面板已展开的逻辑文件夹 ID 列表（持久化记忆恢复） */
-    val expandedViewFolderIds: List<String> = emptyList()
+    val expandedViewFolderIds: List<String> = emptyList(),
+    /** 左侧边栏下半部分激活的 Tab 名称（ASSETS / HIERARCHY） */
+    val activeLeftBottomTabName: String = UIStudioLeftBottomTab.ASSETS.name
 )
 
 /**

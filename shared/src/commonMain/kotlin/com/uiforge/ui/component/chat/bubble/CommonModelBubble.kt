@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -188,11 +187,9 @@ fun CommonModelBubble(
                                 onSwitchProtocol = onSwitchProtocolRequested?.let { cb -> { cb(message) } }
                             )
                         } else if (effectiveDisplayText.isNotBlank()) {
-                            SelectionContainer {
-                                AppMarkdown(
-                                    content = effectiveDisplayText
-                                )
-                            }
+                            AppMarkdown(
+                                content = effectiveDisplayText
+                            )
 
                             // 门禁铁律：若该消息包含界面排版方案，必须同时包含排版标记与标准 json 代码块，绝不因普通对话中包含工具名就误挂按钮
                             if (effectiveDisplayText.contains("已完成界面排版规划方案") && effectiveDisplayText.contains("```json")) {

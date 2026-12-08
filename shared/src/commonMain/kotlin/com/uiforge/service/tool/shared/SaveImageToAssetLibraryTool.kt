@@ -21,7 +21,7 @@ class SaveImageToAssetLibraryTool(
     override val name: String = "save_image_to_asset_library"
 
     override val description: String =
-        "将图片 Base64 数据受控持久化落盘至当前工程素材库中，并自动登记素材账本。支持指定子目录分类、语义化文件名以及自动离线去背透明化（PNG）处理。执行前必须先征得用户授权；执行后返回 assetHash 与全景装配方案规范指引。"
+        "Persist Base64 image data into the project asset library and register it in the asset ledger. Supports subfolder organization, semantic naming, and optional offline background removal (PNG). Obtain user approval before calling; returns assetHash and layout binding guidance."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = false,
@@ -36,23 +36,23 @@ class SaveImageToAssetLibraryTool(
         put("properties", buildJsonObject {
             put("base64Data", buildJsonObject {
                 put("type", "string")
-                put("description", "待落盘图片的 Base64 数据编码字符串（支持纯 Base64 或带 'data:image/...;base64,' 前缀）")
+                put("description", "Base64-encoded image data (raw Base64 or with 'data:image/...;base64,' prefix).")
             })
             put("fileName", buildJsonObject {
                 put("type", "string")
-                put("description", "AI 根据图片在界面中的实际功能与作用自动命名的文件名（无需文件后缀，如 'bg_beach_soccer' 或 'btn_spin_normal'）")
+                put("description", "Semantic file name without extension based on the image's UI role (e.g. 'bg_beach_soccer' or 'btn_spin_normal').")
             })
             put("folder", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：素材库内部的子文件夹相对路径（例如 'backgrounds'、'icons/buttons'，留空默认存入 'assets/image/' 根目录）")
+                put("description", "Optional: Relative subfolder path inside the asset library (e.g. 'backgrounds', 'icons/buttons'). Defaults to root 'assets/image/'.")
             })
             put("isTransparent", buildJsonObject {
                 put("type", "boolean")
-                put("description", "可选：是否要求为透明图片，默认为 false。若为 true，系统将自动调用本地离线去背算法剔除背景并强制存为 PNG；若为 false，默认保存为高质量 JPG。")
+                put("description", "Optional: Whether transparency is required. Defaults to false (saves high-quality JPG). If true, runs offline background removal and saves as PNG.")
             })
             put("projectName", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：目标项目工程名称。若未指定将自动读取当前打开的活跃工作区工程")
+                put("description", "Optional: Target project name. Defaults to the currently active workspace project.")
             })
         })
         put("required", buildJsonArray {

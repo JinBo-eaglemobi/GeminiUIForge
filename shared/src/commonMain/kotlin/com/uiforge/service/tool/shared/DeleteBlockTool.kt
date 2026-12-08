@@ -17,7 +17,7 @@ class DeleteBlockTool(
     override val name: String = "delete_block"
 
     override val description: String =
-        "从指定 UI Studio 工程的视图中永久删除某个图元组件块及其所有的嵌套子图元节点。"
+        "Permanently delete a UI block and all of its nested children from a UI Studio project view."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = false,
@@ -29,15 +29,15 @@ class DeleteBlockTool(
         put("properties", buildJsonObject {
             put("projectName", buildJsonObject {
                 put("type", "string")
-                put("description", "工程项目名称")
+                put("description", "Required: Project name.")
             })
             put("viewName", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：目标视图 ID（如 'MainPage'）")
+                put("description", "Optional: Target view ID (e.g. 'MainPage').")
             })
             put("id", buildJsonObject {
                 put("type", "string")
-                put("description", "要删除的目标图元唯一 id")
+                put("description", "Required: Unique ID of the block to delete.")
             })
         })
         put("required", buildJsonArray {

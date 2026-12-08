@@ -24,7 +24,7 @@ class SaveProjectTool(
     override val name: String = "save_project"
 
     override val description: String =
-        "将当前活跃的 UI 工程（包括全部视图页面、图元布局树、引用拓扑与工作区状态）立即完整原子持久化保存到本地磁盘。在执行视图排版 (edit_view_layout)、图元微调或批量修改后，必须显式调用此工具确保所有修改 100% 落盘防丢失。"
+        "Atomically persist the active UI project (all view pages, block layout trees, reference topology, and workspace state) to disk. Must be called after layout edits (edit_view_layout), block tweaks, or batch updates to prevent data loss."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = false,
@@ -37,11 +37,11 @@ class SaveProjectTool(
         put("properties", buildJsonObject {
             put("projectName", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：目标工程项目唯一名称。省略时自动保存当前工作区打开的活跃工程（推荐）。")
+                put("description", "Optional: Unique target project name. Omit to save the currently open active workspace project (recommended).")
             })
             put("reason", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：执行保存的原因或修改摘要（例如 '完成底部操作栏按钮排版微调'）。")
+                put("description", "Optional: Reason or summary of changes for saving (e.g. 'Finished bottom action bar layout adjustments').")
             })
         })
     }

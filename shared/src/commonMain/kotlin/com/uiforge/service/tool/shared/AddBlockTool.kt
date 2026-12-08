@@ -21,7 +21,7 @@ class AddBlockTool(
     override val name: String = "add_block"
 
     override val description: String =
-        "向指定 UI Studio 工程视图中新增图元组件块。支持指定父级容器 (parentId) 或追加到页面根层级，支持配置坐标 (bounds)、素材哈希 (assetHash) 及纯容器标识，自动跨页同步并刷新活跃工作区。"
+        "Add a new UI block to a UI Studio project view. Supports parent container placement (parentId) or root level, bounds, assetHash, and child page references, automatically syncing the active workspace."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = false,
@@ -33,38 +33,38 @@ class AddBlockTool(
         put("properties", buildJsonObject {
             put("projectName", buildJsonObject {
                 put("type", "string")
-                put("description", "目标工程项目名称")
+                put("description", "Required: Target project name.")
             })
             put("viewName", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：目标视图 ID（如 'MainPage'），缺省时取首个视图")
+                put("description", "Optional: Target view ID (e.g. 'MainPage'). Defaults to the first view.")
             })
             put("parentId", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：父容器图元 id；留空表示添加到页面根层级")
+                put("description", "Optional: Parent container block ID. Omit to add at the view root.")
             })
             put("id", buildJsonObject {
                 put("type", "string")
-                put("description", "新图元的唯一标识 id")
+                put("description", "Optional: Unique ID for the new block.")
             })
             put("type", buildJsonObject {
                 put("type", "string")
-                put("description", "图元类型，例如 VIEW, BUTTON, IMAGE, TEXT 等，默认 IMAGE")
+                put("description", "Optional: Block type such as VIEW, BUTTON, IMAGE, TEXT, etc. Default 'IMAGE'.")
             })
             put("bounds", buildJsonObject {
-                put("description", "局部相对矩形区域，支持 [left, top, right, bottom] 数组或 { left, top, right, bottom } 对象")
+                put("description", "Required: Local relative rectangle as [left, top, right, bottom] array or { left, top, right, bottom } object.")
             })
             put("assetHash", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：绑定的素材切片哈希")
+                put("description", "Optional: Asset slice hash to bind.")
             })
             put("targetPageId", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：引用的平级视图页面 ID")
+                put("description", "Optional: Referenced sibling page ID.")
             })
             put("insertIndex", buildJsonObject {
                 put("type", "integer")
-                put("description", "可选：插入位置索引，默认追加到末尾")
+                put("description", "Optional: Insertion index. Appends to end by default.")
             })
         })
         put("required", buildJsonArray {

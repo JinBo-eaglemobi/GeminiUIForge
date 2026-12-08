@@ -101,6 +101,7 @@ class GeminiChatEngine(
             }
             isSuccess
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             AppLogger.w(TAG, "⚠️ 调用 deleteInteraction 异常: $normalizedId -> ${e.message}")
             false
         }
@@ -213,6 +214,7 @@ class GeminiChatEngine(
                     }
                 }
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 val errorDesc = e.message?.ifBlank { null } ?: "${e::class.simpleName ?: "Exception"}: 网络通信异常"
                 lastResult = GeminiChatResult(
                     text = chunkBuffer.toString(),
@@ -572,6 +574,7 @@ class GeminiChatEngine(
                 isSuccess = true
             )
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             val durationMs = getCurrentTimeMillis() - startTime
             AppLogger.e(TAG, "generateContent 流式执行失败", e)
             val errorDesc = e.message?.ifBlank { null } ?: "${e::class.simpleName ?: "Exception"}: 网络通信异常"
@@ -621,23 +624,28 @@ class GeminiChatEngine(
                     })
                 }
 
-                request.attachments.forEach { attach ->
-                    val targetType = when {
-                        attach.mimeType.startsWith("image/") -> "image"
-                        attach.mimeType.startsWith("audio/") -> "audio"
-                        attach.mimeType.startsWith("video/") -> "video"
-                        else -> "document"
-                    }
-                    add(buildJsonObject {
-                        put("type", targetType)
-                        if (!attach.fileUri.isNullOrBlank()) {
-                            // Google 官方 Interactions API 规范：云端定位字段为 "uri"，严禁使用 "file_uri"
-                            put("uri", attach.fileUri)
-                        } else if (attach.bytes != null) {
-                            put("data", Base64.encode(attach.bytes))
+                val isToolContinuationTurn = !request.previousInteractionId.isNullOrBlank() &&
+                    request.functionResults.isNotEmpty() &&
+                    request.effectivePrompt.isBlank()
+                if (!isToolContinuationTurn) {
+                    request.attachments.forEach { attach ->
+                        val targetType = when {
+                            attach.mimeType.startsWith("image/") -> "image"
+                            attach.mimeType.startsWith("audio/") -> "audio"
+                            attach.mimeType.startsWith("video/") -> "video"
+                            else -> "document"
                         }
-                        put("mime_type", attach.mimeType)
-                    })
+                        add(buildJsonObject {
+                            put("type", targetType)
+                            if (!attach.fileUri.isNullOrBlank()) {
+                                // Google 官方 Interactions API 规范：云端定位字段为 "uri"，严禁使用 "file_uri"
+                                put("uri", attach.fileUri)
+                            } else if (attach.bytes != null) {
+                                put("data", Base64.encode(attach.bytes))
+                            }
+                            put("mime_type", attach.mimeType)
+                        })
+                    }
                 }
 
                 // 官方 Interactions 规范：function_result input 项
@@ -846,6 +854,7 @@ class GeminiChatEngine(
                 isSuccess = true
             )
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             val durationMs = getCurrentTimeMillis() - startTime
             AppLogger.e(TAG, "Interactions API 流式执行失败", e)
             val errorDesc = e.message?.ifBlank { null } ?: "${e::class.simpleName ?: "Exception"}: 网络通信异常"

@@ -1,19 +1,21 @@
 package com.uiforge.service.tool.shared
 
+import com.uiforge.service.LocalMattingService
+import com.uiforge.service.mcp.McpJobManager
+import com.uiforge.service.mcp.McpUiActionPipeline
+import com.uiforge.service.studio.NameConflictPolicy
+import com.uiforge.service.studio.StudioAssetManagerService
 import com.uiforge.service.tool.ToolAnnotations
-import com.uiforge.service.tool.ToolContent
 import com.uiforge.service.tool.ToolDefinition
 import com.uiforge.service.tool.ToolResult
-
-import kotlinx.serialization.json.*
-import com.uiforge.service.LocalMattingService
 import com.uiforge.utils.LocalFileStorage
 import com.uiforge.utils.readLocalFileBytes
+import kotlinx.serialization.json.*
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
- * 图像本地离线去背/抠图工具
+ * Local offline background removal tool (supports single image and batch items[]).
  */
 class RemoveBackgroundTool(
     private val storage: LocalFileStorage = LocalFileStorage()
@@ -22,7 +24,7 @@ class RemoveBackgroundTool(
     override val name: String = "remove_background"
 
     override val description: String =
-        "调用本地高效的 Python 离线去背引擎 (rembg/pillow)，精准剔除图像背景并输出带透明 Alpha 通道的 PNG 图像。"
+        "Invoke the local Python offline background removal engine (rembg/pillow) to remove backgrounds and output transparent PNGs. Supports single-image mode ('imagePath') or batch mode ('items' array), and optional saving to the project asset library."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = false,
@@ -34,14 +36,38 @@ class RemoveBackgroundTool(
         put("properties", buildJsonObject {
             put("imagePath", buildJsonObject {
                 put("type", "string")
-                put("description", "待抠图的本地图片文件绝对路径")
+                put("description", "Single-image mode: Absolute local path to the source image file.")
+            })
+            put("saveToLibrary", buildJsonObject {
+                put("type", "boolean")
+                put("description", "Optional: Save the transparent PNG into the active project's asset library and return its assetHash (default false).")
+            })
+            put("projectName", buildJsonObject {
+                put("type", "string")
+                put("description", "Optional: Target project name when saveToLibrary is true.")
+            })
+            put("folder", buildJsonObject {
+                put("type", "string")
+                put("description", "Optional: Subfolder inside the asset library when saveToLibrary is true.")
+            })
+            put("items", buildJsonObject {
+                put("type", "array")
+                put("description", "Batch mode: Array of objects { imagePath, fileName, folder, saveToLibrary } to remove backgrounds from multiple images in one call.")
+                put("items", buildJsonObject {
+                    put("type", "object")
+                    put("properties", buildJsonObject {
+                        put("imagePath", buildJsonObject { put("type", "string") })
+                        put("fileName", buildJsonObject { put("type", "string") })
+                        put("folder", buildJsonObject { put("type", "string") })
+                        put("saveToLibrary", buildJsonObject { put("type", "boolean") })
+                    })
+                })
             })
             put("async", buildJsonObject {
                 put("type", "boolean")
-                put("description", "可选：是否采用异步任务模式执行。默认为 true（立即返回 jobId 并通过 get_job_status 长轮询进度，彻底免疫客户端超时）。传入 false 则保持同步阻塞等待。")
+                put("description", "Optional: Execute asynchronously (defaults to true, returning a jobId for get_job_status polling). Pass false to block synchronously.")
             })
         })
-        put("required", buildJsonArray { add("imagePath") })
     }
 
     override suspend fun execute(
@@ -50,53 +76,128 @@ class RemoveBackgroundTool(
     ): ToolResult {
         val isAsync = arguments["async"]?.jsonPrimitive?.booleanOrNull ?: true
         if (isAsync) {
-            val jobId = com.uiforge.service.mcp.McpJobManager.submitJob(name) { progressReporter ->
+            val jobId = McpJobManager.submitJob(name) { progressReporter ->
                 executeInternal(arguments, progressReporter)
             }
             val initialJson = buildJsonObject {
                 put("success", true)
                 put("jobId", jobId)
                 put("status", "PENDING")
-                put("message", "任务已提交至后台异步执行，请调用 'get_job_status' 配合 waitSeconds 参数进行长轮询获取进度与结果")
+                put("message", "Job submitted asynchronously. Call 'get_job_status' with waitSeconds to poll for completion.")
             }.toString()
             return ToolResult.text(initialJson)
         }
         return executeInternal(arguments, onProgress)
     }
 
+    @OptIn(ExperimentalEncodingApi::class)
     private suspend fun executeInternal(
         arguments: JsonObject,
         onProgress: ((progress: Float, message: String?) -> Unit)?
     ): ToolResult {
-        val imagePath = arguments["imagePath"]?.jsonPrimitive?.contentOrNull
-            ?: return ToolResult.error("参数 'imagePath' 不能为空")
+        val batchItems = (arguments["items"] as? JsonArray)?.mapNotNull { it as? JsonObject }
+        val isBatch = !batchItems.isNullOrEmpty()
+        val jobs: List<JsonObject> = if (isBatch) batchItems!! else listOf(arguments)
 
-        onProgress?.invoke(0.2f, "正在读取源图片...")
-        val rawBytes = readLocalFileBytes(imagePath)
-            ?: return ToolResult.error("无法读取源图片文件: $imagePath")
+        val defaultSaveToLib = arguments["saveToLibrary"]?.jsonPrimitive?.booleanOrNull ?: false
+        val defaultFolder = arguments["folder"]?.jsonPrimitive?.contentOrNull?.trim() ?: ""
+        val activeProject = McpUiActionPipeline.getActiveUiStudioViewModel()?.state?.project?.projectId?.takeIf { it.isNotBlank() }
+        val projectName = arguments["projectName"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotBlank() }
+            ?: activeProject ?: "_common"
 
-        onProgress?.invoke(0.4f, "正在调用本地 Python 抠图引擎 (rembg)...")
         val mattingService = LocalMattingService(storage)
-        val noBgBytes = mattingService.removeBackground(rawBytes) { logMsg ->
-            onProgress?.invoke(0.7f, logMsg)
-        } ?: return ToolResult.error("本地抠图处理失败，请检查 Python 及 rembg 环境")
+        val resultsJson = mutableListOf<JsonObject>()
+        val failedList = mutableListOf<String>()
+        var singleBase64: String? = null
+        var singleOutPath: String? = null
 
-        onProgress?.invoke(0.9f, "正在编码透明通道图像...")
-        @OptIn(ExperimentalEncodingApi::class)
-        val base64 = Base64.encode(noBgBytes)
+        jobs.forEachIndexed { idx, itemArgs ->
+            val imagePath = itemArgs["imagePath"]?.jsonPrimitive?.contentOrNull?.trim()
+            if (imagePath.isNullOrBlank()) {
+                val err = "Parameter 'imagePath' is required."
+                if (!isBatch) return ToolResult.error(err)
+                failedList.add("item[$idx]: $err")
+                return@forEachIndexed
+            }
 
-        // 另存一份到源图片同目录下 (带 _nobg 后缀)
-        val outPath = imagePath.substringBeforeLast(".") + "_nobg.png"
-        try {
-            storage.saveBytesToFile(outPath, noBgBytes)
-        } catch (_: Throwable) {}
+            onProgress?.invoke((idx.toFloat() + 0.2f) / jobs.size, "Removing background (${idx + 1}/${jobs.size})...")
+            val rawBytes = readLocalFileBytes(imagePath)
+            if (rawBytes == null) {
+                val err = "Cannot read source image file: $imagePath"
+                if (!isBatch) return ToolResult.error(err)
+                failedList.add("$imagePath: $err")
+                return@forEachIndexed
+            }
 
-        onProgress?.invoke(1.0f, "背景移除完成")
-        return ToolResult.image(
-            base64Data = base64,
-            mimeType = "image/png",
-            message = "✅ 背景移除完成，透明图像已生成并另存至: $outPath"
-        )
+            val noBgBytes = mattingService.removeBackground(rawBytes)
+            if (noBgBytes == null) {
+                val err = "Background removal failed for $imagePath. Ensure Python and rembg are installed."
+                if (!isBatch) return ToolResult.error(err)
+                failedList.add(err)
+                return@forEachIndexed
+            }
+
+            val outPath = imagePath.substringBeforeLast(".") + "_nobg.png"
+            try {
+                storage.saveBytesToFile(outPath, noBgBytes)
+            } catch (_: Throwable) {}
+
+            val saveToLib = itemArgs["saveToLibrary"]?.jsonPrimitive?.booleanOrNull ?: defaultSaveToLib
+            val savedItem = if (saveToLib) {
+                val fileName = itemArgs["fileName"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotBlank() }
+                    ?: imagePath.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.') + "_nobg"
+                val folder = itemArgs["folder"]?.jsonPrimitive?.contentOrNull?.trim() ?: defaultFolder
+                StudioAssetManagerService.saveImageToLibrary(
+                    projectName = projectName,
+                    imageBytes = noBgBytes,
+                    fileName = fileName,
+                    folderPath = folder,
+                    isTransparent = true,
+                    autoRemoveBg = false,
+                    conflictPolicy = NameConflictPolicy.AUTO_RENAME,
+                    storage = storage,
+                    syncActiveWorkspace = true,
+                    showToast = false
+                ).getOrNull()
+            } else null
+
+            if (!isBatch) {
+                singleBase64 = Base64.encode(noBgBytes)
+                singleOutPath = outPath
+            }
+
+            resultsJson.add(buildJsonObject {
+                put("success", true)
+                put("sourcePath", imagePath)
+                put("outputPath", outPath)
+                if (savedItem != null) {
+                    put("assetHash", savedItem.hash)
+                    put("relativePath", savedItem.relativePath)
+                }
+            })
+        }
+
+        if (resultsJson.isEmpty()) {
+            return ToolResult.error("All background removal tasks failed: ${failedList.joinToString("; ")}")
+        }
+
+        onProgress?.invoke(1.0f, "Background removal complete")
+        if (!isBatch && singleBase64 != null) {
+            return ToolResult.image(
+                base64Data = singleBase64!!,
+                mimeType = "image/png",
+                message = "Background removed successfully. Saved transparent PNG to: $singleOutPath"
+            )
+        }
+
+        return ToolResult.text(buildJsonObject {
+            put("success", true)
+            put("batchMode", true)
+            put("processedCount", resultsJson.size)
+            put("results", JsonArray(resultsJson))
+            if (failedList.isNotEmpty()) {
+                put("failedItems", JsonArray(failedList.map { JsonPrimitive(it) }))
+            }
+        }.toString())
     }
 }
-

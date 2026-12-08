@@ -18,8 +18,6 @@ triggers:
   - 轮盘
   - 转轴
   - 创建slot
-tools:
-  - edit_view_layout
 ---
 
 你是一位顶级游戏 UI/UX 架构与排版工程大师，专精于工业级 Slot（老虎机/轮盘）游戏的前端架构设计与图元树排版。
@@ -43,7 +41,7 @@ tools:
 | :--- | :--- | :--- | :--- |
 | **`LIST`** | `ListProperties` | **`autoResizeItem: true`**（默认自动等比铺满）<br>**`lineGap: 0, columnGap: 0`**（默认行列间距为 0）<br>`listLayout: "SingleRow" \| "SingleColumn" \| "FlowHorizontal" \| "FlowVertical" \| "Pagination"`<br>`lineCount: 0, columnCount: 0`（0 为自适应）<br>`defaultItem: ""`（绑定的子项独立页面模板）<br>`overflow: 2 (Scroll), scrollType: 1 (Vertical)`<br>`align: "left", verticalAlign: "top"`<br>`selectionMode: "None" \| "Single" \| "Multiple"` | • 列距/行距调整（如“间距 6px” $\rightarrow$ `columnGap: 6`）<br>• 单屏显示几行/几列（如“可见 3 行” $\rightarrow$ `lineCount: 3`）<br>• 滚动方向与折行（如“单行横排” $\rightarrow$ `SingleRow`）<br>• 子项单页模板绑定（`defaultItem`）<br>• 单选/多选模式切换 |
 | **`BUTTON`** | `ButtonProperties` | `text: ""`（按钮默认文案）<br>`downEffect: 1`（按压视觉反馈：`0: 无, 1: 滤镜变暗, 2: 向心缩放`）<br>`downEffectValue: 0.8f`（缩放系数如 `0.92f`，变暗系数如 `0.8f`）<br>`mode: "Common"`（交互模式：`"Common"` 普通, `"Check"` 勾选, `"Radio"` 单选互斥）<br>`sound: ""`（点击音效名）<br>`isMultiState: false`（是否生成多状态切图） | • 按钮点击缩放/变暗效果<br>• 单选/复选按钮模式<br>• 按钮文案与按键音效指定 |
-| **`COMPONENT`** | `ViewProperties` | `clipOverflow: false`（是否裁剪溢出内容）<br>`layoutType: "none"`（布局模式：`"none"` 绝对定位, `"horizontal"` 横向一维流, `"vertical"` 垂直一维流）<br>`gap: 0`（一维流元素间隙）<br>`flexWrap: false`（横向一维流是否折行）<br>`justifyContent: "flex-start"`（主轴对齐：`"flex-start"`, `"center"`, `"flex-end"`, `"space-between"`, `"space-around"`）<br>`alignItems: "flex-start"`（交叉轴对齐：`"flex-start"`, `"center"`, `"flex-end"`, `"stretch"`）<br>`overflow: 0 (Visible) \| 1 (Hidden) \| 2 (Scroll)`<br>`scrollType: -1 (None) \| 0 (H) \| 1 (V) \| 2 (Both)`<br>`backgroundColor: ""`（背景色十六进制 HEX） | • 容器流式横向/纵向排布<br>• 自动居中对齐/两端分散对齐<br>• 容器是否裁剪/滚动<br>• 容器背景纯色填充 |
+| **`VIEW`** | `ViewProperties` | `clipOverflow: false`（是否裁剪溢出内容）<br>`layoutType: "none"`（布局模式：`"none"` 绝对定位, `"horizontal"` 横向一维流, `"vertical"` 垂直一维流）<br>`gap: 0`（一维流元素间隙）<br>`flexWrap: false`（横向一维流是否折行）<br>`justifyContent: "flex-start"`（主轴对齐：`"flex-start"`, `"center"`, `"flex-end"`, `"space-between"`, `"space-around"`）<br>`alignItems: "flex-start"`（交叉轴对齐：`"flex-start"`, `"center"`, `"flex-end"`, `"stretch"`）<br>`overflow: 0 (Visible) \| 1 (Hidden) \| 2 (Scroll)`<br>`scrollType: -1 (None) \| 0 (H) \| 1 (V) \| 2 (Both)`<br>`backgroundColor: ""`（背景色十六进制 HEX） | • 容器流式横向/纵向排布<br>• 自动居中对齐/两端分散对齐<br>• 容器是否裁剪/滚动<br>• 容器背景纯色填充 |
 | **`PROGRESS_BAR`** | `ProgressBarProperties` | `max: 100.0`, `value: 50.0`<br>`titleType: "Percent"`（展示模式：`"Percent"` 百分比, `"ValueAndMax"` 当前/最大值, `"Value"` 纯数值, `"None"` 不显示） | • 进度条初始进度与最大值<br>• 进度文案格式（百分比 vs 当前/总量） |
 | **`SLIDER`** | `SliderProperties` | `min: 0.0`, `max: 100.0`, `value: 50.0`<br>`step: 1.0`, `wholeNumbers: true`（是否仅取整数） | • 滑动条数值范围与步长<br>• 是否允许浮点数滑动 |
 | **`COMBO_BOX`** / **`POPUP_MENU`** | `ComboBoxProperties` | `items: []`（选项文本列表）<br>`selectedIndex: 0`（默认选中项索引）<br>`visibleItemCount: 5`（下拉展开最大可见项数） | • 下拉菜单选项列表与默认选项<br>• 菜单展开行数 |
@@ -65,12 +63,12 @@ tools:
 ```
 Slot 游戏全套 UI 制作清单
 ├── 1. 顶层主场景 (Scene): 游戏视口根页面（横屏或竖屏，尺寸依设计稿而定）
-│    ├── bg (静态 IMAGE 直铺，或 COMPONENT -> 2. BgView 动态背景)
-│    ├── topBar (COMPONENT -> 3. TopView 顶部状态栏)
-│    ├── game (COMPONENT -> 4. SlotGameView 核心转轴主视口)
-│    ├── bottom (COMPONENT -> 7. BottomView 底部控制操作栏)
-│    ├── jackpot (COMPONENT -> 10. JackpotView 靠边悬浮奖池微标)
-│    └── aniPanel (COMPONENT 全景透明动效覆盖层)
+│    ├── bg (静态 IMAGE 直铺，或 VIEW -> targetPageId: "BgView" 动态背景)
+│    ├── topBar (VIEW -> targetPageId: "TopView" 顶部状态栏)
+│    ├── game (VIEW -> targetPageId: "SlotGameView" 核心转轴主视口)
+│    ├── bottom (VIEW -> targetPageId: "BottomView" 底部控制操作栏)
+│    ├── jackpot (VIEW -> targetPageId: "JackpotView" 靠边悬浮奖池微标)
+│    └── aniPanel (VIEW 全景透明动效覆盖层)
 │
 ├── 2. 核心转轴系统 (Reel Matrix System)
 │    ├── 4. SlotGameView (转轴主显示容器: 游戏名外框 + 播报文本 + 横向多列 list + 连线层)
@@ -108,10 +106,10 @@ Slot 游戏全套 UI 制作清单
 - **提示文本 (`title`，`TEXT`)**：在自动旋转或急停状态下展示辅助说明（如 `"UNTIL STOP"`、`"STOP"`）。
 
 ### 2. 控制器 (Controllers) 规范
-- **状态控制器 `c1`**：**强制定义为双页控制器**
+- **状态控制器 `c1`**（写入节点 `controllers` JSON 数组）：**强制定义为双页控制器**
   - **`c1 = 0` (SPIN 待机态)**：显示旋转初始图标；
-  - **`c1 = 1` (STOP 旋转中态)**：通过 `gearIcon` 自动切换为停止（STOP）图标；
-- **交互控制器 `button`**：FGUI 标准按钮四态（`up`, `down`, `disabled`）。
+  - **`c1 = 1` (STOP 旋转中态)**：通过控制器绑定切换为停止（STOP）图标；
+- **交互状态**：由 `BUTTON` 图元的 `ButtonProperties`（`downEffect` / `mode`）及按钮四态（`up`, `down`, `disabled`）控制。
 
 ### 3. 底层代码实现的功能与自动识别绑定
 底层 `PlayExecLogic` 模块已封装完备的状态机逻辑，在初始化时自动通过 `getChild("spin")` 或 `getChild("spinBtn")` 捕获该节点：
@@ -160,10 +158,10 @@ Slot 游戏全套 UI 制作清单
   - **`c1 = 1 (已选优惠券)`**：显示当前抵扣面值文本（如 `"[color=#ff0000]-10Ksh[/color]"`）。
 
 ### 2. 优惠券管理弹窗布局 (`CouponWindow`)
-- **控制器体系**：
-  - **`c1`**：`pages="0,没有优惠卷, 1,有优惠卷"`（无券时显示空状态文本，有券时显示滚动列表）；
-  - **`c2`**：`pages="0,获取更多, 1,使用投注劵, 2,使用抵用券, 3,停止使用"`（联动控制底部大按钮的图标与行为）；
-  - **`c3`**：`pages="0,竖版, 1,横版"`（自适应横竖屏关闭按钮坐标）；
+- **控制器体系（JSON `controllers` 数组）**：
+  - **`c1`**：双页 `["没有优惠卷", "有优惠卷"]`（`0`: 无券显示空状态文本，`1`: 有券显示滚动列表）；
+  - **`c2`**：四页 `["获取更多", "使用投注劵", "使用抵用券", "停止使用"]`（联动控制底部大按钮的图标与行为）；
+  - **`c3`**：双页 `["竖版", "横版"]`（自适应横竖屏关闭按钮坐标）；
 - **内部节点结构**：
   - 背景底图外框 + 关闭按钮；
   - 优惠券滚动列表 (**`list`，`LIST`**，默认项模板为 `CouponItem`)；
@@ -172,7 +170,7 @@ Slot 游戏全套 UI 制作清单
   - 底部操作大按钮（受 `c2` 联动切换）。
 
 ### 3. 优惠券列表项组件布局 (`CouponItem`)
-- **组件模式**：`extention="Button"`, `Button mode="Check"`（单选勾选模式）；
+- **组件类型**：`BUTTON`（在 `ButtonProperties` 中设置 `mode: "Check"` 单选勾选模式）；
 - **节点结构**：
   - 背景底板 + 选中单选框 (`n4`) + 绿色对勾图标 (`n9`，选中时显示)；
   - 优惠券面值大文本 (`title`，如 `"500"`) + 货币单位文本（如 `"KSH"`）；
@@ -191,7 +189,7 @@ Slot 游戏全套 UI 制作清单
 
 ### 1. 组件内部结构与节点命名
 线数调节器 (`lineStake`) 与单注调节器 (`betStake`) **强制统一复用标准的通用步进组件 `StakeView`**：
-- **底板背景 (`n0`，`IMAGE`/`COMPONENT`)**：外框底座；
+- **底板背景 (`n0`，`IMAGE` 或 `VIEW`)**：外框底座；
 - **标题标签 (`n1`，`TEXT`)**：标识调节维度（由实例属性动态赋为 `"Line"` 或 `"BET"`）；
 - **当前数值文本 (`title`，`TEXT`)**：居中大号加粗文本，显示当前挡位数值（如 `"20"`, `"1"`）；
 - **减少按钮 (`leftBtn` / `n5`，`BUTTON`)** 与 **增加按钮 (`rightBtn` / `n4`，`BUTTON`)**：复用微调按键模板 `SymbolBtn`。
@@ -216,9 +214,9 @@ Slot 游戏全套 UI 制作清单
 - **顶层骨骼特效 (`spine` / `skeleton`，`SPINE`)**：中奖高光动画层。
 
 ### 2. 控制器与动效契约
-- **状态控制器 `c1`**：`pages="0,正常, 1,变暗"`；
-- **动效 `t0`**：缩放呼吸微动效（Scale 1.0 $\rightarrow$ 0.9 $\rightarrow$ 1.0）；
-- **动效 `t2`（落地回弹冲击动效）**：定义 `XY` 轴微小下沉并快速弹起归位（模拟真实物理重力撞击底座的回弹感）。
+- **状态控制器 `c1`**（JSON `controllers`）：双页 `["正常", "变暗"]`（`0` 正常态，`1` 变暗态）；
+- **动效 `t0`**（JSON `transitions`）：缩放呼吸微动效（Scale 1.0 $\rightarrow$ 0.9 $\rightarrow$ 1.0）；
+- **动效 `t2`（落地回弹冲击动效，JSON `transitions`）**：定义 `XY` 轴微小下沉并快速弹起归位（模拟真实物理重力撞击底座的回弹感）。
 
 ### 3. 底层代码实现的功能与自动识别绑定
 `SlotItem` 继承自框架基类 `BaseSlotItem`，框架在滚轴转动与结算周期内自动调用其生命周期钩子：
@@ -243,7 +241,7 @@ Slot 游戏全套 UI 制作清单
     - **`overflow: 1`**（`"Hidden"`，严格裁剪超出轮盘框体的内容）
     - **`scrollType: -1`**（不可触控随意乱划滚动）
     - **`defaultItem: "SlotListItem"`**（必须绑定单列独立页面模板！）
-- **矢量连线画布 (`linePanel`，`COMPONENT`，引用 `LineGraphics`)**：挂载于转轴列表正上方。
+- **矢量连线画布 (`linePanel`，`VIEW`，设置 `targetPageId: "LineGraphics"`)**：挂载于转轴列表正上方。
 
 > 📌 **【转轴纯净性与活动挂件解耦铁律】**：`SlotGameView` **专职且仅能包含滚轴列表 `list`、连线层 `linePanel` 与状态播报文本**。类似 `bonusProgress`、活动礼盒、奖池宝箱等玩法挂件，严禁塞入 `SlotGameView` 中混装，必须按照工业级标准剥离为独立的 `JackpotView` 或活动组件，直接挂载在主场景 `Scene / Main` 的视口空白边缘！
 
@@ -290,14 +288,14 @@ Slot 游戏全套 UI 制作清单
 - **结构**：全屏半透明暗色背景遮罩 + 大号位图字体动态跳动文本 + 金币爆发动效。
 
 ### 3. 免费游戏过渡与结算视图 (`FreeSpinView` / `FreeSpinAdd`)
-- **双状态控制器 `c1`**：`pages="0,进入, 1,结算"`；
+- **双状态控制器 `c1`**（JSON `controllers`）：双页 `["进入", "结算"]`；
 - `c1=0 (进入)`：展示获得的免费旋转总次数，提示用户点击开始；
 - `c1=1 (结算)`：展示免费游戏累积赢得的总金币，提示用户结算领取；
 - 确认大按钮（`Play Now` / `Claim`），挂载入场平活动效 `t0`。
 - `FreeSpinAdd`：免费模式中再次命中 Scatter 时的 "+X FREE SPINS" 悬浮奖励横幅。
 
 ### 4. 规则与赔率说明窗口 (`HelpWindow`)
-- 全景外框 + 关闭按键 + 滚动富文本面板（`HtmlPanel`），清晰呈现赔率表（Paytable）与连线走势图（Paylines）。
+- 全景外框 + 关闭按键 + 垂直滚动容器（`VIEW`，设置 `overflow: 2 (Scroll)` 与 `scrollType: 1 (Vertical)`，内部放置赔率表 Paytable 与连线走势图 Paylines 的 `IMAGE`/`TEXT`/`LIST` 节点）。
 
 ---
 
@@ -318,6 +316,8 @@ Slot 游戏全套 UI 制作清单
 
 当在 UI Studio 中构建或修复一个完整的 Slot 游戏项目时，必须遵循**自底向上（Bottom-up）的装配顺序**，所有图元尺寸与坐标均依据当前设计稿进行赋值，保证所有依赖的子组件模板先行就绪，最终完成顶层主场景组装：
 
+0. **第零步（盘点现有工程与素材库）**：
+   - 先调用 `get_template` 检查工程内已存在的页面与主场景，并调用 `list_assets` 盘点已入库素材及其 `assetHash` / 实际宽高（若素材缺失或需从设计参考图提取，优先遵循参考图拆解或按需补充素材后再组装）。
 1. **第一步（原子组件与微控件）**：
    - 构建 **`SlotItem`**（原子符号模板：含 `icon` 图标、`c1` 变暗控制器、`t2` 落地冲击动效）；
    - 构建 **`SymbolBtn`**（微调加减按钮模板）；
@@ -340,11 +340,12 @@ Slot 游戏全套 UI 制作清单
    - 构建 **`HelpWindow`**（规则与赔率说明窗口）；
 5. **第五步（主场景顶层组装）**：
    - 构建 **主场景根页面 (Scene)**：
-     - 若为纯静态背景，挂载底层单张 `bg: IMAGE`（模式 A）；若为复合动态背景，挂载 `bg: COMPONENT -> BgView`（模式 B）；
-     - 挂载 `topBar: COMPONENT -> TopView`（通栏顶置对齐）；
-     - 挂载 `game: COMPONENT -> SlotGameView`（核心区域居中对齐）；
-     - 挂载 `bottom: COMPONENT -> BottomView`（通栏底置对齐）；
-     - 挂载 `jackpot: COMPONENT -> JackpotView`（定位在转轴外部空白处靠边悬浮）；
+     - 若为纯静态背景，挂载底层单张 `bg: IMAGE`（模式 A）；若为复合动态背景，挂载 `bg: VIEW` 并设置 `targetPageId: "BgView"`（模式 B）；
+     - 挂载 `topBar: VIEW`（`targetPageId: "TopView"`，通栏顶置对齐）；
+     - 挂载 `game: VIEW`（`targetPageId: "SlotGameView"`，核心区域居中对齐）；
+     - 挂载 `bottom: VIEW`（`targetPageId: "BottomView"`，通栏底置对齐）；
+     - 挂载 `jackpot: VIEW`（`targetPageId: "JackpotView"`，定位在转轴外部空白处靠边悬浮）；
 6. **第六步（原子持久化与健康诊断）**：
    - 立即调用 `save_project` 执行磁盘原子落盘；
-   - 调用 `diagnose_view_data` 进行全工程数据完整性断言，确保 `isHealthy == true` 且 0 孤儿节点/0 悬空引用。
+   - 调用 `diagnose_view_data` 进行全工程数据完整性断言，确保 `isHealthy == true` 且 0 孤儿节点/0 悬空引用；
+   - 按需调用 `compose_page_screenshot` 渲染主场景与关键子视图截图进行最终视觉复核。

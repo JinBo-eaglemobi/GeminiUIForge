@@ -34,9 +34,7 @@ class GetAssetsTool(
     override val name: String = "get_assets"
 
     override val description: String =
-        "批量查询并获取指定哈希列表 (assetHashes) 的素材资产完整信息。" +
-        "支持通过素材不可变 Hash 批量返回其文件名、物理宽高规格 (width x height)、智能推断角色 (role)、所属文件夹目录与全工程图元引用情况。" +
-        "通过配置 includeImageData=true，可同时返回素材切片的 Base64 图片数据供视觉多模态直接审阅材质质感。"
+        "Batch query asset metadata (fileName, dimensions, role, folder, page references) by assetHashes, with optional Base64 image data (includeImageData=true) for visual inspection."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -51,18 +49,18 @@ class GetAssetsTool(
         put("properties", buildJsonObject {
             put("assetHashes", buildJsonObject {
                 put("type", "array")
-                put("description", "要批量获取的素材资产唯一 Hash 列表。支持传入 1 个或多个哈希。")
+                put("description", "Required: List of immutable asset hashes to query.")
                 put("items", buildJsonObject {
                     put("type", "string")
                 })
             })
             put("includeImageData", buildJsonObject {
                 put("type", "boolean")
-                put("description", "是否在返回结果中包含切片的 Base64 图片数据（如 data:image/png;base64,...）。默认 false。当需要视觉审阅材质细节时开启。")
+                put("description", "Optional: Include Base64 image data for visual review, default false.")
             })
             put("projectName", buildJsonObject {
                 put("type", "string")
-                put("description", "目标工程名称。省略时自动使用当前活跃工程。")
+                put("description", "Optional: Target project name. Defaults to the active project.")
             })
         })
     }

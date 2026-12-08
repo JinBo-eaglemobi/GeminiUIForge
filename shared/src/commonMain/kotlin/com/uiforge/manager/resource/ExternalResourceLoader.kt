@@ -2,8 +2,7 @@ package com.uiforge.manager.resource
 
 import com.uiforge.utils.AppLogger
 import com.uiforge.utils.LocalFileStorage
-import org.jetbrains.compose.resources.InternalResourceApi
-import org.jetbrains.compose.resources.readResourceBytes
+import uiforge.composeapp.generated.resources.Res
 
 /**
  * 通用外部资源加载与按需缓存管理器。
@@ -25,7 +24,6 @@ class ExternalResourceLoader(private val storage: LocalFileStorage) {
      * @param fileName 文件名，包含扩展名，如 "spec_to_view.json" 或 "analyze_template.txt"
      * @param bypassCache 是否强制绕过内存缓存重新从磁盘/资源加载
      */
-    @OptIn(InternalResourceApi::class)
     suspend fun loadText(subDir: String, fileName: String, bypassCache: Boolean = false): String {
         val cacheKey = "$subDir/$fileName"
         if (!bypassCache) {
@@ -64,11 +62,10 @@ class ExternalResourceLoader(private val storage: LocalFileStorage) {
     /**
      * 仅读取应用内部打包的原始出厂资源
      */
-    @OptIn(InternalResourceApi::class)
     suspend fun loadDefaultResourceText(subDir: String, fileName: String): String {
-        val resourcePath = "$subDir/$fileName"
+        val resourcePath = "files/$subDir/$fileName"
         return try {
-            val bytes = readResourceBytes(resourcePath)
+            val bytes = Res.readBytes(resourcePath)
             val content = bytes.decodeToString()
             if (content.isBlank()) {
                 throw IllegalStateException("内置资源 [$resourcePath] 内容为空！")

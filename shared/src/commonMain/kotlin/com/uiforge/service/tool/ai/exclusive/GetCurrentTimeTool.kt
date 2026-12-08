@@ -18,7 +18,7 @@ class GetCurrentTimeTool : ToolDefinition {
     override val name: String = "get_current_time"
 
     override val description: String =
-        "获取宿主机系统的精确当前时间（年月日时分秒、星期几、时区）及操作系统平台环境信息。"
+        "Get the current host system date/time, day of week, timezone, epoch millis, and runtime platform information."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,

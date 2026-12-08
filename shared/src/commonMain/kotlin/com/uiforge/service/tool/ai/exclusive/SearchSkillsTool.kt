@@ -18,7 +18,7 @@ import com.uiforge.manager.UiStudioSkillManager
 class SearchSkillsTool : ToolDefinition {
     override val name: String = "search_skills"
     override val description: String =
-        "根据关键词列表或业务设计场景搜索系统中已启用的专业技能与执行规范。支持传入单个词 (query) 或多关键词列表 (queries) 批量匹配。"
+        "Search enabled professional skills and specifications by keyword (query) or keyword list (queries)."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -33,12 +33,12 @@ class SearchSkillsTool : ToolDefinition {
                 put("items", buildJsonObject { put("type", "string") })
                 put(
                     "description",
-                    "可选：同时搜索多个技能关键词或场景列表（例如 ['layout', 'slot', 'ui']），系统合并去重一次性返回所有匹配的技能规范。"
+                    "Optional: List of keywords or scenarios to search in batch (e.g. ['layout', 'slot', 'ui'])."
                 )
             }
             putJsonObject("query") {
                 put("type", "string")
-                put("description", "可选：单个搜索关键词，亦支持使用逗号或空格分隔多个关键词。")
+                put("description", "Optional: Single keyword or comma/space-separated keywords.")
             }
         }
     }

@@ -20,7 +20,7 @@ class GetTrafficRecordTool(
     override val name: String = "get_traffic_record"
 
     override val description: String =
-        "按图元 scopeId 与会话 sessionId 查询真实底层的原始 HTTP 请求与响应报文 (Raw Traffic Archive)，支持按序号精确过滤。"
+        "Query archived raw HTTP request/response traffic records by scopeId and sessionId, optionally filtered by sequence number."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -32,15 +32,15 @@ class GetTrafficRecordTool(
         put("properties", buildJsonObject {
             put("scopeId", buildJsonObject {
                 put("type", "string")
-                put("description", "图元 ID 或功能域标识")
+                put("description", "Required: Scope or project/block ID.")
             })
             put("sessionId", buildJsonObject {
                 put("type", "string")
-                put("description", "目标会话 ID")
+                put("description", "Required: Target session ID.")
             })
             put("seq", buildJsonObject {
                 put("type", "integer")
-                put("description", "可选：报文自增序号，传入时仅查询特定序号的请求与响应")
+                put("description", "Optional: Sequence number to filter a specific request/response pair.")
             })
         })
         put("required", buildJsonArray {

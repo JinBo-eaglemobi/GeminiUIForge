@@ -96,7 +96,10 @@ class AssetLibraryDelegate(
         val baseLib = loadedLib ?: UIAssetLibrary()
         val healedLib = healAssetLibrary(sanitized, baseLib)
         state = state.copy(assetLibrary = healedLib)
-        AppLogger.i("UIStudioViewModel", "已加载素材库: ${healedLib.items.size} 个素材, ${healedLib.folders.size} 个文件夹")
+        AppLogger.i(
+            "UIStudioViewModel",
+            "已加载素材库: ${healedLib.items.size} 个素材, ${healedLib.folders.size} 个文件夹"
+        )
 
         if (healedLib.items.size != baseLib.items.size) {
             saveAssetLibrary()
@@ -138,7 +141,10 @@ class AssetLibraryDelegate(
             }
             if (itemsMap.containsKey(effectiveHash)) {
                 hasChanges = true
-                AppLogger.w("UIStudioViewModel", "🧹 自愈扫描发现同 Hash 重复资产 [${item.name}] (hash=$effectiveHash)，自动去重清洗，保留首个项 [${itemsMap[effectiveHash]?.name}]")
+                AppLogger.w(
+                    "UIStudioViewModel",
+                    "🧹 自愈扫描发现同 Hash 重复资产 [${item.name}] (hash=$effectiveHash)，自动去重清洗，保留首个项 [${itemsMap[effectiveHash]?.name}]"
+                )
             } else {
                 itemsMap[effectiveHash] = item.copy(hash = effectiveHash)
             }
@@ -154,7 +160,8 @@ class AssetLibraryDelegate(
         // 辅助函数：根据目录名获取或创建 UIAssetFolder
         fun getOrCreateFolder(folderName: String, parentId: String?): UIAssetFolder {
             val cleanName = folderName.trim()
-            val existing = foldersList.find { it.name.equals(cleanName, ignoreCase = true) && it.parentFolderId == parentId }
+            val existing =
+                foldersList.find { it.name.equals(cleanName, ignoreCase = true) && it.parentFolderId == parentId }
             if (existing != null) return existing
             val newFolder = UIAssetFolder(
                 id = "folder_${getCurrentTimeMillis()}_${(cleanName.hashCode() and 0xFFFF)}",
@@ -163,7 +170,10 @@ class AssetLibraryDelegate(
             )
             foldersList.add(newFolder)
             hasChanges = true
-            AppLogger.i("UIStudioViewModel", "📁 磁盘自愈探测到新物理目录，自动补建素材库文件夹: ${newFolder.name} (id=${newFolder.id})")
+            AppLogger.i(
+                "UIStudioViewModel",
+                "📁 磁盘自愈探测到新物理目录，自动补建素材库文件夹: ${newFolder.name} (id=${newFolder.id})"
+            )
             return newFolder
         }
 
@@ -173,24 +183,42 @@ class AssetLibraryDelegate(
                 // A. 扫描当前目录下的所有直接图片文件
                 val files = storage.listFiles(relDir)
                 for (file in files) {
-                    if (file.endsWith(".png", ignoreCase = true) || file.endsWith(".webp", ignoreCase = true) || file.endsWith(".jpg", ignoreCase = true)) {
+                    if (file.endsWith(".png", ignoreCase = true) || file.endsWith(
+                            ".webp",
+                            ignoreCase = true
+                        ) || file.endsWith(".jpg", ignoreCase = true)
+                    ) {
                         val relPath = "$relDir/$file"
                         val tFile = TemplateFile(relPath)
-                        val fileBytes = try { tFile.readBytes() ?: readLocalFileBytes(relPath) } catch (_: Exception) { null }
+                        val fileBytes = try {
+                            tFile.readBytes() ?: readLocalFileBytes(relPath)
+                        } catch (_: Exception) {
+                            null
+                        }
                         if (fileBytes == null || fileBytes.isEmpty()) {
-                            AppLogger.w("UIStudioViewModel", "🗑️ 自愈扫描探测到 0 字节损坏坏文件，拒绝收录并自动物理清除: $relPath")
-                            try { tFile.delete() } catch (_: Exception) {}
+                            AppLogger.w(
+                                "UIStudioViewModel",
+                                "🗑️ 自愈扫描探测到 0 字节损坏坏文件，拒绝收录并自动物理清除: $relPath"
+                            )
+                            try {
+                                tFile.delete()
+                            } catch (_: Exception) {
+                            }
                             continue
                         }
 
                         val normalizedRelPath = relPath.replace("\\", "/")
-                        val existingItem = itemsMap.values.find { it.relativePath.replace("\\", "/") == normalizedRelPath }
+                        val existingItem =
+                            itemsMap.values.find { it.relativePath.replace("\\", "/") == normalizedRelPath }
                         if (existingItem != null) {
                             // 纠偏 folderId：若文件实际位于子目录但账本中 folderId 不一致，自动修正
                             if (existingItem.folderId != currentFolderId) {
                                 hasChanges = true
                                 itemsMap[existingItem.hash] = existingItem.copy(folderId = currentFolderId)
-                                AppLogger.i("UIStudioViewModel", "🔄 修正素材归属文件夹: ${existingItem.name} -> folderId=$currentFolderId")
+                                AppLogger.i(
+                                    "UIStudioViewModel",
+                                    "🔄 修正素材归属文件夹: ${existingItem.name} -> folderId=$currentFolderId"
+                                )
                             }
                         } else if (!existingPaths.contains(normalizedRelPath)) {
                             // 新素材收录
@@ -216,7 +244,10 @@ class AssetLibraryDelegate(
                             existingPaths.add(normalizedRelPath)
                             existingHashes.add(fileHash)
                             hasChanges = true
-                            AppLogger.i("UIStudioViewModel", "✨ 磁盘自愈发现并收录新切片: ${newItem.name} (folderId=$currentFolderId)")
+                            AppLogger.i(
+                                "UIStudioViewModel",
+                                "✨ 磁盘自愈发现并收录新切片: ${newItem.name} (folderId=$currentFolderId)"
+                            )
                         }
                     }
                 }
@@ -271,7 +302,10 @@ class AssetLibraryDelegate(
         return if (hasChanges || newItems.isNotEmpty()) {
             val finalItems = itemsMap.values.toList() + newItems
             val updated = initialLib.copy(folders = foldersList, items = finalItems)
-            AppLogger.i("UIStudioViewModel", "🎉 素材库物理自愈全流程完成: 现有文件夹 ${foldersList.size} 个, 素材总数 ${finalItems.size} 个")
+            AppLogger.i(
+                "UIStudioViewModel",
+                "🎉 素材库物理自愈全流程完成: 现有文件夹 ${foldersList.size} 个, 素材总数 ${finalItems.size} 个"
+            )
             updated
         } else {
             initialLib
@@ -371,7 +405,10 @@ class AssetLibraryDelegate(
 
         scope.launch(Dispatchers.Default) {
             try {
-                AppLogger.i("UIStudioViewModel", "🔄 开始手动触发素材库物理全量刷新与校验: $sanitized (聚焦目标: $focusAssetPath)")
+                AppLogger.i(
+                    "UIStudioViewModel",
+                    "🔄 开始手动触发素材库物理全量刷新与校验: $sanitized (聚焦目标: $focusAssetPath)"
+                )
                 val currentLib = state.assetLibrary
                 var prunedCount = 0
 
@@ -388,10 +425,14 @@ class AssetLibraryDelegate(
                     val isInvalid = fileBytes == null || fileBytes.isEmpty()
                     if (isInvalid) {
                         prunedCount++
-                        AppLogger.w("UIStudioViewModel", "🗑️ 探测到物理文件缺失或为 0 字节损坏坏文件，自动剔除失效素材并清理残卷: ${item.name} (${item.relativePath})")
+                        AppLogger.w(
+                            "UIStudioViewModel",
+                            "🗑️ 探测到物理文件缺失或为 0 字节损坏坏文件，自动剔除失效素材并清理残卷: ${item.name} (${item.relativePath})"
+                        )
                         try {
                             TemplateFile(item.relativePath).delete()
-                        } catch (_: Exception) {}
+                        } catch (_: Exception) {
+                        }
                     } else {
                         // 刷新更新时间戳，强制击穿 Compose 内存位图缓存，确保外部修改的文件被重新加载
                         validItems.add(item.copy(updatedAt = refreshTimestamp))
@@ -407,7 +448,7 @@ class AssetLibraryDelegate(
                 val focusedItem = if (focusAssetPath != null) {
                     healedLib.items.find {
                         it.relativePath.equals(focusAssetPath, ignoreCase = true) ||
-                        it.relativePath.endsWith(focusAssetPath.substringAfterLast('/'), ignoreCase = true)
+                                it.relativePath.endsWith(focusAssetPath.substringAfterLast('/'), ignoreCase = true)
                     }
                 } else null
 
@@ -440,7 +481,8 @@ class AssetLibraryDelegate(
                 }
 
                 // 6. 弹出统计 Toast
-                val msg = "素材库已刷新：有效 ${healedLib.items.size} 项 (清理失效 $prunedCount 项，同步新增 $addedCount 项)"
+                val msg =
+                    "素材库已刷新：有效 ${healedLib.items.size} 项 (清理失效 $prunedCount 项，同步新增 $addedCount 项)"
                 Toast.show(msg, ToastType.SUCCESS)
                 AppLogger.i("UIStudioViewModel", "✅ $msg")
             } catch (e: Exception) {
@@ -471,7 +513,10 @@ class AssetLibraryDelegate(
         try {
             val jsonStr = jsonHelper.encodeToString(UIAssetLibrary.serializer(), library)
             TemplateFile(path).writeBytes(jsonStr.encodeToByteArray())
-            AppLogger.i("UIStudioViewModel", "💾 素材库物理落盘成功: ${library.items.size} 个素材, ${library.folders.size} 个文件夹")
+            AppLogger.i(
+                "UIStudioViewModel",
+                "💾 素材库物理落盘成功: ${library.items.size} 个素材, ${library.folders.size} 个文件夹"
+            )
         } catch (e: Exception) {
             AppLogger.e("UIStudioViewModel", "保存素材库失败", e)
         }
@@ -589,7 +634,8 @@ class AssetLibraryDelegate(
                         if (tFile.exists()) {
                             tFile.delete(recursive = false)
                         }
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) {
+                    }
                 }
             },
             onFlushPersistence = {
@@ -636,6 +682,7 @@ class AssetLibraryDelegate(
                     currentSelected + assetHash
                 }
             }
+
             isShift && lastClickedAssetHash != null && visibleAssetHashes.isNotEmpty() -> {
                 // Shift: 区间连选
                 val startIndex = visibleAssetHashes.indexOf(lastClickedAssetHash)
@@ -649,6 +696,7 @@ class AssetLibraryDelegate(
                     setOf(assetHash)
                 }
             }
+
             else -> {
                 // 常规单选
                 lastClickedAssetHash = assetHash
@@ -723,7 +771,10 @@ class AssetLibraryDelegate(
                         if (deleted) {
                             AppLogger.i("UIStudioViewModel", "🗑️ 物理删除素材文件成功: ${target.relativePath}")
                         } else {
-                            AppLogger.w("UIStudioViewModel", "⚠️ 物理删除素材文件未成功或文件已不存在: ${target.relativePath}")
+                            AppLogger.w(
+                                "UIStudioViewModel",
+                                "⚠️ 物理删除素材文件未成功或文件已不存在: ${target.relativePath}"
+                            )
                         }
                     } catch (e: Exception) {
                         AppLogger.e("UIStudioViewModel", "💥 物理删除素材文件异常: ${target.relativePath}", e)
@@ -816,12 +867,23 @@ class AssetLibraryDelegate(
                     val desired = "$safeBase.$extension"
 
                     // ③ 与目标目录已有条目 + 批内准备列表 + 磁盘物理文件做不区分大小写同名检测
-                    val taken = state.assetLibrary.items.any { it.relativePath.equals("$importDirRel/$desired", ignoreCase = true) } ||
+                    val taken = state.assetLibrary.items.any {
+                        it.relativePath.equals(
+                            "$importDirRel/$desired",
+                            ignoreCase = true
+                        )
+                    } ||
                             readyList.any { it.second.equals(desired, ignoreCase = true) } ||
                             AssetFileNameGuard.isFileNameTakenInDir(storage, importDirRel, desired)
 
                     if (taken) {
-                        conflictList.add(ImportConflictFile(sourcePath = filePath, desiredFileName = desired, fileHash = fileHash))
+                        conflictList.add(
+                            ImportConflictFile(
+                                sourcePath = filePath,
+                                desiredFileName = desired,
+                                fileHash = fileHash
+                            )
+                        )
                     } else {
                         readyList.add(Triple(filePath, desired, fileHash))
                         existingHashes.add(fileHash)
@@ -861,7 +923,10 @@ class AssetLibraryDelegate(
             }
 
             if (newItems.isEmpty() && conflictList.isEmpty()) {
-                Toast.show(if (skippedCount > 0) "所选素材均已存在（跳过 $skippedCount 个重复项）" else "导入失败，未新增任何素材", ToastType.INFO)
+                Toast.show(
+                    if (skippedCount > 0) "所选素材均已存在（跳过 $skippedCount 个重复项）" else "导入失败，未新增任何素材",
+                    ToastType.INFO
+                )
             } else if (newItems.isNotEmpty()) {
                 val dupHint = if (skippedCount > 0) "，跳过重复 $skippedCount 个" else ""
                 val conflictHint = if (conflictList.isNotEmpty()) "，发现 ${conflictList.size} 个重名冲突待决策" else ""
@@ -934,7 +999,10 @@ class AssetLibraryDelegate(
                         ImportConflictStrategy.KEEP_BOTH -> {
                             val existingByHash = currentItems.find { it.hash == c.fileHash }
                             if (existingByHash != null) {
-                                AppLogger.i("UIStudioViewModel", "♻️ 导入文件内容与已有素材 [${existingByHash.name}] 完全一致 (hash=${c.fileHash})，保留既有项，跳过冗余别名导入")
+                                AppLogger.i(
+                                    "UIStudioViewModel",
+                                    "♻️ 导入文件内容与已有素材 [${existingByHash.name}] 完全一致 (hash=${c.fileHash})，保留既有项，跳过冗余别名导入"
+                                )
                                 continue
                             }
                             val base = c.desiredFileName.substringBeforeLast('.')
@@ -942,7 +1010,12 @@ class AssetLibraryDelegate(
                             var n = 1
                             var candidate = c.desiredFileName
                             while (
-                                currentItems.any { it.relativePath.equals("$importDirRel/$candidate", ignoreCase = true) } ||
+                                currentItems.any {
+                                    it.relativePath.equals(
+                                        "$importDirRel/$candidate",
+                                        ignoreCase = true
+                                    )
+                                } ||
                                 AssetFileNameGuard.isFileNameTakenInDir(storage, importDirRel, candidate)
                             ) {
                                 candidate = if (ext.isBlank()) "${base}_$n" else "${base}_$n.$ext"
@@ -956,6 +1029,7 @@ class AssetLibraryDelegate(
                                 added++
                             }
                         }
+
                         ImportConflictStrategy.OVERWRITE -> {
                             val targetItem = currentItems.firstOrNull {
                                 it.relativePath.equals("$importDirRel/${c.desiredFileName}", ignoreCase = true)
@@ -1029,11 +1103,22 @@ class AssetLibraryDelegate(
         onSaveWorkspaceLayout()
     }
 
-    fun setDraggedAssetHash(hash: String?) { state = state.copy(draggedAssetHash = hash) }
-    fun setHoveredFolderId(id: String?) { state = state.copy(hoveredFolderId = id) }
+    fun setDraggedAssetHash(hash: String?) {
+        state = state.copy(draggedAssetHash = hash)
+    }
 
-    fun startRenameFolder(folder: UIAssetFolder) { state = state.copy(renamingFolder = folder) }
-    fun cancelRenameFolder() { state = state.copy(renamingFolder = null) }
+    fun setHoveredFolderId(id: String?) {
+        state = state.copy(hoveredFolderId = id)
+    }
+
+    fun startRenameFolder(folder: UIAssetFolder) {
+        state = state.copy(renamingFolder = folder)
+    }
+
+    fun cancelRenameFolder() {
+        state = state.copy(renamingFolder = null)
+    }
+
     fun commitRenameFolder(folderId: String, newName: String) {
         if (newName.isBlank()) return
         val proj = state.project?.projectId ?: "default"
@@ -1049,8 +1134,14 @@ class AssetLibraryDelegate(
         }
     }
 
-    fun startRenameAsset(asset: UIAssetItem) { state = state.copy(renamingAsset = asset) }
-    fun cancelRenameAsset() { state = state.copy(renamingAsset = null) }
+    fun startRenameAsset(asset: UIAssetItem) {
+        state = state.copy(renamingAsset = asset)
+    }
+
+    fun cancelRenameAsset() {
+        state = state.copy(renamingAsset = null)
+    }
+
     suspend fun commitRenameAsset(assetHash: String, newName: String): Boolean {
         val proj = state.project?.projectId ?: "default"
         return com.uiforge.service.studio.StudioAssetManagerService.renameAsset(
@@ -1108,7 +1199,8 @@ class AssetLibraryDelegate(
         scope.launch {
             try {
                 TemplateFile("$relPath/placeholder.tmp").createParentDirs()
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+            }
             getPlatform().openInFileExplorer(tDir.getAbsolutePath())
         }
     }
@@ -1126,7 +1218,11 @@ class AssetLibraryDelegate(
         val activeContainer = state.activeContainerBlock
         val targetW = asset.width.coerceAtLeast(32)
         val targetH = asset.height.coerceAtLeast(32)
-        val effectiveHash = asset.hash.toShortHash().ifBlank { blockingAwait { calculateShortFileHash(asset.relativePath) } ?: "" }
+        val effectiveHash = asset.hash.toShortHash().ifBlank {
+            blockingAwait {
+                calculateShortFileHash(asset.relativePath)
+            } ?: ""
+        }
         if (effectiveHash.isNotBlank() && asset.hash != effectiveHash) {
             val updatedLib = state.assetLibrary.copy(
                 items = state.assetLibrary.items.map { if (it.hash == asset.hash) it.copy(hash = effectiveHash) else it }
@@ -1138,8 +1234,14 @@ class AssetLibraryDelegate(
 
         if (activeContainer != null) {
             // 当前处于父组件打开的独立编辑视口：添加到该父组件内（居中落位在光标松手点）
-            val posX = if (logicalX != null) logicalX - (targetW / 2f) else ((activeContainer.bounds.width - targetW).coerceAtLeast(0f) / 2f)
-            val posY = if (logicalY != null) logicalY - (targetH / 2f) else ((activeContainer.bounds.height - targetH).coerceAtLeast(0f) / 2f)
+            val posX =
+                if (logicalX != null) logicalX - (targetW / 2f) else ((activeContainer.bounds.width - targetW).coerceAtLeast(
+                    0f
+                ) / 2f)
+            val posY =
+                if (logicalY != null) logicalY - (targetH / 2f) else ((activeContainer.bounds.height - targetH).coerceAtLeast(
+                    0f
+                ) / 2f)
             val newBlock = UIStudioBlock(
                 id = "block_${asset.name}_${Random.nextInt(1000, 9999)}",
                 type = UIBlockType.IMAGE,
@@ -1153,8 +1255,10 @@ class AssetLibraryDelegate(
             Toast.show("已将素材添加到容器「${activeContainer.id}」: ${asset.name}", ToastType.SUCCESS)
         } else {
             // 主视图界面：添加到页面根级 blocks（居中落位在光标松手点）
-            val posX = if (logicalX != null) logicalX - (targetW / 2f) else ((view.width - targetW).coerceAtLeast(0f) / 2f)
-            val posY = if (logicalY != null) logicalY - (targetH / 2f) else ((view.height - targetH).coerceAtLeast(0f) / 2f)
+            val posX =
+                if (logicalX != null) logicalX - (targetW / 2f) else ((view.width - targetW).coerceAtLeast(0f) / 2f)
+            val posY =
+                if (logicalY != null) logicalY - (targetH / 2f) else ((view.height - targetH).coerceAtLeast(0f) / 2f)
             val newBlock = UIStudioBlock(
                 id = "block_${asset.name}_${Random.nextInt(1000, 9999)}",
                 type = UIBlockType.IMAGE,

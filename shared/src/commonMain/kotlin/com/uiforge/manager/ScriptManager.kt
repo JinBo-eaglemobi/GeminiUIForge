@@ -1,9 +1,8 @@
 package com.uiforge.manager
 
-import org.jetbrains.compose.resources.InternalResourceApi
-import org.jetbrains.compose.resources.readResourceBytes
 import com.uiforge.utils.AppLogger
 import com.uiforge.utils.LocalFileStorage
+import uiforge.composeapp.generated.resources.Res
 
 /**
  * 脚本管理器
@@ -17,15 +16,14 @@ class ScriptManager(private val storage: LocalFileStorage) {
      * 获取脚本的本地绝对路径。
      * 如果本地不存在，则从资源文件中提取并保存。
      */
-    @OptIn(InternalResourceApi::class)
     suspend fun getScriptPath(scriptName: String): String? {
         val fileName = if (scriptName.endsWith(".py")) scriptName else "$scriptName.py"
         val relativePath = "$SCRIPTS_DIR/$fileName"
 
         try {
-            val resourcePath = "scripts/$fileName"
+            val resourcePath = "files/scripts/$fileName"
             val resBytes = try {
-                readResourceBytes(resourcePath)
+                Res.readBytes(resourcePath)
             } catch (e: Exception) {
                 AppLogger.w(TAG, "⚠️ 无法从内置资源读取脚本: $resourcePath, 尝试降级使用本地磁盘既有文件", e)
                 null

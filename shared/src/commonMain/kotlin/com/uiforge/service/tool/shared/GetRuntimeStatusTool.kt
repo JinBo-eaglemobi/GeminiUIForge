@@ -30,7 +30,7 @@ class GetRuntimeStatusTool(
     override val name: String = "get_runtime_status"
 
     override val description: String =
-        "获取应用程序当前的整体运行状态，包括软件版本、UI 界面连接状态、当前打开的活跃工作区（工程名称、当前活动视图、当前画布选中的组件 selectedBlock 及其内部子组件摘要、当前激活的容器视口 activeContainer）、已配置的 API 密钥脱敏信息、工作区工程总数及提示词定制统计。"
+        "Get current application runtime status: app version, active UI Studio workspace (project name, active view, selectedBlock bounds/children, activeContainer), masked API keys, and project counts."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,

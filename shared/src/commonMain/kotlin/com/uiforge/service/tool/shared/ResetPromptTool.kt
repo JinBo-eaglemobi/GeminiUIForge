@@ -19,7 +19,7 @@ class ResetPromptTool(
     override val name: String = "reset_prompt"
 
     override val description: String =
-        "清除外部本地对指定提示词模板的自定义覆盖，回滚至系统出厂内置预设。注意：若进行全局重置或删除重要自定义配置，建议先通过 ask_user_confirmation 获得人工授权。"
+        "Clear the local external override for a specified prompt template and revert to the built-in default preset. For global resets or important overrides, obtain user confirmation via ask_user_confirmation first."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = false,
@@ -31,7 +31,7 @@ class ResetPromptTool(
         put("properties", buildJsonObject {
             put("id", buildJsonObject {
                 put("type", "string")
-                put("description", "要重置的提示词模板 ID（如 'analyze_template', 'IMAGE_TO_UI_SPEC' 等）")
+                put("description", "Prompt template ID to reset (e.g. 'analyze_template', 'IMAGE_TO_UI_SPEC').")
             })
         })
         put("required", buildJsonArray {

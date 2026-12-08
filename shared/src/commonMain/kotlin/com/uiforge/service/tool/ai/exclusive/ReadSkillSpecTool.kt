@@ -14,7 +14,7 @@ import com.uiforge.manager.UiStudioSkillManager
  */
 class ReadSkillSpecTool : ToolDefinition {
     override val name: String = "read_skill_spec"
-    override val description: String = "读取指定技能的完整执行规范、提示词指导原则与标准操作流程。仅允许读取当前已启用的技能。"
+    override val description: String = "Read full execution instructions, prompt guidelines, and SOP for an enabled skill by skillId."
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
         idempotentHint = true
@@ -25,7 +25,7 @@ class ReadSkillSpecTool : ToolDefinition {
         putJsonObject("properties") {
             putJsonObject("skillId") {
                 put("type", "string")
-                put("description", "要读取的技能唯一标识 ID")
+                put("description", "Required: Unique skill ID to read.")
             }
         }
         putJsonArray("required") {

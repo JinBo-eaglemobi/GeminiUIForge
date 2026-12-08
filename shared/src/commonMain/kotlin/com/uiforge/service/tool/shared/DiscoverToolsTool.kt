@@ -20,7 +20,7 @@ class DiscoverToolsTool : ToolDefinition {
     override val name: String = "discover_tools"
 
     override val description: String =
-        "动态发现和检索当前系统中所有注册可用的业务工具列表。支持按业务分类 (category) 筛选，或按功能关键词 (queries/query) 搜索，返回工具名称、分类、功能说明与入参摘要。"
+        "Discover and search all registered tools in the system. Filter by business category or search by functional keywords (query/queries). Returns tool names, categories, descriptions, required fields, and parameter schemas."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -42,19 +42,19 @@ class DiscoverToolsTool : ToolDefinition {
                 }
                 put(
                     "description",
-                    "可选：按工具业务大类精准筛选。支持枚举：'asset'（图像生成/重绘、AI抠图去背、图集切片与素材库资产操作）、'view'（图元增删改查、层级调整、坐标与8pt网格计算、界面排版布局与标注图渲染）、'template'（工程与模板创建/查询/删除、图集流水线导入、设计参考图分析逆向）、'runtime'（桌面窗口实时截图、系统运行状态、长任务异步轮询、Compose语义树与离屏渲染）、'interaction'（用户问询抉择弹窗、Toast通知、拟人化UI节点点击与文本输入）、'discovery'（技能规范与文档查阅、网络抓取、系统时间探测）。"
+                    "Optional: Filter by tool domain category: 'asset' (image generation/matting/slicing/library), 'view' (block CRUD, layout, geometry, annotated screenshot), 'template' (project/template CRUD, spritesheet pipeline), 'runtime' (UI snapshot, runtime status, job polling), 'interaction' (user dialogs, toast, UI automation), 'discovery' (skills, project files, web fetch, time)."
                 )
             }
             putJsonObject("query") {
                 put("type", "string")
-                put("description", "可选：主推精准搜索关键词（如 'button', 'screenshot', 'color' 等），支持逗号或空格分隔。留空且无 category 时将列出全部可用工具。")
+                put("description", "Optional: Search keywords (e.g. 'slice', 'atlas', 'screenshot', 'session'), comma or space separated. Lists all tools if both category and query are omitted.")
             }
             putJsonObject("queries") {
                 put("type", "array")
                 put("items", buildJsonObject { put("type", "string") })
                 put(
                     "description",
-                    "可选：高级检索数组，同时搜索多个功能关键词或业务意图（如 ['asset', 'template']），系统合并去重一次性返回。"
+                    "Optional: Array of search keywords or intents (e.g. ['slice', 'template']) to match and merge results in one call."
                 )
             }
         }
@@ -67,18 +67,19 @@ class DiscoverToolsTool : ToolDefinition {
         val categoryInput = arguments["category"]?.jsonPrimitive?.contentOrNull
         val normalizedCategory = ToolCategoryDictionary.normalizeCategory(categoryInput)
 
-        // 提取并聚合所有搜索词
-        val keywordSet = mutableSetOf<String>()
+        // Extract and expand search keywords with English synonyms
+        val rawKeywords = mutableSetOf<String>()
         arguments["queries"]?.jsonArray?.forEach { element ->
             element.jsonPrimitive.contentOrNull?.trim()?.lowercase()?.takeIf { it.isNotBlank() }?.let {
-                keywordSet.add(it)
+                rawKeywords.add(it)
             }
         }
         arguments["query"]?.jsonPrimitive?.contentOrNull?.trim()?.lowercase()?.let { rawQuery ->
             rawQuery.split(',', '，', ';', '；', ' ').map { it.trim() }.filter { it.isNotBlank() }.forEach {
-                keywordSet.add(it)
+                rawKeywords.add(it)
             }
         }
+        val expandedKeywords = expandKeywords(rawKeywords)
 
         val allTools = ToolHub.getAllTools().filter {
             it.name !in com.uiforge.service.tool.ToolExposurePolicy.EXCLUDED_AI_TOOL_NAMES
@@ -90,12 +91,12 @@ class DiscoverToolsTool : ToolDefinition {
             val matchCategory = normalizedCategory.isNullOrBlank() || toolCat == normalizedCategory
             if (!matchCategory) return@filter false
 
-            if (keywordSet.isEmpty()) {
+            if (expandedKeywords.isEmpty()) {
                 true
             } else {
                 val nameLower = tool.name.lowercase()
                 val descLower = tool.description.lowercase()
-                keywordSet.any { kw ->
+                expandedKeywords.any { kw ->
                     nameLower.contains(kw) || descLower.contains(kw) || toolCat.contains(kw)
                 }
             }
@@ -103,12 +104,33 @@ class DiscoverToolsTool : ToolDefinition {
 
         val resultArray = buildJsonArray {
             matchedTools.forEach { tool ->
-                val propKeys = tool.inputSchema["properties"]?.jsonObject?.keys ?: emptySet()
+                val requiredKeys = tool.inputSchema["required"]?.jsonArray
+                    ?.mapNotNull { it.jsonPrimitive.contentOrNull }
+                    ?: emptyList()
+                val propertiesObj = tool.inputSchema["properties"]?.jsonObject
+
                 addJsonObject {
                     put("name", tool.name)
                     put("category", ToolCategoryDictionary.getToolCategory(tool.name))
                     put("description", tool.description)
-                    put("parametersSummary", propKeys.joinToString(", "))
+                    if (requiredKeys.isNotEmpty()) {
+                        put("required", buildJsonArray { requiredKeys.forEach { add(it) } })
+                    }
+                    if (propertiesObj != null && propertiesObj.isNotEmpty()) {
+                        put("parameters", buildJsonObject {
+                            propertiesObj.forEach { (paramName, paramSchema) ->
+                                val pObj = paramSchema as? JsonObject
+                                put(paramName, buildJsonObject {
+                                    pObj?.get("type")?.let { put("type", it) }
+                                    pObj?.get("enum")?.let { put("enum", it) }
+                                    val rawDesc = pObj?.get("description")?.jsonPrimitive?.contentOrNull
+                                    if (!rawDesc.isNullOrBlank()) {
+                                        put("description", if (rawDesc.length > 140) rawDesc.take(137) + "..." else rawDesc)
+                                    }
+                                })
+                            }
+                        })
+                    }
                 }
             }
         }
@@ -117,13 +139,38 @@ class DiscoverToolsTool : ToolDefinition {
             if (normalizedCategory != null) {
                 put("category", normalizedCategory)
             }
-            if (keywordSet.isNotEmpty()) {
-                put("keywords", buildJsonArray { keywordSet.forEach { add(it) } })
+            if (rawKeywords.isNotEmpty()) {
+                put("keywords", buildJsonArray { rawKeywords.forEach { add(it) } })
             }
             put("total", resultArray.size)
             put("tools", resultArray)
         }
 
         return ToolResult.success(response.toString())
+    }
+
+    private fun expandKeywords(keywords: Set<String>): Set<String> {
+        if (keywords.isEmpty()) return emptySet()
+        val result = keywords.toMutableSet()
+        for (kw in keywords) {
+            for (group in SYNONYM_GROUPS) {
+                if (group.any { it == kw || it.contains(kw) || kw.contains(it) }) {
+                    result.addAll(group)
+                }
+            }
+        }
+        return result
+    }
+
+    companion object {
+        private val SYNONYM_GROUPS: List<Set<String>> = listOf(
+            setOf("slice", "crop", "atlas", "spritesheet", "sheet", "cutout", "matting", "split"),
+            setOf("file", "dir", "directory", "folder", "list", "read", "ls"),
+            setOf("layout", "view", "block", "ui", "canvas", "element", "node"),
+            setOf("template", "project", "page", "create", "save"),
+            setOf("snapshot", "screenshot", "capture", "preview", "render"),
+            setOf("ask", "confirm", "choice", "question", "dialog", "notify"),
+            setOf("session", "chat", "history", "traffic", "log")
+        )
     }
 }

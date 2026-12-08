@@ -175,13 +175,11 @@ fun CompressedHistoryCard(
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        SelectionContainer {
-                            Box(modifier = Modifier.padding(spacing.small)) {
-                                AppMarkdown(
-                                    content = summaryMarkdown.ifBlank { "（暂无详细设计记忆内容）" },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
+                        Box(modifier = Modifier.padding(spacing.small)) {
+                            AppMarkdown(
+                                content = summaryMarkdown.ifBlank { "（暂无详细设计记忆内容）" },
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }

@@ -372,4 +372,30 @@ fun AISettings(
             )
         }
     }
+
+    // AI 脚本自动执行授权开关
+    var allowScriptAutoExec by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        allowScriptAutoExec = settingsViewModel.getAllowAiScriptAutoExecution()
+    }
+
+    SettingItemRow(
+        title = stringResource(Res.string.settings_allow_ai_script_auto_exec_title),
+        subtitle = stringResource(Res.string.settings_allow_ai_script_auto_exec_desc)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Switch(
+                checked = allowScriptAutoExec,
+                onCheckedChange = { checked ->
+                    allowScriptAutoExec = checked
+                    settingsViewModel.saveAllowAiScriptAutoExecution(checked)
+                },
+                colors = MaterialTheme.colorScheme.appSwitchColors()
+            )
+        }
+    }
 }

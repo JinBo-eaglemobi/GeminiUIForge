@@ -190,23 +190,21 @@ fun ToolExecutionStatusCard(
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        SelectionContainer {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .padding(8.dp)
-                            ) {
-                                Text(
-                                    text = record.argumentsJson,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontSize = 11.sp,
-                                        fontFamily = FontFamily.Monospace
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .padding(8.dp)
+                        ) {
+                            Text(
+                                text = record.argumentsJson,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 11.sp,
+                                    fontFamily = FontFamily.Monospace
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                         }
                     }
 
@@ -219,27 +217,25 @@ fun ToolExecutionStatusCard(
                             ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        SelectionContainer {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .padding(8.dp)
-                            ) {
-                                Text(
-                                    text = record.resultSummary,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontSize = 11.sp,
-                                        fontFamily = FontFamily.Monospace
-                                    ),
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(MaterialTheme.colorScheme.surface)
+                                .padding(8.dp)
+                        ) {
+                            Text(
+                                text = record.resultSummary,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 11.sp,
+                                    fontFamily = FontFamily.Monospace
+                                ),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
                     }
                 }
-            }
         }
     }
 }

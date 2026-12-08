@@ -54,7 +54,8 @@ object ToolCategoryDictionary {
         return when (toolName) {
             in setOf(
                 "get_assets", "list_assets", "save_image_to_asset_library", "generate_image", "query_image_job",
-                "remove_background", "bake_nine_patch",
+                "remove_background", "bake_nine_patch", "process_image_skia",
+                "execute_script",
                 "compare_with_reference", "list_matting_presets"
             ) -> CATEGORY_ASSET
             in setOf(

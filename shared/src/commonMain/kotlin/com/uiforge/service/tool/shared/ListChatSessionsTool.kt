@@ -19,7 +19,7 @@ class ListChatSessionsTool(
     override val name: String = "list_chat_sessions"
 
     override val description: String =
-        "查询 AI 视觉工作室在指定图元 (scopeId) 下保存的历史会话列表，获取会话 ID、标题、更新时间与消息条数。"
+        "List saved AI chat sessions under a given scopeId (block or project domain), returning session IDs, titles, timestamps, and message counts."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -31,7 +31,7 @@ class ListChatSessionsTool(
         put("properties", buildJsonObject {
             put("scopeId", buildJsonObject {
                 put("type", "string")
-                put("description", "目标图元 blockId 或功能域标识，如 'btn_spin'")
+                put("description", "Required: Target block ID or project scope ID (e.g. 'btn_spin' or 'New_UI_Project').")
             })
         })
         put("required", buildJsonArray { add("scopeId") })

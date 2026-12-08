@@ -131,6 +131,22 @@ class AppSettingsViewModel(
     }
 
     /**
+     * 保存是否允许 AI 免确认自动执行本地脚本（默认 false）
+     */
+    fun saveAllowAiScriptAutoExecution(allowed: Boolean) {
+        viewModelScope.launch {
+            configManager.saveKey("ALLOW_AI_SCRIPT_AUTO_EXECUTION", allowed.toString())
+        }
+    }
+
+    /**
+     * 获取是否允许 AI 免确认自动执行本地脚本（默认 false）
+     */
+    suspend fun getAllowAiScriptAutoExecution(): Boolean {
+        return configManager.loadKey("ALLOW_AI_SCRIPT_AUTO_EXECUTION")?.toBooleanStrictOrNull() ?: false
+    }
+
+    /**
      * 保存 AI 会话请求失败最大自动重试次数（默认 10，不限制上限，必须是非负数）
      */
     fun saveAiMaxRetryCount(count: Int) {

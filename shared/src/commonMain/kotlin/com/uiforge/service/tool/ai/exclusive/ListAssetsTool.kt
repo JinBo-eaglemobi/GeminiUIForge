@@ -17,9 +17,7 @@ class ListAssetsTool(
 ) : ToolDefinition {
     override val name: String = "list_assets"
     override val description: String =
-        "查询当前项目中已准备好、用来拼接界面的素材资产清单（Asset Items / Visual Assets）。" +
-            "返回每个素材资产的文件名 (fileName)、尺寸规格 (width x height)、唯一哈希标识 (hash) 以及所属目录分类。" +
-            "在设计或拼接界面布局时，调用此工具即可精确获知哪些素材可用，并在 edit_view_layout 的图元节点中直接指定 assetHash 或 assetFileName 即可完成素材绑定。"
+        "List prepared visual assets in the project asset library. Returns fileName, dimensions (width x height), asset hash, and folder/category so you can bind them via assetHash or assetFileName in edit_view_layout."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -31,19 +29,19 @@ class ListAssetsTool(
         put("properties", buildJsonObject {
             put("projectName", buildJsonObject {
                 put("type", "string")
-                put("description", "项目工程 ID/名称。如在 UI Studio 环境中可省略，系统会自动填充当前活跃项目。")
+                put("description", "Optional: Project ID/name. Defaults to the currently active UI Studio project if omitted.")
             })
             put("query", buildJsonObject {
                 put("type", "string")
-                put("description", "可选按素材名称或文件名模糊搜索过滤。")
+                put("description", "Optional: Fuzzy search filter by asset name or file name.")
             })
             put("category", buildJsonObject {
                 put("type", "string")
-                put("description", "可选按业务分类标签过滤（如 'button', 'icon', 'symbol', 'default' 等）。")
+                put("description", "Optional: Filter by category tag (e.g. 'button', 'icon', 'symbol', 'default').")
             })
             put("folder", buildJsonObject {
                 put("type", "string")
-                put("description", "可选按文件夹名称或层级路径过滤（如 'game', 'ui/buttons' 等）。")
+                put("description", "Optional: Filter by folder name or relative path (e.g. 'game', 'ui/buttons').")
             })
         })
     }

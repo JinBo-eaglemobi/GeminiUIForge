@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -23,12 +22,14 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import com.uiforge.extend.rememberClipboardAction
 import com.uiforge.formatTimestamp
 import androidx.compose.ui.input.pointer.PointerIcon
@@ -58,13 +59,15 @@ fun CommonUserBubble(
     maxBubbleWidth: Dp,
     onImageClick: ((String) -> Unit)? = null,
     onMentionClick: ((ChatMentionTag) -> Unit)? = null,
-    onEditRequested: ((String) -> Unit)? = null,
+    onEditRequested: ((VisualChatMessage) -> Unit)? = null,
     onRegenerateRequested: ((VisualChatMessage) -> Unit)? = null,
     onDeleteRequested: ((VisualChatMessage) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val spacing = LocalAppSpacing.current
     val density = LocalDensity.current
+    val focusManager = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
     val copy = rememberClipboardAction()
     var showContextMenu by remember { mutableStateOf(false) }
     var menuOffset by remember { mutableStateOf(DpOffset.Zero) }
@@ -87,17 +90,20 @@ fun CommonUserBubble(
                     shape = RoundedCornerShape(16.dp, 4.dp, 16.dp, 16.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF8B5CF6).copy(alpha = 0.35f)),
                     shadowElevation = 2.dp,
-                    modifier = Modifier.pointerInput(message.id) {
+                    modifier = Modifier.pointerInput(message.id, showContextMenu) {
                         awaitPointerEventScope {
                             while (true) {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                                if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                                if (showContextMenu && event.type == PointerEventType.Press) {
+                                    event.changes.forEach { it.consume() }
+                                } else if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
                                     val pos = event.changes.firstOrNull()?.position ?: Offset.Zero
                                     menuOffset = DpOffset(
                                         with(density) { pos.x.toDp() },
                                         with(density) { pos.y.toDp() }
                                     )
                                     event.changes.forEach { it.consume() }
+                                    focusManager.clearFocus(force = true)
                                     showContextMenu = true
                                 }
                             }
@@ -167,15 +173,13 @@ fun CommonUserBubble(
                             )
                         }
                         CompositionLocalProvider(LocalTextSelectionColors provides userBubbleSelectionColors) {
-                            SelectionContainer {
-                                Text(
-                                    text = userText,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        color = Color(0xFFF1F5F9),
-                                        lineHeight = 22.sp
-                                    )
+                            Text(
+                                text = userText,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    color = Color(0xFFF1F5F9),
+                                    lineHeight = 22.sp
                                 )
-                            }
+                            )
                         }
 
                         // 关联附件图片展示 (单图或多图网格)
@@ -220,7 +224,11 @@ fun CommonUserBubble(
                                 icon = Icons.Default.Edit,
                                 onClick = {
                                     showContextMenu = false
-                                    onEditRequested(userText)
+                                    focusManager.clearFocus(force = true)
+                                    scope.launch {
+                                        yield()
+                                        onEditRequested(message)
+                                    }
                                 }
                             )
                         }
@@ -231,7 +239,11 @@ fun CommonUserBubble(
                                 icon = Icons.Default.Refresh,
                                 onClick = {
                                     showContextMenu = false
-                                    onRegenerateRequested(message)
+                                    focusManager.clearFocus(force = true)
+                                    scope.launch {
+                                        yield()
+                                        onRegenerateRequested(message)
+                                    }
                                 }
                             )
                         }
@@ -246,7 +258,11 @@ fun CommonUserBubble(
                                 iconTint = MaterialTheme.colorScheme.error,
                                 onClick = {
                                     showContextMenu = false
-                                    onDeleteRequested(message)
+                                    focusManager.clearFocus(force = true)
+                                    scope.launch {
+                                        yield()
+                                        onDeleteRequested(message)
+                                    }
                                 }
                             )
                         }

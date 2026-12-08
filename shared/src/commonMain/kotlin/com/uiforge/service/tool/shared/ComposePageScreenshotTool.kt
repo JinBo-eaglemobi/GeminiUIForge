@@ -24,7 +24,7 @@ class ComposePageScreenshotTool(
     override val name: String = "compose_page_screenshot"
 
     override val description: String =
-        "通过 Skia 离屏渲染引擎，将指定 UI Studio 工程视图页面的所有图元（含引用的子页面）按绝对坐标与贴图渲染拼装为一张完整的整页截图。"
+        "Render a complete UI Studio view page (including referenced sub-pages and bound textures) offscreen via Skia into a full-page screenshot."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -36,11 +36,11 @@ class ComposePageScreenshotTool(
         put("properties", buildJsonObject {
             put("projectName", buildJsonObject {
                 put("type", "string")
-                put("description", "工程项目名称")
+                put("description", "Required: Target project name.")
             })
             put("pageId", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：要渲染的目标视图 ID（如 'MainPage'），缺省时渲染首个视图")
+                put("description", "Optional: Target view ID to render (e.g. 'MainPage'). Defaults to the first view.")
             })
         })
         put("required", buildJsonArray { add("projectName") })

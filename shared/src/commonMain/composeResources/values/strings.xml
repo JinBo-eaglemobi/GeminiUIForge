@@ -1093,4 +1093,7 @@
     <string name="ai_models_menu_status_bundled">%1$d models · Default cache</string>
     <string name="ai_models_menu_status_updated">%1$d models · Updated %2$s</string>
     <string name="ai_models_menu_refresh_tip">Fetch latest models from remote</string>
+    <!-- AI Script Execution Authorization -->
+    <string name="settings_allow_ai_script_auto_exec_title">Allow AI to Run Scripts Without Prompt</string>
+    <string name="settings_allow_ai_script_auto_exec_desc">When enabled, the AI execute_script tool runs local Python, Node.js, or Shell scripts directly without asking for confirmation each time (default off).</string>
 </resources>

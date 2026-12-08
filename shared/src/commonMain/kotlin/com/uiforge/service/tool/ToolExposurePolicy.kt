@@ -20,10 +20,14 @@ object ToolExposurePolicy {
         "get_runtime_status",
         "capture_ui_snapshot",
         // 3. 项目模板全貌查询与素材资产发现提取
+        "list_templates",
         "get_template",
         "list_assets",
         "get_assets",
         "save_image_to_asset_library",
+        "import_asset_sheet_pipeline",
+        "process_image_skia",
+        "execute_script",
         // 4. 人机协同问询与通知
         "ask_user_question",
         "notify_user",
@@ -32,8 +36,11 @@ object ToolExposurePolicy {
         "query_image_job",
         // 6. 视图排版与局部微调核心工具
         "edit_view_layout",
-        // 7. 视图数据异常诊断工具
+        // 7. 视图数据异常诊断与文件/技能查阅
         "diagnose_view_data",
+        "read_project_file",
+        "search_skills",
+        "read_skill_spec",
         // 8. 工程原子持久化落盘
         "save_project"
     )

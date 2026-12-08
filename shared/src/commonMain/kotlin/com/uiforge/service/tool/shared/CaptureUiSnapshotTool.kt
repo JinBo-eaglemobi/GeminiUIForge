@@ -33,7 +33,7 @@ class CaptureUiSnapshotTool : ToolDefinition {
     override val name: String = "capture_ui_snapshot"
 
     override val description: String =
-        "获取应用程序界面/视图的实时画面快照 (ImageContent，离屏渲染，窗口最小化或后台运行同样有效，绝不截取系统桌面)。可选 targetNodeId (如画布图元 ID 或组件标识) 或 region {left,top,right,bottom} (屏幕绝对像素区域) 精准截取某个模块/组件/程序区域 (主窗与弹窗内容均支持)。"
+        "Capture an offscreen Compose snapshot of the live application window (works even when minimized). Optionally crop to targetNodeId or a pixel region {left, top, right, bottom}."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -45,16 +45,16 @@ class CaptureUiSnapshotTool : ToolDefinition {
         put("properties", buildJsonObject {
             put("targetNodeId", buildJsonObject {
                 put("type", "string")
-                put("description", "语义节点选择器 (可选，优先级最高)：支持数字ID、testTag(如 block_xxx)、可见文本或描述，按真实屏幕 bounds 裁剪")
+                put("description", "Optional: Semantic node selector or block ID (e.g. numeric ID, 'block_xxx', visible text) to crop around its bounds.")
             })
             put("region", buildJsonObject {
                 put("type", "object")
-                put("description", "屏幕绝对像素裁剪区域 (可选)：{ left, top, right, bottom }")
+                put("description", "Optional: Absolute window pixel crop region { left, top, right, bottom }.")
                 put("properties", buildJsonObject {
-                    put("left", buildJsonObject { put("type", "number"); put("description", "区域左侧 X 像素坐标") })
-                    put("top", buildJsonObject { put("type", "number"); put("description", "区域顶部 Y 像素坐标") })
-                    put("right", buildJsonObject { put("type", "number"); put("description", "区域右侧 X 像素坐标") })
-                    put("bottom", buildJsonObject { put("type", "number"); put("description", "区域底部 Y 像素坐标") })
+                    put("left", buildJsonObject { put("type", "number"); put("description", "Left X coordinate in pixels.") })
+                    put("top", buildJsonObject { put("type", "number"); put("description", "Top Y coordinate in pixels.") })
+                    put("right", buildJsonObject { put("type", "number"); put("description", "Right X coordinate in pixels.") })
+                    put("bottom", buildJsonObject { put("type", "number"); put("description", "Bottom Y coordinate in pixels.") })
                 })
             })
         })

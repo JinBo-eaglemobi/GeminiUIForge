@@ -18,7 +18,7 @@
 | **UI Studio 属性检查器（13 类组件）** | `ui/uistudio/component/UIStudioPropertyPanel.kt`、`UIStudioMainViewInspector.kt`、`component/property/UIStudioSpecificProperties.kt` 及 12 个 `*PropertiesSection.kt` |
 | **图元模型与树协议** | `model/ui/BaseBlock.kt`、`UIStudioBlock.kt`、`UIStudioPage.kt`、`UIStudioProjectConfig.kt`、`UIViewFolder.kt`、`BlockProperties.kt`、`UIBlockType.kt`、`SerialRect.kt` |
 | **工程持久化 / 分页落盘** | `data/repository/TemplateRepository.kt`、`data/TemplateFile.kt`、`utils/LocalFileStorage.kt` |
-| **素材库双向同步 / 切片导入 / 去背** | `service/studio/StudioAssetManagerService.kt`、`service/assetsheet/*`、`ui/uistudio/verify/AssetSliceVerifyDialog.kt`、`service/LocalMattingService.kt`、`resources/scripts/remove_bg.py` |
+| **素材库双向同步 / 切片导入 / 去背** | `service/studio/StudioAssetManagerService.kt`、`service/assetsheet/*`、`ui/uistudio/verify/AssetSliceVerifyDialog.kt`、`service/LocalMattingService.kt`、`composeResources/files/scripts/remove_bg.py` |
 | **AI 多轮对话 / 生图 / 流量日志** | `service/ai/GeminiChatEngine.kt`、`service/AIGenerationService.kt`、`service/job/ImageJobManager.kt`、`ui/component/chat/*`、`ui/component/chat/traffic/StudioSessionLogDialog.kt`、`ui/uistudio/chat/UIProjectAiStudioDialog.kt` |
 | **MCP 服务 / 双通道工具注册与策略** | `service/tool/ToolHub.kt`、`ToolExposurePolicy.kt`、`service/tool/mcp/McpToolRegistry.kt`、`service/tool/ai/AiToolRegistry.kt`、`AiToolExecutionDispatcher.kt`、`service/mcp/*`、`jvmMain/.../McpServerManager.kt` |
 | **游戏工程脚手架 / UI 导出 / 图集打包** | `viewmodel/GameProjectViewModel.kt`、`ui/feature/gameproject/GameProjectWorkspaceScreen.kt`、`service/game/GameScaffoldBridge.kt`、`jvmMain/.../GameUiExportService.kt`、`GameUiLayoutSerializer.kt`、`service/atlas/AtlasPackerService.kt`、`MaxRectsBinPacker.kt` |
@@ -109,7 +109,7 @@ GeminiUIForge/
   - `extend/ClipboardExtend.{jvm,android}.kt`、`ui/component/chat/drop/FileDropTarget.{jvm,android}.kt`
   - `ui/common/{ScrollbarAdapter, HorizontalScrollbarAdapter}.{jvm,android,js}.kt`
   - `ui/feature/gameproject/preview/GameHtmlPreview.{jvm,android,js}.kt`（JVM 使用 JCEF Chromium，Android 使用 WebView）
-  - `service/{GitService, NodeEnvService, PnpmDependencyService, ResourceTreeService}.{jvm,android,js}.kt`
+  - `service/{GitService, NodeEnvService, PnpmDependencyService, ResourceTreeService, ScriptExecutionService}.{jvm,android,js}.kt`（`ScriptExecutionService` 含 `iosMain` 实现）
   - `iosMain` 入口：`MainViewController.kt`
 - **`jvmMain` 专属核心服务与工具（无其他端对应）**：
   - **游戏导出与脚手架**：`service/game/GameUiLayoutSerializer.kt`（转译为 `tsCore.UIFactory` JSON）、`GameUiExportService.kt`（布局/切片/图集与清单导出）、`GameScaffoldService.kt`、`GameEnvironmentManager.kt`、`EffectiveExportDirs.kt`
@@ -160,14 +160,14 @@ GeminiUIForge/
   - **中立契约与策略**：`ToolDefinition.kt`、`ToolHub.kt`（`"ai"` / `"mcp"` 双源聚合）、`ToolExposurePolicy.kt`（`CORE_TOOL_NAMES` 14 个核心工具 + `EXCLUDED_AI_TOOL_NAMES`）、`ToolAnnotations.kt`、`ToolContent.kt`、`ToolResult.kt`
   - **AI 通道 (`service/tool/ai/`)**：`AiToolRegistry.kt`、`AiToolExecutionDispatcher.kt`；专属工具 `exclusive/`：`CalculateGeometryTool`、`GetCurrentTimeTool`、`ListAssetsTool`、`ReadProjectFileTool`、`ReadSkillSpecTool`、`SearchSkillsTool`、`WebFetchTool`
   - **MCP 通道 (`service/tool/mcp/`)**：`McpToolRegistry.kt`；专属工具 `exclusive/`：`GetUiRoadmapTool`、`GetSemanticTreeTool`、`ClickUiNodeTool`、`SetUiInputTextTool`、`SetProjectGeneratingStatusTool`
-  - **双通道共享 (`service/tool/shared/`，39 个文件)**：`ToolCategoryDictionary.kt`、`DiscoverToolsTool.kt`、`CreateTemplateTool.kt`、`GetTemplateTool.kt`、`ListTemplatesTool.kt`、`SaveProjectTool.kt`、`AddBlockTool.kt`、`UpdateBlockTool.kt`、`MoveBlockTool.kt`、`DeleteBlockTool.kt`、`EditViewLayoutTool.kt`、`DiagnoseViewDataTool.kt`、`ImportAssetSheetPipelineTool.kt`、`ManageAssetLibraryTool.kt`、`GetAssetsTool.kt`、`SaveImageToAssetLibraryTool.kt`、`GenerateImageTool.kt`、`QueryImageJobTool.kt`、`RemoveBackgroundTool.kt`、`BakeNinePatchTool.kt`、`ComposePageScreenshotTool.kt`、`CompareWithReferenceTool.kt`、`CaptureUiSnapshotTool.kt`、`ListChatSessionsTool.kt`、`GetTrafficRecordTool.kt`、`GetRuntimeStatusTool.kt`、`CheckEnvTool.kt`、`GetJobStatusTool.kt`、`CancelJobTool.kt`、`ListPromptsTool.kt`、`GetPromptTool.kt`、`SavePromptTool.kt`、`ResetPromptTool.kt`、`ListMattingPresetsTool.kt`、`InvokeAiTextTool.kt`、`AskUserQuestionTool.kt`、`AskUserChoiceTool.kt`、`AskUserConfirmationTool.kt`、`NotifyUserTool.kt`
+  - **双通道共享 (`service/tool/shared/`，41 个文件)**：`ToolCategoryDictionary.kt`、`DiscoverToolsTool.kt`、`ExecuteScriptTool.kt`、`CreateTemplateTool.kt`、`GetTemplateTool.kt`、`ListTemplatesTool.kt`、`SaveProjectTool.kt`、`AddBlockTool.kt`、`UpdateBlockTool.kt`、`MoveBlockTool.kt`、`DeleteBlockTool.kt`、`EditViewLayoutTool.kt`、`DiagnoseViewDataTool.kt`、`ImportAssetSheetPipelineTool.kt`、`ProcessImageSkiaTool.kt`、`ManageAssetLibraryTool.kt`、`GetAssetsTool.kt`、`SaveImageToAssetLibraryTool.kt`、`GenerateImageTool.kt`、`QueryImageJobTool.kt`、`RemoveBackgroundTool.kt`、`BakeNinePatchTool.kt`、`ComposePageScreenshotTool.kt`、`CompareWithReferenceTool.kt`、`CaptureUiSnapshotTool.kt`、`ListChatSessionsTool.kt`、`GetTrafficRecordTool.kt`、`GetRuntimeStatusTool.kt`、`CheckEnvTool.kt`、`GetJobStatusTool.kt`、`CancelJobTool.kt`、`ListPromptsTool.kt`、`GetPromptTool.kt`、`SavePromptTool.kt`、`ResetPromptTool.kt`、`ListMattingPresetsTool.kt`、`InvokeAiTextTool.kt`、`AskUserQuestionTool.kt`、`AskUserChoiceTool.kt`、`AskUserConfirmationTool.kt`、`NotifyUserTool.kt`
 - **`service/ai/`**：`GeminiChatEngine.kt`、`GeminiChatModels.kt`、`UnifiedAiModels.kt`、`ChatPayloadAssembler.kt`、`ChatPayloadViewProjector.kt`、`ChatCompressionManager.kt`、`ImageGenIntentDetector.kt`
 - **`service/mcp/`**：`McpController.kt`、`McpConfig.kt`、`McpClientModels.kt`、`McpClientConfigManager.kt`、`McpUiActionPipeline.kt`（仅持有 `activeUiStudioViewModel`）、`McpInteractionBridge.kt`、`McpJobManager.kt`、`McpTrafficInspector.kt`、`McpTrafficModels.kt`、`UiRoadmapModel.kt`（`UiRoadmapRegistry`）、`McpCommandDictionary.kt`
 - **`service/studio/`**：`UiStudioLayoutService.kt`、`StudioAssetManagerService.kt`、`LayoutDiffCalculator.kt`、`NameConflictPolicy.kt`
 - **`service/atlas/`**：`MaxRectsBinPacker.kt`、`AtlasPackerService.kt` 及 `Atlas{SpriteInput, SizeItem, PageLayout, PackedFrame, PageResult, PackResult}.kt`
 - **`service/game/`**：`GameScaffoldBridge.kt`（跨平台契约，具体实现在 `jvmMain/service/game/`）
 - **`service/sandbox/`**：`ExternalSandboxManager.kt`、`UifbBinaryCodec.kt`、`SandboxJsonLayoutParser.kt`、`SandboxLayoutMetadataExtractor.kt`、`SandboxAssetResolver.kt`、`SandboxMarkdownHeadingParser.kt`、`SandboxSecurityConfig.kt`、`SandboxParseOutcome.kt`、`SandboxPageParseStats.kt`、`AtlasFrameEntry.kt`
-- **`service/assetsheet/`、`canvas/`、`chat/`、`job/` 与顶层**：`AssetSheetAiDetector.kt`、`AssetSheetNormalizer.kt`；`CanvasScreenshotService.kt`；`ChatErrorClassifier.kt`；`ImageJobManager.kt`、`ImageJobRecord.kt`、`ImageJobStatus.kt`；顶层 `AIGenerationService.kt`、`BaseImageGenerator.kt`、`GeminiImageGenerator.kt`、`GeminiClient.kt`、`ContextCompressionEngine.kt`、`LocalMattingService.kt`、`UpdateService.kt`、`EnvironmentCheckService.kt`、`NodeEnvService.kt`、`PnpmDependencyService.kt`、`GitService.kt`、`GitIgnoreMatcher.kt`、`GameProjectCloneService.kt`、`ResourceTreeService.kt`、`SystemMetricsCollector.kt`、`SystemPerformanceMonitor.kt`
+- **`service/assetsheet/`、`canvas/`、`chat/`、`job/` 与顶层**：`AssetSheetAiDetector.kt`、`AssetSheetNormalizer.kt`；`CanvasScreenshotService.kt`；`ChatErrorClassifier.kt`；`ImageJobManager.kt`、`ImageJobRecord.kt`、`ImageJobStatus.kt`；顶层 `AIGenerationService.kt`、`BaseImageGenerator.kt`、`GeminiImageGenerator.kt`、`GeminiClient.kt`、`ContextCompressionEngine.kt`、`LocalMattingService.kt`、`UpdateService.kt`、`EnvironmentCheckService.kt`、`NodeEnvService.kt`、`ScriptExecutionService.kt`、`PnpmDependencyService.kt`、`GitService.kt`、`GitIgnoreMatcher.kt`、`GameProjectCloneService.kt`、`ResourceTreeService.kt`、`SystemMetricsCollector.kt`、`SystemPerformanceMonitor.kt`
 
 ### 5.5 `utils/`（通用工具层）
 - **存储与环境**：`LocalFileStorage.kt`、`GlobalAppEnv.kt`、`FileUtils.kt`、`FileSystemExtend.kt`、`FilePicker.kt`、`MultiFilePicker.kt`、`FileDownloader.kt`、`ResourceUtils.kt`、`JvmOptionsDefaults.kt`、`EnvCliPromptCoordinator.kt`
@@ -228,12 +228,15 @@ GeminiUIForge/
 
 ## 七、 资源、内置模板与功能文档索引
 
-- **`shared/src/commonMain/composeResources/`**：`values/strings.xml`（英文）、`values-zh/strings.xml`（中文）、`drawable/{app_icon.png, compose-multiplatform.xml}`
+- **`shared/src/commonMain/composeResources/`**：
+  - `values/strings.xml`（英文）、`values-zh/strings.xml`（中文）、`drawable/{app_icon.png, compose-multiplatform.xml}`
+  - `files/`：
+    - `default_ai_models.json`：AI 模型目录与角色默认映射出厂底包
+    - `HELP.md`：应用内帮助文档
+    - `prompts/`（10 个）：`ui_studio_agent_prompt.md`、`MATTING_FRIENDLY_PROMPT_SPEC.md`、`matting_presets.json`、`gemini_image_gen.txt`、`ai_optimize_prompt.txt`、`optimize_instruction_{zh,en}.txt`、`normalize_asset_sheet.txt`、`normalize_asset_sheet_user.txt`、`detect_asset_sheet_coords.txt`
+    - `scripts/remove_bg.py`：RemBG 本地智能去背脚本
+    - `skills/`：`builtin_skills.json`、`{transparent_image_generation, pure_code_ui_creation, slot_game_ui_spec, reference_ui_reconstruction}/SKILL.md`
 - **`shared/src/commonMain/resources/`**：
-  - `HELP.md`：应用内帮助文档
-  - `prompts/`（10 个）：`ui_studio_agent_prompt.md`、`MATTING_FRIENDLY_PROMPT_SPEC.md`、`matting_presets.json`、`gemini_image_gen.txt`、`ai_optimize_prompt.txt`、`optimize_instruction_{zh,en}.txt`、`normalize_asset_sheet.txt`、`normalize_asset_sheet_user.txt`、`detect_asset_sheet_coords.txt`
-  - `scripts/remove_bg.py`：RemBG 本地智能去背脚本
-  - `skills/`：`builtin_skills.json`、`{transparent_image_generation, pure_code_ui_creation, slot_game_ui_spec}/SKILL.md`
   - `templates/builtin_ui/`：内置 UI 模板（`init/pages/` 4 个、`common/pages/` 48 个、`common/assets/` 66 张图片）
   - `templates/game_scaffold/`：TypeScript 游戏脚手架模板（根配置 4 个、`build/` 13 个、`game/` 19 个模板与定义文件）
 - **`功能说明文档/`**：`README.md`（总入口）、`00_系统架构与功能图谱总览.md`、`01_工程大厅与项目管理体系.md`、`03_UI_Studio独立工作台与切片排版系统.md`、`04_切片图集导入与透明图智能去背校对系统.md`、`05_素材资产管理与磁盘物理双向同步系统.md`、`06_AI多模态生成与智能体对话系统.md`、`07_游戏工程管线与转译导出系统.md`、`08_全局设计系统与通用基础组件规范.md`、`09_三网协同调试与MCP服务中枢.md`

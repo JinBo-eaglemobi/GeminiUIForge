@@ -19,7 +19,7 @@ class GetTemplateTool(
     override val name: String = "get_template"
 
     override val description: String =
-        "按工程项目名称获取指定 UI Studio 工程的完整视图与图元树结构（图元坐标、素材绑定、引用拓扑等），支持按视图 ID (viewName) 定向提取。"
+        "Get a UI Studio project's full view pages and block hierarchy (bounds, asset bindings, references) by projectName, optionally filtered by viewName."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -31,11 +31,11 @@ class GetTemplateTool(
         put("properties", buildJsonObject {
             put("projectName", buildJsonObject {
                 put("type", "string")
-                put("description", "目标工程项目唯一名称（例如 'New_UI_Project'）")
+                put("description", "Required: Unique project name (e.g. 'New_UI_Project').")
             })
             put("viewName", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：目标视图页面唯一 ID（如 'MainPage'、'slots_window'），若传入则定向提取该视图的详细图元树与分辨率摘要")
+                put("description", "Optional: Target view ID (e.g. 'MainPage') to extract detailed block tree and resolution.")
             })
         })
         put("required", buildJsonArray { add("projectName") })

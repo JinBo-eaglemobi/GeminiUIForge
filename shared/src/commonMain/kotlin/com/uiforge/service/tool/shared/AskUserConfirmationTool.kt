@@ -17,7 +17,7 @@ class AskUserConfirmationTool : ToolDefinition {
     override val name: String = "ask_user_confirmation"
 
     override val description: String =
-        "向真实用户弹出确认弹窗并挂起等待人工批复。适用于删除模板、重置配置、批量生图等重大或破坏性操作前的最终人工授权门禁。超时或 UI 不可达时一律返回拒绝。"
+        "Show a confirmation dialog to the user and wait for explicit approval before destructive or major operations (deleting templates, resetting configs, batch generation). Returns denied on timeout or unreachable UI."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -31,31 +31,31 @@ class AskUserConfirmationTool : ToolDefinition {
         put("properties", buildJsonObject {
             put("title", buildJsonObject {
                 put("type", "string")
-                put("description", "弹窗标题，如：确认删除模块 btn_spin")
+                put("description", "Required: Confirmation dialog title.")
             })
             put("message", buildJsonObject {
                 put("type", "string")
-                put("description", "对操作意图及潜在影响的详细说明")
+                put("description", "Required: Detailed explanation of the operation and its impact.")
             })
             put("isDestructive", buildJsonObject {
                 put("type", "boolean")
-                put("description", "是否为破坏性操作（如删除、覆盖），为 true 时确认按钮呈警示红色，默认 false")
+                put("description", "Optional: Highlights confirm button in warning red when true, default false.")
             })
             put("confirmText", buildJsonObject {
                 put("type", "string")
-                put("description", "确认按钮的自定义显示文案，默认为'允许执行'")
+                put("description", "Optional: Custom confirm button label.")
             })
             put("dismissText", buildJsonObject {
                 put("type", "string")
-                put("description", "取消按钮的自定义显示文案，默认为'拒绝'")
+                put("description", "Optional: Custom cancel button label.")
             })
             put("timeoutSeconds", buildJsonObject {
                 put("type", "integer")
-                put("description", "等待用户响应的超时秒数，默认 240 秒")
+                put("description", "Optional: Timeout in seconds, default 240.")
             })
             put("async", buildJsonObject {
                 put("type", "boolean")
-                put("description", "可选：是否采用异步任务模式执行。默认为 false（保持同步阻塞挂起协程，等待用户在屏幕界面点击二次确认后方可返回结果）。仅当外部调用方有极短超时限制时方可传入 true。")
+                put("description", "Optional: Run asynchronously and return a jobId immediately, default false.")
             })
         })
         put("required", buildJsonArray {

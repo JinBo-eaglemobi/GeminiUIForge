@@ -19,7 +19,7 @@ class ListMattingPresetsTool(
     override val name: String = "list_matting_presets"
 
     override val description: String =
-        "查询 AI 工作室内置的专业抠图、改图、材质转换与高频生图场景预设提示词方案（包含中英文预设名称、场景描述与标准提示词）。"
+        "List built-in AI matting, image editing, and material conversion prompt presets."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,

@@ -17,7 +17,7 @@ class WebFetchTool : ToolDefinition {
     override val name: String = "web_fetch"
 
     override val description: String =
-        "通过 HTTP/HTTPS GET 抓取指定网页内容，并提取纯净可读正文文本，便于 AI 获取最新设计参考或官方规范。"
+        "Fetch a web page via HTTP/HTTPS GET and extract clean readable plain text."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -29,11 +29,11 @@ class WebFetchTool : ToolDefinition {
         put("properties", buildJsonObject {
             put("url", buildJsonObject {
                 put("type", "string")
-                put("description", "要抓取的网页绝对 URL，如 'https://example.com/spec.html'")
+                put("description", "Required: Absolute HTTP/HTTPS URL to fetch (e.g. 'https://example.com/spec.html').")
             })
             put("maxLength", buildJsonObject {
                 put("type", "integer")
-                put("description", "最大返回字符数，默认 4000")
+                put("description", "Optional: Max characters to return, default 4000.")
             })
         })
         put("required", buildJsonArray { add("url") })

@@ -112,6 +112,7 @@ class GeminiClient {
                 }
             }
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             AppLogger.e(TAG, "流式通信异常", e)
             throw e
         }
@@ -234,6 +235,7 @@ class GeminiClient {
                 throw Exception("Interactions API 失败: ${response.status} - $respBody")
             }
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             AppLogger.e(TAG, "Interactions 通信异常", e)
             throw e
         }
@@ -314,6 +316,7 @@ class GeminiClient {
                 }
             }
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             AppLogger.e(TAG, "Interactions 流式通信异常", e)
             throw e
         }

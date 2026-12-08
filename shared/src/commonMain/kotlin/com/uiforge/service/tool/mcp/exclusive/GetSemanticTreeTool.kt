@@ -27,7 +27,7 @@ class GetSemanticTreeTool : ToolDefinition {
     override val name: String = "get_semantic_tree"
 
     override val description: String =
-        "获取当前应用界面的官方原生 Compose 语义树 JSON (全自动、零代码侵入)。包含所有主窗与弹窗内的按钮、输入框、文本、图元模块等交互节点的数字 ID、角色、可见文字、testTag、窗口像素坐标与支持动作 (OnClick, SetText等)。配合 click_ui_node 与 set_ui_input_text 实现高精度真实交互。"
+        "Inspect the live Compose semantic tree across the main window and active dialogs/popups. Returns node IDs, roles, text, testTags, window pixel bounds, and supported actions (OnClick, SetText, etc.)."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -39,7 +39,7 @@ class GetSemanticTreeTool : ToolDefinition {
         put("properties", buildJsonObject {
             put("query", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：关键词过滤。仅返回包含该文字、testTag 或角色类型的节点列表概要；缺省时返回完整语义树 JSON")
+                put("description", "Optional: Filter nodes by text, contentDescription, testTag, or numeric ID. Omit to return the full semantic tree JSON.")
             })
         })
     }

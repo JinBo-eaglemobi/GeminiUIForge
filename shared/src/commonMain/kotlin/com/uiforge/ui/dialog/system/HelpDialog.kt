@@ -19,8 +19,6 @@ import com.uiforge.ui.component.dialog.AppDraggableDialog
 import com.uiforge.ui.component.dialog.draggableDialogHandle
 import com.uiforge.ui.component.dialog.rememberDraggableDialogState
 import uiforge.composeapp.generated.resources.*
-import org.jetbrains.compose.resources.InternalResourceApi
-import org.jetbrains.compose.resources.readResourceBytes
 import org.jetbrains.compose.resources.stringResource
 import com.uiforge.getPlatform
 import com.uiforge.ui.common.VerticalScrollbarAdapter
@@ -36,7 +34,6 @@ import com.uiforge.ui.theme.AppShapes
  *
  * @param onDismiss 点击关闭按钮或取消对话框时的回调。
  */
-@OptIn(InternalResourceApi::class)
 @Composable
 fun HelpDialog(onDismiss: () -> Unit) {
     var helpContent by remember { mutableStateOf<String?>(null) }
@@ -44,7 +41,7 @@ fun HelpDialog(onDismiss: () -> Unit) {
 
     LaunchedEffect(Unit) {
         try {
-            val bytes = readResourceBytes("HELP.md")
+            val bytes = Res.readBytes("files/HELP.md")
             helpContent = bytes.decodeToString()
         } catch (e: Exception) {
             helpContent = "### 帮助文档加载失败\n\n未能读取内建 HELP.md 资源文件，错误原因：`${e.message}`"
@@ -138,7 +135,7 @@ fun HelpDialog(onDismiss: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     OutlinedButton(
-                        onClick = { getPlatform().openInBrowser("https://raw.githubusercontent.com/JinBo-eaglemobi/GeminiUIForge/refs/heads/master/shared/src/commonMain/resources/HELP.md") },
+                        onClick = { getPlatform().openInBrowser("https://raw.githubusercontent.com/JinBo-eaglemobi/GeminiUIForge/refs/heads/master/shared/src/commonMain/composeResources/files/HELP.md") },
                         modifier = Modifier.weight(1f),
                         shape = AppShapes.medium
                     ) {

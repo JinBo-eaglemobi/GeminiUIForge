@@ -17,7 +17,7 @@ class MoveBlockTool(
     override val name: String = "move_block"
 
     override val description: String =
-        "移动或重排序 UI Studio 图元节点。可将图元移入新的父容器内部（自动执行局部相对坐标代数守恒换算），或调整在兄弟节点列表中的排列索引。"
+        "Move or reorder a UI Studio block node. Can reparent a block into a new parent container (automatically recalculating local relative bounds) or change its sibling index."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = false,
@@ -29,23 +29,23 @@ class MoveBlockTool(
         put("properties", buildJsonObject {
             put("projectName", buildJsonObject {
                 put("type", "string")
-                put("description", "工程项目名称")
+                put("description", "Target project name.")
             })
             put("viewName", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：目标视图 ID（如 'MainPage'）")
+                put("description", "Optional: Target view ID (e.g. 'MainPage').")
             })
             put("id", buildJsonObject {
                 put("type", "string")
-                put("description", "要移动的目标图元唯一 id")
+                put("description", "Unique ID of the target block to move.")
             })
             put("newParentId", buildJsonObject {
                 put("type", "string")
-                put("description", "可选：新父级容器的 id；为 null 或空时移至页面根层级")
+                put("description", "Optional: New parent container block ID; null or empty string moves the block to the root level.")
             })
             put("insertIndex", buildJsonObject {
                 put("type", "integer")
-                put("description", "可选：插入到目标容器子列表中的位置索引，默认追加到末尾")
+                put("description", "Optional: Insertion index in the target container's child list. Defaults to appending at the end.")
             })
         })
         put("required", buildJsonArray {

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
@@ -146,67 +147,69 @@ fun AppMenu(
                 .background(MaterialTheme.colorScheme.surface)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), AppShapes.medium)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(spacing.small),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                // 1. 标题栏
-                if (!title.isNullOrBlank()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = spacing.small, vertical = spacing.extraSmall),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        if (totalCount != null) {
-                            Surface(
-                                shape = AppShapes.extraSmall,
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                            ) {
-                                Text(
-                                    text = stringResource(Res.string.app_menu_item_count, totalCount),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                    }
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 4.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                    )
-                }
-
-                // 2. 头部扩展插槽（如搜索框、操作按钮行）
-                headerContent?.invoke(this)
-
-                // 3. 候选条目列表区（纯自适应，内容多大就多大，绝不强行撑满；仅在超屏时按最大可用高度滚动）
-                // 彻底移除 Box 与 VerticalScrollbarAdapter：DropdownMenu 内部默认采用 Modifier.width(IntrinsicSize.Max)，
-                // 任何子级挂载的垂直滚动条在固有宽度测量阶段都会向 Skia 索取 Int.MAX_VALUE 导致 Size(7 x 2147483647) 崩溃！
-                // 纯 Column + verticalScroll 具备天然原生鼠标滚轮平滑滚动能力，零渲染负担，零测量崩溃！
-                val menuScrollState = rememberScrollState()
-
+            DisableSelection {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = maxAllowedHeight)
-                        .verticalScroll(menuScrollState),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                        .padding(spacing.small),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    content()
-                }
+                    // 1. 标题栏
+                    if (!title.isNullOrBlank()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = spacing.small, vertical = spacing.extraSmall),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            if (totalCount != null) {
+                                Surface(
+                                    shape = AppShapes.extraSmall,
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                                ) {
+                                    Text(
+                                        text = stringResource(Res.string.app_menu_item_count, totalCount),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 4.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                        )
+                    }
 
-                // 4. 底部扩展插槽（如新建等常驻操作）
-                footerContent?.invoke(this)
+                    // 2. 头部扩展插槽（如搜索框、操作按钮行）
+                    headerContent?.invoke(this)
+
+                    // 3. 候选条目列表区（纯自适应，内容多大就多大，绝不强行撑满；仅在超屏时按最大可用高度滚动）
+                    // 彻底移除 Box 与 VerticalScrollbarAdapter：DropdownMenu 内部默认采用 Modifier.width(IntrinsicSize.Max)，
+                    // 任何子级挂载的垂直滚动条在固有宽度测量阶段都会向 Skia 索取 Int.MAX_VALUE 导致 Size(7 x 2147483647) 崩溃！
+                    // 纯 Column + verticalScroll 具备天然原生鼠标滚轮平滑滚动能力，零渲染负担，零测量崩溃！
+                    val menuScrollState = rememberScrollState()
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = maxAllowedHeight)
+                            .verticalScroll(menuScrollState),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        content()
+                    }
+
+                    // 4. 底部扩展插槽（如新建等常驻操作）
+                    footerContent?.invoke(this)
+                }
             }
         }
     }

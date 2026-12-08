@@ -1,11 +1,10 @@
 package com.uiforge.manager
 
 import kotlinx.serialization.Serializable
-import org.jetbrains.compose.resources.InternalResourceApi
-import org.jetbrains.compose.resources.readResourceBytes
 import com.uiforge.utils.AppLogger
 import com.uiforge.utils.LocalFileStorage
 import com.uiforge.utils.looseJson
+import uiforge.composeapp.generated.resources.Res
 
 /**
  * 抠图/改图场景预设提示词项
@@ -40,7 +39,6 @@ class PromptPresetManager(private val storage: LocalFileStorage) {
      * 加载所有抠图/改图预设方案。
      * 优先从外部本地缓存读取，不存在时读取 Jar 内置出厂资源。
      */
-    @OptIn(InternalResourceApi::class)
     suspend fun loadPresets(): List<MattingPreset> {
         // 1. 尝试从外部缓存加载
         try {
@@ -56,7 +54,7 @@ class PromptPresetManager(private val storage: LocalFileStorage) {
 
         // 2. 读取内置出厂资源
         return try {
-            val jsonBytes = readResourceBytes(PRESETS_FILE)
+            val jsonBytes = Res.readBytes("files/$PRESETS_FILE")
             looseJson.decodeFromString<List<MattingPreset>>(jsonBytes.decodeToString())
         } catch (e: Exception) {
             AppLogger.e(TAG, "Failed to read default resource presets: $PRESETS_FILE", e)

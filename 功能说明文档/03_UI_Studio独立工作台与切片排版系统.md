@@ -49,8 +49,8 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
   - 顶部工具栏提供左侧边栏与右侧边栏独立切换按钮（`UIStudioTopBarItems`），统一采用对称布局面板矢量图标（`PanelLeftFilled` / `PanelLeftOutlined`、`PanelRightFilled` / `PanelRightOutlined`）；
   - 展开态以实心侧栏填充配合 `FILLED_TONAL` 底色高亮，收起态以空心线框配合次级灰显，并与状态感知悬浮提示（展开/收起左/右侧面板）联动。
 - **左侧上下子面板与水平手柄 (HorizontalSplitter)**：
-  - 左侧上栏为页面视图列表（ViewsPanel），下栏为树形素材库（AssetPanel）；
-  - 中间镶嵌 `HorizontalSplitter` 水平分割手柄，支持上下自由调整列表与素材库的显示高度配比。
+  - 左侧上栏为页面视图列表（ViewsPanel），下栏为可切换的「素材库（AssetPanel）/ 图层层级（Hierarchy）」多功能区与底部预览区；
+  - 中间镶嵌 `HorizontalSplitter` 水平分割手柄，支持上下自由调整列表与下栏的显示高度配比；下栏「素材库 / 图层层级」Tab 切换状态实时持久化至 `workspace_layout.json` 的 `activeLeftBottomTabName` 字段并在重新进入工程时恢复。
 
 ### 2. 页面视图管理系统 (ViewsPanel)
 - **多页面/多场景统一管理**：

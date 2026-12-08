@@ -27,21 +27,21 @@ import com.uiforge.service.mcp.UiRoadmapRegistry
 class ClickUiNodeTool : ToolDefinition {
     override val name: String = "click_ui_node"
     override val description: String =
-        "真实模拟人工点击当前界面中的指定交互节点，触发真实的事件流转与状态机。支持三种方式：① nodeId=原生语义选择器 (推荐，支持数字ID、testTag、按钮可见文本如'指令说明手册'或描述)；② 携带 x/y 屏幕绝对像素坐标直接点击；③ 兜底手写注册节点 (btn_back, btn_save, btn_open_mcp_console 等)。"
+        "Simulate clicking a UI node in the active window. Supports semantic selectors (numeric ID, testTag, visible text, contentDescription), explicit x/y window coordinates, or registered roadmap IDs (e.g. btn_back, btn_save)."
     override val inputSchema: JsonObject = buildJsonObject {
         put("type", "object")
         put("properties", buildJsonObject {
             put("nodeId", buildJsonObject {
                 put("type", "string")
-                put("description", "目标交互节点标识：原生语义选择器 (支持数字ID、testTag、按钮上的文字如'指令说明手册'、描述，或 get_semantic_tree 查询) 或手写注册节点 (btn_back, btn_save 等)")
+                put("description", "Required: Target node selector (numeric ID, testTag, visible text, or roadmap ID from get_semantic_tree).")
             })
             put("x", buildJsonObject {
                 put("type", "number")
-                put("description", "可选：屏幕绝对像素 X 坐标 (与 y 一起使用，直接坐标点击，主窗与弹窗通吃)")
+                put("description", "Optional: Window pixel X coordinate (used together with y for direct coordinate click).")
             })
             put("y", buildJsonObject {
                 put("type", "number")
-                put("description", "可选：屏幕绝对像素 Y 坐标 (与 x 一起使用，直接坐标点击，主窗与弹窗通吃)")
+                put("description", "Optional: Window pixel Y coordinate (used together with x for direct coordinate click).")
             })
         })
         put("required", kotlinx.serialization.json.buildJsonArray {

@@ -1,0 +1,182 @@
+package com.uiforge.service.tool.shared
+
+import com.uiforge.manager.ConfigManager
+import com.uiforge.service.ScriptExecutionRequest
+import com.uiforge.service.createScriptExecutionService
+import com.uiforge.service.mcp.McpInteractionBridge
+import com.uiforge.service.mcp.McpJobManager
+import com.uiforge.service.tool.ToolAnnotations
+import com.uiforge.service.tool.ToolDefinition
+import com.uiforge.service.tool.ToolResult
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+
+/**
+ * 自适应多语言本地脚本执行工具（Python / Node.js / Shell）
+ */
+class ExecuteScriptTool(
+    private val configManager: ConfigManager = ConfigManager()
+) : ToolDefinition {
+
+    override val name: String = "execute_script"
+
+    override val description: String =
+        "Execute a local script using the best available host runtime (auto, python, node, or shell). Supports inline script or scriptPath, custom args, workingDir, and timeoutSeconds. Use this for complex batch image processing, OpenCV/Pillow/Sharp analysis, or data conversion when standard tools are insufficient. Requires user confirmation unless auto-execution is enabled in AI settings."
+
+    override val annotations: ToolAnnotations = ToolAnnotations(
+        readOnlyHint = false,
+        destructiveHint = true,
+        idempotentHint = false
+    )
+
+    override val inputSchema: JsonObject = buildJsonObject {
+        put("type", "object")
+        put("properties", buildJsonObject {
+            put("language", buildJsonObject {
+                put("type", "string")
+                put("enum", buildJsonArray {
+                    add("auto")
+                    add("python")
+                    add("node")
+                    add("shell")
+                })
+                put("description", "Optional: Script runtime ('auto' | 'python' | 'node' | 'shell'). Defaults to 'auto', which detects script syntax or file extension and selects the best available host runtime.")
+            })
+            put("script", buildJsonObject {
+                put("type", "string")
+                put("description", "Inline script source code to execute (written to a temporary file and cleaned up automatically). Provide either 'script' or 'scriptPath'.")
+            })
+            put("scriptPath", buildJsonObject {
+                put("type", "string")
+                put("description", "Optional: Path to an existing local script file (absolute or relative to workingDir).")
+            })
+            put("args", buildJsonObject {
+                put("type", "array")
+                put("items", buildJsonObject { put("type", "string") })
+                put("description", "Optional: Command-line arguments passed to the script.")
+            })
+            put("workingDir", buildJsonObject {
+                put("type", "string")
+                put("description", "Optional: Working directory for script execution (defaults to ~/.uiforge/ root).")
+            })
+            put("timeoutSeconds", buildJsonObject {
+                put("type", "integer")
+                put("description", "Optional: Execution timeout in seconds (1..300, default 60).")
+            })
+            put("async", buildJsonObject {
+                put("type", "boolean")
+                put("description", "Optional: Run asynchronously and return a jobId for get_job_status polling (defaults to false for immediate stdout/stderr output).")
+            })
+        })
+    }
+
+    override suspend fun execute(
+        arguments: JsonObject,
+        onProgress: ((progress: Float, message: String?) -> Unit)?
+    ): ToolResult {
+        val language = arguments["language"]?.jsonPrimitive?.contentOrNull?.trim()?.ifBlank { "auto" } ?: "auto"
+        val script = arguments["script"]?.jsonPrimitive?.contentOrNull
+        val scriptPath = arguments["scriptPath"]?.jsonPrimitive?.contentOrNull
+
+        if (script.isNullOrBlank() && scriptPath.isNullOrBlank()) {
+            return ToolResult.error("Either 'script' or 'scriptPath' must be provided.")
+        }
+
+        // 检查 AI 配置中是否已开启“免确认自动执行脚本”
+        val autoAllowed = runCatching {
+            configManager.loadKey("ALLOW_AI_SCRIPT_AUTO_EXECUTION")?.toBooleanStrictOrNull() ?: false
+        }.getOrDefault(false)
+
+        if (!autoAllowed) {
+            val preview = script?.trim()?.let {
+                if (it.length > 400) it.take(400) + "\n... (共 ${it.length} 字符)" else it
+            } ?: "文件: $scriptPath"
+            val workDirDesc = arguments["workingDir"]?.jsonPrimitive?.contentOrNull ?: "~/.uiforge/"
+            val confirmResult = McpInteractionBridge.requestConfirmation(
+                title = "AI 请求执行本地脚本 ($language)",
+                message = "AI 准备在工作目录 [$workDirDesc] 下运行本地脚本。\n\n脚本预览：\n$preview\n\n（可在 设置 -> AI 配置 中开启「允许 AI 免确认执行本地脚本」）",
+                confirmText = "允许执行",
+                dismissText = "拒绝",
+                isDestructive = true
+            )
+            if (!confirmResult.approved) {
+                return ToolResult.error("User denied script execution permission. Do not retry execute_script without user consent; use built-in tools or ask the user.")
+            }
+        }
+
+        val isAsync = arguments["async"]?.jsonPrimitive?.booleanOrNull ?: false
+        if (isAsync) {
+            val jobId = McpJobManager.submitJob(name) { reporter ->
+                executeInternal(arguments, reporter)
+            }
+            val initialJson = buildJsonObject {
+                put("success", true)
+                put("jobId", jobId)
+                put("status", "PENDING")
+                put("message", "Script execution submitted as background job. Call 'get_job_status' with waitSeconds to poll results.")
+            }.toString()
+            return ToolResult.text(initialJson)
+        }
+
+        return executeInternal(arguments, onProgress)
+    }
+
+    private suspend fun executeInternal(
+        arguments: JsonObject,
+        onProgress: ((progress: Float, message: String?) -> Unit)?
+    ): ToolResult {
+        val language = arguments["language"]?.jsonPrimitive?.contentOrNull?.trim()?.ifBlank { "auto" } ?: "auto"
+        val script = arguments["script"]?.jsonPrimitive?.contentOrNull
+        val scriptPath = arguments["scriptPath"]?.jsonPrimitive?.contentOrNull
+        val workingDir = arguments["workingDir"]?.jsonPrimitive?.contentOrNull
+        val timeoutSeconds = arguments["timeoutSeconds"]?.jsonPrimitive?.intOrNull ?: 60
+        val args = (arguments["args"] as? JsonArray)
+            ?.mapNotNull { it.jsonPrimitive.contentOrNull }
+            ?: emptyList()
+
+        onProgress?.invoke(0.2f, "Probing host script runtime and executing ($language)...")
+        val service = createScriptExecutionService()
+        val res = service.execute(
+            ScriptExecutionRequest(
+                language = language,
+                script = script,
+                scriptPath = scriptPath,
+                args = args,
+                workingDir = workingDir,
+                timeoutSeconds = timeoutSeconds
+            )
+        )
+        onProgress?.invoke(1.0f, "Script execution finished (exitCode=${res.exitCode})")
+
+        val resultJson = buildJsonObject {
+            put("success", res.success)
+            put("selectedLanguage", res.selectedLanguage)
+            put("runtimeCommand", res.runtimeCommand)
+            put("exitCode", res.exitCode)
+            put("durationMs", res.durationMs)
+            put("timedOut", res.timedOut)
+            put("stdout", res.stdout)
+            put("stderr", res.stderr)
+            if (res.stdoutTruncated) put("stdoutTruncated", true)
+            if (res.stderrTruncated) put("stderrTruncated", true)
+            res.errorMessage?.let { put("errorMessage", it) }
+        }.toString()
+
+        return if (res.success) {
+            ToolResult.text(resultJson)
+        } else {
+            ToolResult(
+                content = listOf(com.uiforge.service.tool.ToolContent.Text(resultJson)),
+                isError = true
+            )
+        }
+    }
+}

@@ -26,16 +26,16 @@ class ManageAssetLibraryTool(
     override val name: String = "manage_asset_library"
 
     override val description: String =
-        "UI Studio 项目素材库全生命周期管理工具。支持 9 种核心操作：\n" +
-            "1. list_assets: 查询文件夹结构与素材资产列表，支持按 folderId 或 category 过滤；\n" +
-            "2. search_assets: 按关键词 keyword 模糊搜索素材显示名与分类；\n" +
-            "3. create_folder: 创建新素材文件夹（支持指定父文件夹 parentFolderId，同步在磁盘创建物理目录）；\n" +
-            "4. rename_folder: 重命名文件夹（需传入 folderId 与 newName，同步迁移磁盘物理目录与子素材路径）；\n" +
-            "5. delete_folder: 删除文件夹（破坏性操作，强制要求 confirmDestructive: true，递归物理删除目录及内部素材）；\n" +
-            "6. rename_asset: 重命名素材切片（需传入 assetHash 与 newName，同步重命名物理文件）；\n" +
-            "7. move_asset: 移动素材至目标文件夹 targetFolderId（传空或 null 移至根目录，同步移动物理文件）；\n" +
-            "8. delete_asset: 删除指定素材（破坏性操作，强制要求 confirmDestructive: true，同步删除物理文件）；\n" +
-            "9. bind_to_block: 快捷将素材库切片绑定至目标图元 id（支持传入 assetHash 或 assetFileName）。"
+        "Full-lifecycle asset library manager for UI Studio projects. Supports 9 actions:\n" +
+            "1. list_assets: List folder structure and assets, optionally filtered by folderId or category.\n" +
+            "2. search_assets: Fuzzy search assets by keyword across display names and categories.\n" +
+            "3. create_folder: Create a new asset folder on disk (optionally under parentFolderId).\n" +
+            "4. rename_folder: Rename a folder (requires folderId and newName; updates disk path).\n" +
+            "5. delete_folder: Delete a folder recursively (destructive; requires confirmDestructive=true).\n" +
+            "6. rename_asset: Rename an asset slice (requires assetHash and newName).\n" +
+            "7. move_asset: Move an asset to targetFolderId (empty or null moves to root).\n" +
+            "8. delete_asset: Delete a specific asset (destructive; requires confirmDestructive=true).\n" +
+            "9. bind_to_block: Bind an asset slice to a target UI block by assetHash or assetFileName."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = false,
@@ -51,11 +51,11 @@ class ManageAssetLibraryTool(
         put("properties", buildJsonObject {
             put("projectName", buildJsonObject {
                 put("type", "string")
-                put("description", "目标工程名称（如 'New_UI_Project'）。")
+                put("description", "Target project name (e.g. 'New_UI_Project').")
             })
             put("action", buildJsonObject {
                 put("type", "string")
-                put("description", "要执行的素材库管理动作。")
+                put("description", "Asset library management action to execute.")
                 put("enum", buildJsonArray {
                     add("list_assets")
                     add("get_assets")
@@ -71,52 +71,52 @@ class ManageAssetLibraryTool(
             })
             put("folderId", buildJsonObject {
                 put("type", "string")
-                put("description", "文件夹 ID（用于 list_assets 过滤、rename_folder、delete_folder）。传 'root' 或空表示根目录。")
+                put("description", "Optional: Folder ID (for list_assets filtering, rename_folder, or delete_folder). Use 'root' or empty string for root.")
             })
             put("folderName", buildJsonObject {
                 put("type", "string")
-                put("description", "新建文件夹名称（用于 create_folder，也可直接使用 newName）。")
+                put("description", "Optional: New folder name for create_folder (or use newName).")
             })
             put("parentFolderId", buildJsonObject {
                 put("type", "string")
-                put("description", "父文件夹 ID（用于 create_folder）。缺省或传空表示顶层文件夹。")
+                put("description", "Optional: Parent folder ID for create_folder. Omit or pass empty string for top-level folder.")
             })
             put("assetHash", buildJsonObject {
                 put("type", "string")
-                put("description", "素材内容哈希（16位短哈希，用于唯一精确定位素材或 bind_to_block）。")
+                put("description", "Optional: 16-char asset content hash used to identify an asset or for bind_to_block.")
             })
             put("assetHashes", buildJsonObject {
                 put("type", "array")
-                put("description", "用于 get_assets 批量获取的素材哈希数组。")
+                put("description", "Optional: Array of asset hashes for batch retrieval in get_assets.")
                 put("items", buildJsonObject { put("type", "string") })
             })
             put("newName", buildJsonObject {
                 put("type", "string")
-                put("description", "新名称（用于 create_folder, rename_folder, rename_asset）。")
+                put("description", "Optional: New name (used by create_folder, rename_folder, rename_asset).")
             })
             put("targetFolderId", buildJsonObject {
                 put("type", "string")
-                put("description", "移动目标文件夹 ID（用于 move_asset）。传空串或 null 表示移至根目录。")
+                put("description", "Optional: Destination folder ID for move_asset. Empty string or null moves to root.")
             })
             put("id", buildJsonObject {
                 put("type", "string")
-                put("description", "目标图元组件唯一 id（用于 bind_to_block）。")
+                put("description", "Optional: Target UI block id for bind_to_block.")
             })
             put("assetFileName", buildJsonObject {
                 put("type", "string")
-                put("description", "素材文件名或显示名称（用于 bind_to_block 时反查素材）。")
+                put("description", "Optional: Asset filename or display name for lookup in bind_to_block.")
             })
             put("keyword", buildJsonObject {
                 put("type", "string")
-                put("description", "搜索关键词（用于 search_assets）。")
+                put("description", "Optional: Search keyword for search_assets.")
             })
             put("category", buildJsonObject {
                 put("type", "string")
-                put("description", "业务分类标签过滤（如 'button', 'icon', 'symbol', 'default' 等）。")
+                put("description", "Optional: Business category tag filter (e.g. 'button', 'icon', 'symbol', 'default').")
             })
             put("confirmDestructive", buildJsonObject {
                 put("type", "boolean")
-                put("description", "破坏性操作二次确认标记（针对 delete_asset 与 delete_folder）。若为 false 将强制拦截。")
+                put("description", "Optional: Explicit confirmation flag for destructive actions (delete_asset, delete_folder). Blocked if false.")
             })
         })
     }

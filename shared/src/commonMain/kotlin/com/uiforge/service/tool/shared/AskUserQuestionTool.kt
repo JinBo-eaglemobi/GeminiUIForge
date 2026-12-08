@@ -16,10 +16,7 @@ class AskUserQuestionTool : ToolDefinition {
     override val name: String = "ask_user_question"
 
     override val description: String =
-        "向真实用户展示结构化决策问询弹窗并同步挂起等待用户作答。" +
-        "支持长篇技术方案大纲展示、多个选项带 label 与 description 双行卡片、推荐选项置顶徽章、" +
-        "单选/多选模式、自定义输入答案，并在底部内置安全退出通道（结束任务）。" +
-        "适用于方案提呈、重大排版授权、风格抉择与破坏性操作前的意向收集。"
+        "Present a structured multi-question dialog to the user with option cards (label + description), recommended badges, single/multi-select, and custom text input, waiting synchronously for answers."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -33,35 +30,35 @@ class AskUserQuestionTool : ToolDefinition {
         put("properties", buildJsonObject {
             put("questions", buildJsonObject {
                 put("type", "array")
-                put("description", "问题列表（1~3 个，顺序轮播逐题作答）")
+                put("description", "Required: 1 to 3 questions answered sequentially.")
                 put("items", buildJsonObject {
                     put("type", "object")
                     put("properties", buildJsonObject {
                         put("question", buildJsonObject {
                             put("type", "string")
-                            put("description", "完整问题正文")
+                            put("description", "Required: Full question text.")
                         })
                         put("header", buildJsonObject {
                             put("type", "string")
-                            put("description", "弹窗短标题（建议 ≤30 字符，如：'文档拆分方案'）")
+                            put("description", "Optional: Short dialog header (<= 30 chars).")
                         })
                         put("options", buildJsonObject {
                             put("type", "array")
-                            put("description", "选项卡片列表（2~8 项；每项 label 为 1-5 词短标签，description 解释影响）")
+                            put("description", "Required: 2 to 8 option cards.")
                             put("items", buildJsonObject {
                                 put("type", "object")
                                 put("properties", buildJsonObject {
                                     put("label", buildJsonObject {
                                         put("type", "string")
-                                        put("description", "选项短标签（1-5 词）")
+                                        put("description", "Required: Concise option label (1-5 words).")
                                     })
                                     put("description", buildJsonObject {
                                         put("type", "string")
-                                        put("description", "选项详细描述：选择后的影响、后果或适用场景")
+                                        put("description", "Optional: Impact or explanation of choosing this option.")
                                     })
                                     put("recommended", buildJsonObject {
                                         put("type", "boolean")
-                                        put("description", "是否为推荐选项（将置顶并显示推荐徽章），默认 false")
+                                        put("description", "Optional: Pin option at top with a recommended badge, default false.")
                                     })
                                 })
                                 put("required", buildJsonArray {
@@ -71,11 +68,11 @@ class AskUserQuestionTool : ToolDefinition {
                         })
                         put("multiple", buildJsonObject {
                             put("type", "boolean")
-                            put("description", "是否允许多选，默认 false")
+                            put("description", "Optional: Allow multiple selections, default false.")
                         })
                         put("allowCustomAnswer", buildJsonObject {
                             put("type", "boolean")
-                            put("description", "是否附加自由输入入口，默认 true")
+                            put("description", "Optional: Show custom free-text input option, default true.")
                         })
                     })
                     put("required", buildJsonArray {
@@ -86,11 +83,11 @@ class AskUserQuestionTool : ToolDefinition {
             })
             put("timeoutSeconds", buildJsonObject {
                 put("type", "integer")
-                put("description", "单题等待超时秒数（5~300，默认 240）")
+                put("description", "Optional: Timeout per question in seconds (5~300), default 240.")
             })
             put("async", buildJsonObject {
                 put("type", "boolean")
-                put("description", "可选：是否采用异步任务模式执行。默认为 false（保持同步阻塞挂起协程，等待真实用户在界面卡片中做出选择并确认后方可返回结果）。仅当外部客户端有极短超时限制时方可传入 true。")
+                put("description", "Optional: Run asynchronously and return a jobId immediately, default false.")
             })
         })
         put("required", buildJsonArray {

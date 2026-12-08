@@ -16,7 +16,7 @@ class ListTemplatesTool(
     override val name: String = "list_templates"
 
     override val description: String =
-        "列出本地保存的所有 UI Studio 游戏项目工程的概要信息（工程标识名、视图列表、图元总数）。"
+        "List summary metadata for all locally saved UI Studio project templates (projectName, canvas size, view list, and total block count)."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,

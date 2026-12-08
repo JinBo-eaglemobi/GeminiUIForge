@@ -29,7 +29,7 @@ class CompareWithReferenceTool(
     override val name: String = "compare_with_reference"
 
     override val description: String =
-        "【离线视觉与几何对齐分析工具】将实机渲染截图与设计参考原图进行 1:1 原寸绝对对齐比对，度量图元几何重合度与真实位置偏移，并生成带有精准边框标记的叠加热力检查图 (ImageContent)。"
+        "Offline 1:1 visual and geometric alignment comparison between a rendered screenshot and a reference image, producing overlap metrics and a highlighted diff image."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -43,15 +43,15 @@ class CompareWithReferenceTool(
         put("properties", buildJsonObject {
             put("screenshotPath", buildJsonObject {
                 put("type", "string")
-                put("description", "生成的整页截图绝对物理路径或网络 URL")
+                put("description", "Required: Local file path or URL of the rendered page screenshot.")
             })
             put("referencePath", buildJsonObject {
                 put("type", "string")
-                put("description", "原始设计参考大图的绝对物理路径或网络 URL")
+                put("description", "Required: Local file path or URL of the reference design image.")
             })
             put("tolerance", buildJsonObject {
                 put("type", "integer")
-                put("description", "RGB 容差阈值 (0~255)，默认 24")
+                put("description", "Optional: RGB tolerance threshold (0~255), default 24.")
             })
         })
         put("required", buildJsonArray {

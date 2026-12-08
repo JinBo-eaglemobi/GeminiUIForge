@@ -59,6 +59,8 @@ object McpToolRegistry {
             QueryImageJobTool(),
             RemoveBackgroundTool(),
             BakeNinePatchTool(),
+            ProcessImageSkiaTool(),
+            ExecuteScriptTool(),
 
             // 离屏渲染与视觉比对共享工具
             ComposePageScreenshotTool(),

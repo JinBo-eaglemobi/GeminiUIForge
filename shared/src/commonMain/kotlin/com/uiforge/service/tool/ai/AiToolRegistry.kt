@@ -60,6 +60,8 @@ object AiToolRegistry {
             QueryImageJobTool(),
             RemoveBackgroundTool(),
             BakeNinePatchTool(),
+            ProcessImageSkiaTool(),
+            ExecuteScriptTool(),
             SaveImageToAssetLibraryTool(),
 
             // 离屏渲染与视觉比对共享工具
@@ -134,14 +136,14 @@ object AiToolRegistry {
         val newModelProp = buildJsonObject {
             modelProp.forEach { (k, v) -> put(k, v) }
             if (!presetModel.isNullOrBlank()) {
-                put("description", "当前系统已预设并锁定生图模型为: $presetModel。调用必须使用此模型。")
+                put("description", "Preset image generation model locked by system: $presetModel. Must use this model.")
                 put("enum", buildJsonArray { add(presetModel) })
             } else {
                 val specializedModels = com.uiforge.model.ai.AiModelResolver.resolveModels()
                     .filter { it.group == com.uiforge.model.ai.AiModelGroup.IMAGE_SPECIALIZED }
                     .map { it.model.modelName }
                 if (specializedModels.isNotEmpty()) {
-                    put("description", "可选生图模型，默认为 ${specializedModels.first()}。可用列表: ${specializedModels.joinToString(", ")}")
+                    put("description", "Optional image generation model. Default: ${specializedModels.first()}. Available: ${specializedModels.joinToString(", ")}")
                     put("enum", buildJsonArray { specializedModels.forEach { add(it) } })
                 }
             }

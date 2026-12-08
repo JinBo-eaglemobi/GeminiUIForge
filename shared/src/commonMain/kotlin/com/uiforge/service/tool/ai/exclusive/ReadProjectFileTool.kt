@@ -22,7 +22,7 @@ class ReadProjectFileTool(
     override val name: String = "read_project_file"
 
     override val description: String =
-        "安全只读检索当前项目私有存储目录下的文本文件、设计规范 Markdown 或 JSON 配置文件。"
+        "Read a text file, Markdown spec, or JSON config under the app storage root (~/.uiforge/), or list files and subdirectories when relativePath is empty, '.', or points to a directory."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -34,7 +34,7 @@ class ReadProjectFileTool(
         put("properties", buildJsonObject {
             put("relativePath", buildJsonObject {
                 put("type", "string")
-                put("description", "相对于应用存储根目录的路径，例如 'templates/Football/spec.md' 或 'config.json'")
+                put("description", "Relative path under app storage root (e.g. 'templates/MyProject/template.json', 'templates', or '.' to list root).")
             })
         })
         put("required", buildJsonArray { add(JsonPrimitive("relativePath")) })
@@ -44,19 +44,40 @@ class ReadProjectFileTool(
         arguments: JsonObject,
         onProgress: ((progress: Float, message: String?) -> Unit)?
     ): ToolResult {
-        val relPath = arguments["relativePath"]?.jsonPrimitive?.contentOrNull
-            ?: return ToolResult.error("参数 'relativePath' 不能为空")
+        val rawPath = arguments["relativePath"]?.jsonPrimitive?.contentOrNull?.trim() ?: "."
 
-        // 安全防越权检查
-        if (relPath.contains("..") || relPath.startsWith("/") || relPath.startsWith("\\")) {
-            return ToolResult.error("非法的相对路径，禁止跨目录访问")
+        // Security traversal guard
+        if (rawPath.contains("..") || rawPath.startsWith("/") || rawPath.startsWith("\\")) {
+            return ToolResult.error("Invalid relativePath: absolute paths or parent directory traversal ('..') are not allowed.")
         }
 
-        onProgress?.invoke(0.3f, "正在读取: $relPath...")
-        val content = fileStorage.readFromFile(relPath)
-            ?: return ToolResult.error("未找到文件或文件内容为空: $relPath")
+        val normalizedPath = rawPath.trim('/').trim('\\')
+        val isRootListing = normalizedPath.isEmpty() || normalizedPath == "."
 
-        onProgress?.invoke(1.0f, "读取完成")
-        return ToolResult.success(content)
+        if (!isRootListing) {
+            onProgress?.invoke(0.3f, "Reading: $normalizedPath...")
+            val content = fileStorage.readFromFile(normalizedPath)
+            if (content != null) {
+                onProgress?.invoke(1.0f, "Read completed")
+                return ToolResult.success(content)
+            }
+        }
+
+        // Fallback to directory listing when path is root or points to a directory
+        val parentDirArg = if (isRootListing) null else normalizedPath
+        val files = if (parentDirArg == null) fileStorage.listFiles() else fileStorage.listFiles(parentDirArg)
+        val dirs = fileStorage.listDirectories(parentDirArg)
+
+        if (!isRootListing && files.isEmpty() && dirs.isEmpty()) {
+            return ToolResult.error("File or directory not found (or empty): $normalizedPath")
+        }
+
+        val listingJson = buildJsonObject {
+            put("directory", if (isRootListing) "." else normalizedPath)
+            put("directories", buildJsonArray { dirs.forEach { add(JsonPrimitive(it)) } })
+            put("files", buildJsonArray { files.forEach { add(JsonPrimitive(it)) } })
+        }
+        onProgress?.invoke(1.0f, "Directory listed")
+        return ToolResult.success(listingJson.toString())
     }
 }

@@ -20,7 +20,7 @@ class CancelJobTool : ToolDefinition {
     override val name: String = "cancel_job"
 
     override val description: String =
-        "显式取消一个正在执行的后台异步长任务（如大模型识别、批量生图等）。"
+        "Cancel a running asynchronous background job by jobId."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         destructiveHint = true
@@ -31,7 +31,7 @@ class CancelJobTool : ToolDefinition {
         put("properties", buildJsonObject {
             put("jobId", buildJsonObject {
                 put("type", "string")
-                put("description", "要取消的目标作业标识 jobId")
+                put("description", "Required: Target job ID to cancel.")
             })
         })
         put("required", buildJsonArray {

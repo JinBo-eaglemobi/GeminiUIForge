@@ -22,7 +22,7 @@ class GetJobStatusTool : ToolDefinition {
     override val name: String = "get_job_status"
 
     override val description: String =
-        "查询后台异步长任务的执行进度与产物。支持服务端自适应长轮询（Long Polling）：当任务仍在执行时挂起等待至多 waitSeconds 秒（可配置，缺省读取系统默认值 25s，安全上限 45s），任务提前完成时立即返回，彻底免疫客户端超时并大幅节省 Token。"
+        "Query asynchronous background job status and artifacts with adaptive server-side long polling (default 25s, max 45s)."
 
     override val annotations: ToolAnnotations = ToolAnnotations(
         readOnlyHint = true,
@@ -34,11 +34,11 @@ class GetJobStatusTool : ToolDefinition {
         put("properties", buildJsonObject {
             put("jobId", buildJsonObject {
                 put("type", "string")
-                put("description", "提交异步任务时返回的唯一作业标识 jobId")
+                put("description", "Required: Unique job ID returned when submitting an async task.")
             })
             put("waitSeconds", buildJsonObject {
                 put("type", "integer")
-                put("description", "可选：服务端长轮询等待秒数（0 表示即刻返回不等待；缺省时自动读取系统配置默认值 25s，最大安全上限 45s）")
+                put("description", "Optional: Server-side long-polling wait seconds (0 = return immediately; default 25, max 45).")
             })
         })
         put("required", buildJsonArray {
