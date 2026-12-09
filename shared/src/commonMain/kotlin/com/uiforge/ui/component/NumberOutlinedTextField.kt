@@ -156,7 +156,7 @@ fun NumberOutlinedTextField(
                         softWrap = false,
                         style = dynamicTagStyle.copy(
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.outline
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     )
                 }

@@ -1,0 +1,195 @@
+# 03 弹窗框架与反馈组件速查 (Dialogs & Feedback)
+
+> **页面导航**：🏠 [返回总览目录](../README.md) · 📐 [08 全局设计系统与通用基础组件规范](../08_design_system_and_ui_components.md) · ◀ [02 输入与检查器](02_inputs_and_inspectors.md) · ▶ [04 布局分割线与顶栏](04_layout_scroll_and_topbar.md)
+
+本文档聚焦全项目**可拖拽弹窗基座、标准标题栏、破坏性操作二次确认与物理落盘调度器、全局气泡通知 (Toast)、防遮挡悬停提示 (Tooltip) 及应用内崩溃视觉取证弹窗**。
+
+> ⚠️ **五阶弹窗宽度 Tokens 与顶层宿主铁律**：
+> - 所有业务弹窗必须显式设置 `DialogProperties(usePlatformDefaultWidth = false)`，宽度从 `LocalAppSpacing.current` 取值：`dialogAlertWidth (440.dp)` / `dialogConfigWidth (520.dp)` / `dialogMediumWidth (720.dp)` / `dialogLargeWidth (960.dp)` / `dialogHugeWidth (1280.dp)`。
+> - UI Studio 内业务弹窗必须统一声明于 `UIStudioDialogHost.kt`，严禁在深层子面板内私自挂载。
+
+---
+
+## 1. 可拖拽弹窗基座与状态 (`AppDraggableDialog` / `DraggableDialogState`)
+
+- **包名**：`com.uiforge.ui.component.dialog`
+- **源码路径**：`shared/src/commonMain/kotlin/com/uiforge/ui/component/dialog/AppDraggableDialog.kt` / `DraggableDialogState.kt`
+- **核心能力**：内置桌面端可拖拽偏移状态，配合 `AppDialogHeader(state = ...)` 实现标题栏拖拽移动与视口边界钳制。
+
+```kotlin
+class DraggableDialogState(initialOffset: IntOffset = IntOffset.Zero) {
+    var offset: IntOffset private set
+    var isDragging: Boolean
+    var dialogSize: IntSize
+    var viewportSize: IntSize
+
+    fun onDragDelta(dragAmount: Offset)
+    fun reset()
+}
+
+@Composable
+fun rememberDraggableDialogState(
+    initialOffset: IntOffset = IntOffset.Zero
+): DraggableDialogState
+
+@Composable
+fun AppDraggableDialog(
+    onDismissRequest: () -> Unit,
+    state: DraggableDialogState = rememberDraggableDialogState(),
+    properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
+    modifier: Modifier = Modifier,
+    content: @Composable (state: DraggableDialogState) -> Unit
+)
+```
+
+---
+
+## 2. 可拖拽警告弹窗 (`AppDraggableAlertDialog`)
+
+- **包名**：`com.uiforge.ui.component.dialog`
+- **源码路径**：`shared/src/commonMain/kotlin/com/uiforge/ui/component/dialog/AppDraggableAlertDialog.kt`
+
+```kotlin
+@Composable
+fun AppDraggableAlertDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissButton: @Composable (() -> Unit)? = null,
+    icon: @Composable (() -> Unit)? = null,
+    title: @Composable (() -> Unit)? = null,
+    text: @Composable (() -> Unit)? = null,
+    shape: Shape = RoundedCornerShape(16.dp),
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    tonalElevation: Dp = 0.dp,
+    properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false)
+)
+```
+
+---
+
+## 3. 统一弹窗标题栏 (`AppDialogHeader`)
+
+- **包名**：`com.uiforge.ui.component.dialog`
+- **源码路径**：`shared/src/commonMain/kotlin/com/uiforge/ui/component/dialog/AppDialogHeader.kt`
+- **核心能力**：提供一致的图标、标题、`leftActions`、右侧操作区 `actions` 及关闭按钮；传入 `state: DraggableDialogState` 后自动支持按住标题栏拖拽整窗。
+
+```kotlin
+@Composable
+fun AppDialogHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    state: DraggableDialogState? = null,
+    icon: (@Composable () -> Unit)? = null,
+    leftActions: (@Composable RowScope.() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+    onClose: (() -> Unit)? = null
+)
+```
+
+---
+
+## 4. 二次确认弹窗与物理落盘调度器 (`AppConfirmDialog` & `executeConfirmedAction`)
+
+- **包名**：`com.uiforge.ui.dialog.system` / `com.uiforge.utils`
+- **源码路径**：
+  - `shared/src/commonMain/kotlin/com/uiforge/ui/dialog/system/AppConfirmDialog.kt`
+  - `shared/src/commonMain/kotlin/com/uiforge/utils/ConfirmedActionHelper.kt`
+- **强约束**：任何物理删除文件、清空资产库、覆盖工程模板等破坏性操作**必须**弹出 `AppConfirmDialog(isDestructive = true)`，确认后通过 `executeConfirmedAction` 执行内存更新、磁盘清理与持久化刷盘。
+
+```kotlin
+@Composable
+fun AppConfirmDialog(
+    title: String = "",
+    message: String = "",
+    confirmText: String = "确认",
+    isDestructive: Boolean = false,
+    onConfirm: () -> Unit = {},
+    onDismiss: () -> Unit = {}
+)
+
+fun executeConfirmedAction(
+    actionName: String,
+    scope: CoroutineScope,
+    onApplyState: () -> Unit,
+    onDiskIo: (suspend () -> Unit)? = null,
+    onFlushPersistence: (suspend () -> Unit)? = null,
+    successToast: String? = null,
+    onFailure: ((Throwable) -> Unit)? = null
+)
+```
+
+---
+
+## 5. 应用内崩溃取证弹窗 (`AppCrashDialog`)
+
+- **包名**：`com.uiforge.ui.component.dialog`
+- **源码路径**：`shared/src/commonMain/kotlin/com/uiforge/ui/component/dialog/AppCrashDialog.kt`
+- **核心能力**：替代 OS 原生灰色模态 Error 框，将未捕获异常与完整堆栈路由至应用内可截图弹窗。
+
+```kotlin
+@Composable
+fun AppCrashDialog(
+    payload: CrashPayload,
+    onExit: () -> Unit,
+    onDismiss: () -> Unit
+)
+```
+
+---
+
+## 6. 全局轻量气泡通知 (`Toast` & `AppToastContainer`)
+
+- **包名**：`com.uiforge.utils` / `com.uiforge.ui.component`
+- **源码路径**：`utils/Toast.kt`、`ui/component/AppToast.kt`
+
+```kotlin
+enum class ToastType { INFO, SUCCESS, ERROR }
+
+data class ToastData(
+    val message: String,
+    val type: ToastType = ToastType.INFO,
+    val durationMillis: Long = 3000L,
+    val actionLabel: String? = null,
+    val onAction: (() -> Unit)? = null,
+    val id: Long = getCurrentTimeMillis()
+)
+
+object Toast {
+    val toastData: StateFlow<ToastData?>
+    fun show(
+        message: String,
+        type: ToastType = ToastType.INFO,
+        durationMillis: Long = 3000L,
+        actionLabel: String? = null,
+        onAction: (() -> Unit)? = null
+    )
+    fun hide()
+}
+```
+
+**用法示例**：
+```kotlin
+Toast.show(stringResource(Res.string.save_success), ToastType.SUCCESS)
+```
+
+---
+
+## 7. 防遮挡悬停提示 (`Modifier.tip` & `GlobalTooltipHost`)
+
+- **包名**：`com.uiforge.ui.component`
+- **源码路径**：`shared/src/commonMain/kotlin/com/uiforge/ui/component/AppTooltip.kt`
+- **核心能力**：桌面端所有可交互按钮/图标必挂；文案需来自 `stringResource(...)`；内置视口下/右边缘自动翻转，杜绝文字被窗口边缘裁切。
+
+```kotlin
+val LocalGlobalTooltip: ProvidableCompositionLocal<GlobalTooltipState>
+
+fun Modifier.tip(text: String?): Modifier
+
+@Composable
+fun GlobalTooltipHost()
+```
+
+---
+
+> 📖 **组件分册导航**：[01 按钮与菜单](01_buttons_and_menus.md) · [02 输入与检查器](02_inputs_and_inspectors.md) · **03 弹窗与反馈** · [04 布局分割线与顶栏](04_layout_scroll_and_topbar.md) · [05 Markdown 与 AI 对话](05_markdown_and_ai_chat.md)

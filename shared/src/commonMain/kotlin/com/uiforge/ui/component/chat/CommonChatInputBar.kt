@@ -50,6 +50,7 @@ import com.uiforge.model.app.ApiFlavor
 import com.uiforge.model.chat.ThinkingLevel
 import com.uiforge.ui.common.HorizontalScrollbarAdapter
 import com.uiforge.model.chat.MentionCategory
+import com.uiforge.ui.component.AppDropdownMenu
 import com.uiforge.ui.component.AppMenu
 import com.uiforge.ui.component.AppMenuItemRow
 import com.uiforge.ui.component.AppMenuTier
@@ -769,29 +770,31 @@ fun CommonChatInputBar(
                                     )
                                 }
                             }
-                            Box {
-                                Icon(
-                                    Icons.Default.KeyboardArrowDown,
-                                    contentDescription = "切换快照模式",
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .clip(CircleShape)
-                                        .clickable { isSnapshotMenuExpanded = true }
-                                        .tip("切换快照模式"),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                )
-                                AppMenu(
-                                    expanded = isSnapshotMenuExpanded,
-                                    onDismissRequest = { isSnapshotMenuExpanded = false },
-                                    tier = AppMenuTier.COMPACT,
-                                    title = "画布快照模式"
-                                ) {
+                            AppDropdownMenu(
+                                expanded = isSnapshotMenuExpanded,
+                                onDismissRequest = { isSnapshotMenuExpanded = false },
+                                matchAnchorWidth = false,
+                                contentWidthDp = 260.dp,
+                                title = "画布快照模式",
+                                trigger = { _, _ ->
+                                    Icon(
+                                        Icons.Default.KeyboardArrowDown,
+                                        contentDescription = "切换快照模式",
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clip(CircleShape)
+                                            .clickable { isSnapshotMenuExpanded = true }
+                                            .tip("切换快照模式"),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                    )
+                                },
+                                menuContent = { dismiss ->
                                     AppMenuItemRow(
                                         title = "纯净整页合成",
                                         subtitle = "100% 原始分辨率 · 无辅助线",
                                         icon = Icons.Default.Screenshot,
                                         onClick = {
-                                            isSnapshotMenuExpanded = false
+                                            dismiss()
                                             onCaptureCanvasSnapshotRequested(CanvasSnapshotMode.OFFSCREEN_COMPOSITE) { newAttach ->
                                                 attachments = attachments + newAttach
                                             }
@@ -802,14 +805,14 @@ fun CommonChatInputBar(
                                         subtitle = "所见即所得 · 包含缩放视口",
                                         icon = Icons.Default.PhotoCamera,
                                         onClick = {
-                                            isSnapshotMenuExpanded = false
+                                            dismiss()
                                             onCaptureCanvasSnapshotRequested(CanvasSnapshotMode.VIEWPORT_CLIP) { newAttach ->
                                                 attachments = attachments + newAttach
                                             }
                                         }
                                     )
                                 }
-                            }
+                            )
                         }
                     }
 
@@ -880,7 +883,8 @@ fun CommonChatInputBar(
                                 selectedModel = selectedModel,
                                 onModelSelected = onModelSelected,
                                 onDismissRequest = { isModelMenuExpanded = false },
-                                anchorWidth = modelBtnWidthDp
+                                anchorWidth = modelBtnWidthDp,
+                                modifier = Modifier.matchParentSize()
                             )
                         }
                     }
@@ -897,59 +901,57 @@ fun CommonChatInputBar(
 
                     // 原生协议切换器
                     if (config.showApiFlavorSelector) {
-                        var flavorBtnWidthPx by remember { mutableStateOf(0) }
-                        Box(modifier = Modifier.onGloballyPositioned { flavorBtnWidthPx = it.size.width }) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                                modifier = Modifier
-                                    .clickable { isFlavorMenuExpanded = true }
-                                    .tip("切换通信协议 (当前: ${selectedApiFlavor.displayNameZh})")
-                            ) {
-                                if (isUltraNarrow) {
-                                    Box(
-                                        modifier = Modifier.size(32.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Speed,
-                                            contentDescription = "通信协议",
-                                            modifier = Modifier.size(16.dp),
-                                            tint = MaterialTheme.colorScheme.secondary
-                                        )
-                                    }
-                                } else {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    ) {
-                                        Text(
-                                            text = when (selectedApiFlavor) {
-                                                ApiFlavor.INTERACTIONS -> "⚡ Interactions"
-                                                ApiFlavor.GENERATE_CONTENT -> "⚡ generateContent"
-                                            },
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                        Spacer(Modifier.width(2.dp))
-                                        Icon(
-                                            Icons.Default.KeyboardArrowDown,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(14.dp)
-                                        )
+                        AppDropdownMenu(
+                            expanded = isFlavorMenuExpanded,
+                            onDismissRequest = { isFlavorMenuExpanded = false },
+                            matchAnchorWidth = false,
+                            contentWidthDp = 240.dp,
+                            title = "API 通信协议",
+                            trigger = { _, _ ->
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                                    modifier = Modifier
+                                        .clickable { isFlavorMenuExpanded = true }
+                                        .tip("切换通信协议 (当前: ${selectedApiFlavor.displayNameZh})")
+                                ) {
+                                    if (isUltraNarrow) {
+                                        Box(
+                                            modifier = Modifier.size(32.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Speed,
+                                                contentDescription = "通信协议",
+                                                modifier = Modifier.size(16.dp),
+                                                tint = MaterialTheme.colorScheme.secondary
+                                            )
+                                        }
+                                    } else {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        ) {
+                                            Text(
+                                                text = when (selectedApiFlavor) {
+                                                    ApiFlavor.INTERACTIONS -> "⚡ Interactions"
+                                                    ApiFlavor.GENERATE_CONTENT -> "⚡ generateContent"
+                                                },
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                            Spacer(Modifier.width(2.dp))
+                                            Icon(
+                                                Icons.Default.KeyboardArrowDown,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
                                     }
                                 }
-                            }
-
-                            val flavorBtnWidthDp = with(LocalDensity.current) { flavorBtnWidthPx.toDp() }
-                            AppMenu(
-                                expanded = isFlavorMenuExpanded,
-                                onDismissRequest = { isFlavorMenuExpanded = false },
-                                anchorWidth = flavorBtnWidthDp,
-                                tier = AppMenuTier.COMPACT,
-                                title = "API 通信协议"
-                            ) {
+                            },
+                            menuContent = { dismiss ->
                                 config.availableApiFlavors.forEach { flavor ->
                                     AppMenuItemRow(
                                         title = when (flavor) {
@@ -964,12 +966,12 @@ fun CommonChatInputBar(
                                         isSelected = (flavor == selectedApiFlavor),
                                         onClick = {
                                             onApiFlavorSelected(flavor)
-                                            isFlavorMenuExpanded = false
+                                            dismiss()
                                         }
                                     )
                                 }
                             }
-                        }
+                        )
                     }
                 }
 

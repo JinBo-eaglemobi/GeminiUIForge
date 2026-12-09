@@ -68,7 +68,7 @@ fun UIStudioMainViewInspector(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(end = spacing.small)
+                .padding(end = spacing.medium + spacing.extraSmall)
                 .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(spacing.medium)
         ) {

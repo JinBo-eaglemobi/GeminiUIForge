@@ -24,11 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.uiforge.model.ai.AiModelInfo
 import com.uiforge.model.app.ApiFlavor
@@ -44,9 +42,8 @@ import com.uiforge.model.chat.MentionCategory
 import com.uiforge.model.chat.MentionPayload
 import com.uiforge.ui.component.chat.mention.MentionHoverPreviewConfig
 import com.uiforge.ui.component.chat.drop.onFileDrop
-import com.uiforge.ui.component.AppMenu
+import com.uiforge.ui.component.AppDropdownMenu
 import com.uiforge.ui.component.AppMenuItemRow
-import com.uiforge.ui.component.AppMenuTier
 import com.uiforge.ui.component.VerticalSplitter
 import com.uiforge.ui.component.ToastType
 import com.uiforge.ui.component.tip
@@ -250,65 +247,60 @@ fun CommonChatStudioContent(
                                     )
                                 }
 
-                                // 嵌入模式或窄屏模式下的内联会话选择器 (AppMenu)
+                                // 嵌入模式或窄屏模式下的内联会话选择器 (AppDropdownMenu)
                                 if (!shouldShowPermanentSidebar && config.showInlineSessionSelector) {
-                                    var sessionBtnHeightDp by remember { mutableStateOf(28.dp) }
-                                    Box {
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .onGloballyPositioned { coords ->
-                                                    sessionBtnHeightDp = with(density) { coords.size.height.toDp() }
-                                                }
-                                                .clickable { isSessionMenuExpanded = true }
-                                                .tip("点击切换或新建会话")
-                                        ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    AppDropdownMenu(
+                                        expanded = isSessionMenuExpanded,
+                                        onDismissRequest = { isSessionMenuExpanded = false },
+                                        matchAnchorWidth = false,
+                                        contentWidthDp = 300.dp,
+                                        trigger = { _, toggle ->
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .clickable(onClick = toggle)
+                                                    .tip("点击切换或新建会话")
                                             ) {
-                                                Icon(
-                                                    Icons.Default.ChatBubbleOutline,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(13.dp),
-                                                    tint = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Spacer(Modifier.width(4.dp))
-                                                Text(
-                                                    text = currentSession?.title ?: "默认会话",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Medium,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.widthIn(max = if (isCompactHeader) 140.dp else 200.dp),
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Spacer(Modifier.width(2.dp))
-                                                Icon(
-                                                    Icons.Default.KeyboardArrowDown,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(13.dp),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.ChatBubbleOutline,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(13.dp),
+                                                        tint = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    Spacer(Modifier.width(4.dp))
+                                                    Text(
+                                                        text = currentSession?.title ?: "默认会话",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Medium,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.widthIn(max = if (isCompactHeader) 140.dp else 200.dp),
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    Spacer(Modifier.width(2.dp))
+                                                    Icon(
+                                                        Icons.Default.KeyboardArrowDown,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(13.dp),
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
                                             }
-                                        }
-
-                                        AppMenu(
-                                            expanded = isSessionMenuExpanded,
-                                            onDismissRequest = { isSessionMenuExpanded = false },
-                                            tier = AppMenuTier.COMPACT,
-                                            offset = DpOffset(0.dp, sessionBtnHeightDp + 4.dp),
-                                            isUpwardExplicit = false
-                                        ) {
+                                        },
+                                        menuContent = { dismiss ->
                                             AppMenuItemRow(
                                                 title = "新建对话",
                                                 subtitle = "创建空白上下文会话",
                                                 icon = Icons.Default.Add,
                                                 onClick = {
-                                                    isSessionMenuExpanded = false
+                                                    dismiss()
                                                     onNewSession()
                                                 }
                                             )
@@ -324,14 +316,14 @@ fun CommonChatStudioContent(
                                                     icon = Icons.Default.ChatBubbleOutline,
                                                     isSelected = (sess.id == currentSessionId),
                                                     onClick = {
-                                                        isSessionMenuExpanded = false
+                                                        dismiss()
                                                         onSessionSelected(sess.id)
                                                     },
                                                     trailingAction = if (sessions.size > 1) {
                                                         {
                                                             IconButton(
                                                                 onClick = {
-                                                                    isSessionMenuExpanded = false
+                                                                    dismiss()
                                                                     sessionToDelete = sess
                                                                 },
                                                                 modifier = Modifier.size(24.dp).tip("删除此对话")
@@ -348,7 +340,7 @@ fun CommonChatStudioContent(
                                                 )
                                             }
                                         }
-                                    }
+                                    )
                                 } else if (currentSession != null) {
                                     // 宽屏模式下展示普通药丸徽章
                                     Surface(

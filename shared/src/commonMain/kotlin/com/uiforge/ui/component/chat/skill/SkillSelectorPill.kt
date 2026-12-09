@@ -140,7 +140,8 @@ fun SkillSelectorPill(
             onRefresh = onRefreshSkills,
             onOpenDirectory = onOpenSkillsDirectory,
             anchorWidth = pillWidthDp,
-            offset = DpOffset(0.dp, (-8).dp)
+            offset = DpOffset(0.dp, 2.dp),
+            modifier = Modifier.matchParentSize()
         )
     }
 }

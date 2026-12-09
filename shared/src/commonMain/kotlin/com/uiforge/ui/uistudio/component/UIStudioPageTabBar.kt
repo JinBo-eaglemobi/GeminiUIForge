@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.uiforge.extend.contextMenuClickableAt
+import com.uiforge.ui.component.AppDropdownMenu
 import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.component.AppMenu
@@ -407,23 +408,22 @@ fun UIStudioPageTabBar(
 
             // 溢出页面下拉菜单入口（仅当标签溢出可视区时展示）
             if (hasOverflow) {
-                Box {
-                    AppIconButton(
-                        imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = stringResource(Res.string.uistudio_tab_overflow_cd),
-                        onClick = { showOverflowMenu = !showOverflowMenu },
-                        tier = AppIconButtonTier.COMPACT,
-                        tooltip = stringResource(Res.string.uistudio_tab_overflow_tip, hiddenViewIds.size)
-                    )
-
-                    AppMenu(
-                        expanded = showOverflowMenu,
-                        onDismissRequest = { showOverflowMenu = false },
-                        modifier = Modifier.matchParentSize(),
-                        tier = AppMenuTier.WIDE,
-                        offset = DpOffset(0.dp, spacing.extraSmall),
-                        isUpwardExplicit = false
-                    ) {
+                AppDropdownMenu(
+                    expanded = showOverflowMenu,
+                    onDismissRequest = { showOverflowMenu = false },
+                    matchAnchorWidth = false,
+                    contentWidthDp = 280.dp,
+                    tier = AppMenuTier.WIDE,
+                    trigger = { _, toggle ->
+                        AppIconButton(
+                            imageVector = Icons.Default.KeyboardArrowDown,
+                            contentDescription = stringResource(Res.string.uistudio_tab_overflow_cd),
+                            onClick = toggle,
+                            tier = AppIconButtonTier.COMPACT,
+                            tooltip = stringResource(Res.string.uistudio_tab_overflow_tip, hiddenViewIds.size)
+                        )
+                    },
+                    menuContent = { dismiss ->
                         val overflowSections = buildList {
                             if (hiddenViewIds.isNotEmpty()) {
                                 add(stringResource(Res.string.uistudio_tab_overflow_hidden_section, hiddenViewIds.size) to hiddenViewIds)
@@ -472,7 +472,7 @@ fun UIStudioPageTabBar(
                                         isSelected = isActive,
                                         onClick = {
                                             viewModel.pageManager.selectViewTab(viewId)
-                                            showOverflowMenu = false
+                                            dismiss()
                                             tabBoundsMap[viewId]?.let { (left, right) ->
                                                 if (viewportWidthPx > 0f) {
                                                     val currentScroll = scrollState.value.toFloat()
@@ -519,7 +519,7 @@ fun UIStudioPageTabBar(
                             }
                         }
                     }
-                }
+                )
             }
 
             // 右侧一键关闭全部标签入口

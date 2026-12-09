@@ -186,13 +186,25 @@ sealed class BlockProperties {
     }
 
     /**
+     * 列表静态预览与导出数据条目（对应官方 UI 软件「编辑列表数据」）。
+     */
+    @Serializable
+    data class ListItemData(
+        val url: String = "",
+        val title: String = "",
+        val icon: String = "",
+        val name: String = "",
+        val selected: Boolean = false,
+        val selectedTitle: String = "",
+        val selectedIcon: String = ""
+    )
+
+    /**
      * 动态滚动列表/网格容器组件（LIST，对齐 fgui.GList / PureList）的属性配置。
      *
      * @property listLayout 列表空间布局分布（"SingleColumn": 垂直单列, "SingleRow": 水平单行, "FlowHorizontal": 横向换行网格, "FlowVertical": 纵向换列网格, "Pagination": 分页网格）。
      * @property lineGap 列表子项（行）之间的间距像素值。
      * @property columnGap 列表子项（列）之间的间距像素值。
-     * @property itemWidth 每一个卡片子项的默认预设宽度（0 表示自适应）。
-     * @property itemHeight 每一个卡片子项的默认预设高度（0 表示自适应）。
      * @property align 列表整体在水平方向的对齐方式（"left", "center", "right"）。
      * @property verticalAlign 列表整体在垂直方向的对齐方式（"top", "middle", "bottom"）。
      * @property scrollType 容器触控滚动控制（-1: 无滚动, 0: 横向滚动, 1: 纵向滚动, 2: 双向滚动）。
@@ -200,14 +212,19 @@ sealed class BlockProperties {
      * @property lineCount 物理行数（在 FlowVertical 或 Pagination 时有效）。
      * @property columnCount 物理列数（在 FlowHorizontal 或 Pagination 时有效）。
      * @property autoResizeItem 行未排满时是否自动放大该行元素铺满整行。
+     * @property childrenRenderOrder 子项渲染顺序（"Ascent": 升序, "Descent": 降序, "Arch": 拱形）。
+     * @property apexIndex 拱形渲染时的顶点索引。
+     * @property selectionController 选择控制关联的控制器名。
+     * @property pageController 分页控制关联的控制器名。
+     * @property margin 列表四周边距（"top,bottom,left,right"，默认 "0,0,0,0"）。
+     * @property treeView 是否激活树视图模式。
+     * @property listItems 静态编辑列表数据条目集合（用于在画布与截图中直接按数据多实例展开预览）。
      */
     @Serializable
     data class ListProperties(
         val listLayout: String = "SingleColumn",
         val lineGap: Int = 0,
         val columnGap: Int = 0,
-        val itemWidth: Int = 0,
-        val itemHeight: Int = 0,
         val align: String = "left",
         val verticalAlign: String = "top",
         val scrollType: Int = 1,
@@ -218,20 +235,25 @@ sealed class BlockProperties {
         val defaultItem: String = "",
         val selectionMode: String = "None",
         val foldHiddenItems: Boolean = false,
-        val scrollItemToViewFully: Boolean = true
+        val scrollItemToViewFully: Boolean = true,
+        val childrenRenderOrder: String = "Ascent",
+        val apexIndex: Int = 0,
+        val selectionController: String = "",
+        val pageController: String = "",
+        val margin: String = "0,0,0,0",
+        val treeView: Boolean = false,
+        val listItems: List<ListItemData> = emptyList()
     ) : BlockProperties() {
         /** 确保行距非负 */
         val safeLineGap: Int get() = lineGap.coerceAtLeast(0)
         /** 确保列距非负 */
         val safeColumnGap: Int get() = columnGap.coerceAtLeast(0)
-        /** 确保子项宽度非负 */
-        val safeItemWidth: Int get() = itemWidth.coerceAtLeast(0)
-        /** 确保子项高度非负 */
-        val safeItemHeight: Int get() = itemHeight.coerceAtLeast(0)
         /** 确保行数非负 */
         val safeLineCount: Int get() = lineCount.coerceAtLeast(0)
         /** 确保列数非负 */
         val safeColumnCount: Int get() = columnCount.coerceAtLeast(0)
+        /** 确保拱形顶点索引非负 */
+        val safeApexIndex: Int get() = apexIndex.coerceAtLeast(0)
     }
 
     /**

@@ -16,11 +16,9 @@ import com.uiforge.model.chat.TrafficDirection
 import com.uiforge.ui.component.AppButton
 import com.uiforge.ui.component.AppButtonTier
 import com.uiforge.ui.component.AppButtonVariant
+import com.uiforge.ui.component.AppDropdownSelect
 import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
-import com.uiforge.ui.component.AppMenu
-import com.uiforge.ui.component.AppMenuItemRow
-import com.uiforge.ui.component.AppMenuTier
 import com.uiforge.ui.component.AppSearchField
 import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
@@ -46,7 +44,7 @@ fun TrafficListToolbar(
     modifier: Modifier = Modifier
 ) {
     val spacing = LocalAppSpacing.current
-    var isSortMenuOpen by remember { mutableStateOf(false) }
+    val sortOrderLabels = TrafficSortOrder.entries.associateWith { stringResource(it.labelRes) }
 
     Row(
         modifier = modifier
@@ -126,36 +124,27 @@ fun TrafficListToolbar(
         }
 
         // 3. 排序下拉菜单
-        Box {
-            AppButton(
-                onClick = { isSortMenuOpen = true },
-                text = stringResource(sortOrder.labelRes),
-                icon = Icons.AutoMirrored.Filled.Sort,
-                tier = AppButtonTier.COMPACT,
-                variant = AppButtonVariant.OUTLINED,
-                enabled = isEnabled,
-                tooltip = stringResource(Res.string.traffic_sort_menu_title),
-                shape = AppShapes.small
-            )
-
-            AppMenu(
-                expanded = isSortMenuOpen,
-                onDismissRequest = { isSortMenuOpen = false },
-                tier = AppMenuTier.COMPACT,
-                title = stringResource(Res.string.traffic_sort_menu_title)
-            ) {
-                TrafficSortOrder.entries.forEach { order ->
-                    AppMenuItemRow(
-                        title = stringResource(order.labelRes),
-                        isSelected = (sortOrder == order),
-                        onClick = {
-                            onSortOrderChange(order)
-                            isSortMenuOpen = false
-                        }
-                    )
-                }
+        AppDropdownSelect<TrafficSortOrder>(
+            items = TrafficSortOrder.entries,
+            selectedItem = sortOrder,
+            onItemSelected = onSortOrderChange,
+            itemLabel = { sortOrderLabels[it] ?: "" },
+            matchAnchorWidth = false,
+            enabled = isEnabled,
+            title = stringResource(Res.string.traffic_sort_menu_title),
+            customTrigger = { selected, _, toggle ->
+                AppButton(
+                    onClick = toggle,
+                    text = stringResource((selected ?: sortOrder).labelRes),
+                    icon = Icons.AutoMirrored.Filled.Sort,
+                    tier = AppButtonTier.COMPACT,
+                    variant = AppButtonVariant.OUTLINED,
+                    enabled = isEnabled,
+                    tooltip = stringResource(Res.string.traffic_sort_menu_title),
+                    shape = AppShapes.small
+                )
             }
-        }
+        )
 
         // 4. 清空档案按钮（红色警示色）
         AppIconButton(

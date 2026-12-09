@@ -1096,4 +1096,43 @@
     <!-- AI Script Execution Authorization -->
     <string name="settings_allow_ai_script_auto_exec_title">Allow AI to Run Scripts Without Prompt</string>
     <string name="settings_allow_ai_script_auto_exec_desc">When enabled, the AI execute_script tool runs local Python, Node.js, or Shell scripts directly without asking for confirmation each time (default off).</string>
+
+    <!-- List Properties & List Data Editor -->
+    <string name="list_prop_render_order">Render Order</string>
+    <string name="list_prop_render_order_asc">Ascent</string>
+    <string name="list_prop_render_order_desc">Descent</string>
+    <string name="list_prop_render_order_arch">Arch</string>
+    <string name="list_prop_apex_index_tip">Arch apex index (0-based)</string>
+    <string name="list_prop_sel_controller">Selection Ctrl</string>
+    <string name="list_prop_page_controller">Page Ctrl</string>
+    <string name="list_prop_controller_none">(None)</string>
+    <string name="list_prop_margin">Margin</string>
+    <string name="list_prop_margin_tip">List padding in top,bottom,left,right order (e.g. 0,0,0,0)</string>
+    <string name="list_prop_tree_view">Tree View</string>
+    <string name="list_prop_tree_view_active">Enabled</string>
+    <string name="list_prop_tree_view_tip">Enable hierarchical tree view rendering for list items</string>
+    <string name="list_prop_edit_data_btn">Edit List Data</string>
+    <string name="list_prop_edit_data_count">Edit List Data (%1$d)</string>
+    <string name="list_data_editor_title">Edit List Data</string>
+    <string name="list_data_editor_subtitle">Configure static preview &amp; initial list items without creating duplicate template pages.</string>
+    <string name="list_data_editor_add_row">Add Item</string>
+    <string name="list_data_editor_add_multiple">Batch Add</string>
+    <string name="list_data_editor_clear_all">Clear All</string>
+    <string name="list_data_editor_empty">No list data items yet. Click "Add Item" to add preview rows.</string>
+    <string name="list_data_col_url">Resource (url)</string>
+    <string name="list_data_col_title">Title</string>
+    <string name="list_data_col_icon">Icon / Asset</string>
+    <string name="list_data_col_name">Name</string>
+    <string name="list_data_col_selected_title">Selected Title</string>
+    <string name="list_data_col_selected_icon">Selected Icon</string>
+    <string name="list_data_inspector_title">Item Inspector</string>
+    <string name="list_data_inspector_tip">Select a row on the left to inspect and edit item details.</string>
+    <string name="list_data_url_default">(Default Item)</string>
+    <string name="list_data_pick_asset_tip">Select image from project asset library</string>
+    <string name="list_data_move_up_tip">Move Up</string>
+    <string name="list_data_move_down_tip">Move Down</string>
+    <string name="list_data_delete_tip">Delete Row</string>
+    <string name="list_data_confirm">Save</string>
+    <string name="list_data_apply">Apply</string>
+    <string name="list_data_cancel">Cancel</string>
 </resources>

@@ -13,6 +13,7 @@ import org.jetbrains.skia.Paint
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.Surface
+import org.jetbrains.skia.impl.use
 
 /**
  * 跨平台 Skia 图集打包服务 (AtlasPackerService)。

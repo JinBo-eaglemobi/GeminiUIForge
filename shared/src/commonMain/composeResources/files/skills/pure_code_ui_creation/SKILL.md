@@ -1,6 +1,7 @@
 ---
-id: pure-code-ui-creation
-name: 纯代码创建UI规则 (UIFactory)
+id: pure_code_ui_creation
+name: 纯代码创建 UI 规则 (UIFactory)
+description: 基于 TSCore UIFactory 的纯代码 FGUI 游戏界面构建规范。涵盖权威指南两级获取契约、元素多态路由（panel/icon/text/graph/button/list）、流式响应式排版、切片资源加载与生命周期挂载。
 triggers:
   - 纯代码UI
   - UIFactory
@@ -8,45 +9,43 @@ triggers:
   - 导出UI
   - 创建UI
   - pure-code-ui
-description: 基于 TSCore UIFactory 的纯代码 FGUI 游戏界面构建全套规范。包含元素多态路由（panel/icon/text/graph/button/list）、流式响应式排版、切片资源加载与 Main 挂载。
 ---
 
-# UIFactory — 纯代码 FGUI 界面构建指南（入口指引）
+# 纯代码 FGUI 界面构建规范 (UIFactory)
 
-> 适用范围：TSCore 框架下所有**纯代码实现的界面**（不依赖 FGUI 编辑器资源包）。
-> 框架以 `tsCore` 命名空间对外暴露 `UIFactory`。
+## 1. 核心定位与职责边界 (Scope & Responsibilities)
 
----
+本规范专职于 **TSCore 框架下纯代码实现的 FGUI 游戏界面构建**（通过 `tsCore.UIFactory` 声明式装配界面），适用于不依赖 FGUI 编辑器导出二进制包、直接以 TypeScript 代码组织节点树与响应式布局的场景。
 
-## 一、详细规范获取方式（使用本技能前必读）
-
-本技能的**完整详细使用规范**（技术选型三级铁律、元素多态路由表、各元素声明式配置
-Schema、响应式防拉伸排版、Spine 骨骼动画挂接、十大红线铁律等）**不在本文展开**，
-统一由专用参考文档承载，按以下优先级获取：
-
-### 1. 随包参考文档（首选）
-
-- 文档位置（本技能目录内，相对路径）：[UIFactory_AI_UI_Creation_Guide.md](UIFactory_AI_UI_Creation_Guide.md)
-- 对应应用存储相对路径：`skills/pure_code_ui_creation/UIFactory_AI_UI_Creation_Guide.md`
-- 激活本技能后，**必须优先尝试通过 `read_project_file` 元工具读取上述路径**；
-- 若本地路径未命中（外部存储目录尚未释放该文档），立即降级走下方官方下载地址获取。
-
-### 2. 官方下载地址（兜底 / 获取最新版）
-
-```
-https://raw.githubusercontent.com/boge-mvp/TypeScriptLib/refs/heads/master/AIGuideKit/UIFactory_AI_UI_Creation_Guide.md
-```
-
-- 通过 `web_fetch` 元工具从该地址拉取完整规范内容；
-- 该地址同时用于本地随包文档缺失、损坏或需要获取最新版本的场景。
+- **职责范围**：权威指南拉取确认、组件技术选型决策、声明式 UI 配置装配与容器挂载。
+- **职责外边界**：不直接替代可视化画布 JSON 编辑（画布 JSON 编辑由 `edit_view_layout` 工具体系承载）。
 
 ---
 
-## 二、执行纪律（红线摘要）
+## 2. 输入输出与确定性契约 (Contract & Invariants)
 
-1. **先读文档，再写代码**：生成任何纯代码 UI 前，必须先完整阅读上述参考文档，
-   严禁凭记忆臆造配置字段或跳过规范直接生成；
-2. **三级技术选型铁律**（详见参考文档第一节）：
-   - ① 首选 `UIFactory` 配置化工厂（text / icon / graph / panel / list / button 等内置元素）；
-   - ② 兜底 `fgui` 原生组件（`new fgui.XXX()`，如 GProgressBar / GSlider / GComboBox 等）；
-   - ③ **绝对禁止**使用 Laya 原生显示对象（`new Laya.Sprite()` / `Text()` / `Image()` 等）构建 UI。
+1. **权威指南两级获取契约**：
+   - **一级本地读取**：优先通过 `read_project_file` 读取 `skills/pure_code_ui_creation/UIFactory_AI_UI_Creation_Guide.md`。
+   - **二级网络直取（本地缺失时）**：若本地路径不存在，直接使用 `web_fetch` 从官方地址下载完整指南并确认全部字段 Schema 与约束后再生成代码：
+     ```text
+     https://raw.githubusercontent.com/boge-mvp/TypeScriptLib/refs/heads/master/AIGuideKit/UIFactory_AI_UI_Creation_Guide.md
+     ```
+2. **外部参考缺省自主推断契约**：
+   - 上述外部指南仅在实际存在或网络下载成功并可读时作为增强约束加载；当本地与网络均不可达时，直接依据自身工程语义、`tsCore.UIFactory` 类型定义及通用 FGUI/TypeScript 架构常识自主思考推断并推进闭环。
+3. **技术选型分级契约**：
+   - **首选层**：使用 `UIFactory` 配置化工厂构建标准元素（`text` / `icon` / `graph` / `panel` / `list` / `button` 等）。
+   - **兜底层**：对于工厂未封装的专用控件（如 `GProgressBar`、`GSlider`、`GComboBox`），使用原生 `fgui` 组件实例（`new fgui.XXX()`）并统一纳入 FGUI 显示树管理，保持单一渲染管线。
+
+---
+
+## 3. 标准流水线与处理模型 (Lifecycle & Workflow Pipeline)
+
+1. **Phase 1 — 指南加载与确认**：按两级获取契约读取或下载 `UIFactory_AI_UI_Creation_Guide.md`，解析元素多态路由表、响应式参数与 Spine 挂接约定。
+2. **Phase 2 — 声明式结构建模**：依据页面职责划分容器与子控件，按选型分级契约确定各节点的工厂配置 Schema 与切片资源引用。
+3. **Phase 3 — 代码装配与挂载**：生成符合 TSCore 规范的 TypeScript 构建代码，确保所有子组件按流式/相对布局挂载至目标 `Main` 容器并完成静态语法校验。
+
+---
+
+## 4. 架构物理红线 (Physical Invariants)
+
+- 未经用户明确授权或确认，不得覆盖或删除工程中已有的手写业务脚本与资源文件。

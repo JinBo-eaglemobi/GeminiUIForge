@@ -105,7 +105,7 @@
 
 - **用户使用手册**：关于工作台基础操作、图层层级、快捷键及常见问题，请参阅 [**HELP.md**](./shared/src/commonMain/resources/HELP.md)。
 - **智能体与开发规范**：关于多平台边界、剪贴板规范、坐标系与设计系统约束，请参阅 [**AGENTS.md**](./AGENTS.md)。
-- **版本发布指南**：关于自动化 CI/CD 标签触发与打包发布流程，请参阅 [**RELEASE_GUIDE.md**](./RELEASE_GUIDE.md)。
+- **版本发布指南**：关于自动化 CI/CD 标签触发与打包发布流程，请参阅 [**build-release-notes.md**](./docs/rules/build-release-notes.md)。
 
 ---
 

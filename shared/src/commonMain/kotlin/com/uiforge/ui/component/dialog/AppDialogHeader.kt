@@ -35,6 +35,7 @@ import com.uiforge.ui.theme.LocalAppSpacing
  * @param modifier 标题栏外部修饰符
  * @param state 可选的 [DraggableDialogState]，若传入则自动将标题栏区域赋予拖拽与双击居中复位能力
  * @param icon 可选的前置图标插槽
+ * @param leftActions 可选的紧跟标题右侧的操作插槽
  * @param actions 右侧自定义操作栏动作插槽
  * @param onClose 可选的关闭按钮点击回调，若为 null 则不呈现最右侧关闭图标
  */
@@ -44,6 +45,7 @@ fun AppDialogHeader(
     modifier: Modifier = Modifier,
     state: DraggableDialogState? = null,
     icon: (@Composable () -> Unit)? = null,
+    leftActions: (@Composable RowScope.() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     onClose: (() -> Unit)? = null
 ) {
@@ -86,6 +88,11 @@ fun AppDialogHeader(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+
+        if (leftActions != null) {
+            Spacer(modifier = Modifier.width(spacing.medium))
+            leftActions()
+        }
 
         // 3. 中间空白区域：弹性撑满并兼作主要的拖拽安全抓手
         Spacer(modifier = Modifier.weight(1f).fillMaxHeight())

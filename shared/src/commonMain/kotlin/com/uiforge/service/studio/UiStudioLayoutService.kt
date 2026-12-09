@@ -318,11 +318,38 @@ object UiStudioLayoutService {
                         stepSummaries.add("局部微调页面 [${page.id}] (${patchList.size} 项补丁)")
                     }
 
+                    "DELETE_PAGE" -> {
+                        val deleteTarget = if (!rawViewName.isNullOrBlank()) {
+                            workingPages.find { it.id.equals(rawViewName, ignoreCase = true) }
+                        } else null
+                        if (deleteTarget == null) {
+                            return EditLayoutResult(
+                                isSuccess = false,
+                                summary = "",
+                                errorMessage = "DELETE_PAGE failed: target view '$rawViewName' not found."
+                            )
+                        }
+                        if (workingPages.size <= 1) {
+                            return EditLayoutResult(
+                                isSuccess = false,
+                                summary = "",
+                                errorMessage = "DELETE_PAGE failed: cannot delete the only remaining page '${deleteTarget.id}'."
+                            )
+                        }
+                        workingPages = workingPages.filterNot { it.id == deleteTarget.id }.toMutableList()
+                        affectedIds.add(deleteTarget.id)
+                        if (finalActiveViewId.equals(deleteTarget.id, ignoreCase = true)) {
+                            finalActiveViewId = workingPages.firstOrNull()?.id
+                        }
+                        isAnyPageReplacedOrCreated = true
+                        stepSummaries.add("删除临时/冗余页面 [${deleteTarget.id}]")
+                    }
+
                     else -> {
                         return EditLayoutResult(
                             isSuccess = false,
                             summary = "",
-                            errorMessage = "不支持的排版操作模式: '$mode' (有效模式: REPLACE_PAGE, REPLACE_CONTAINER, PATCH)"
+                            errorMessage = "不支持的排版操作模式: '$mode' (有效模式: REPLACE_PAGE, REPLACE_CONTAINER, PATCH, DELETE_PAGE)"
                         )
                     }
                 }
@@ -781,12 +808,22 @@ object UiStudioLayoutService {
         return when (type) {
             UIBlockType.LIST -> {
                 val base = (existingProps as? BlockProperties.ListProperties) ?: BlockProperties.ListProperties()
+                val parsedItems = (propObj["listItems"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { el ->
+                    val itemObj = el as? JsonObject ?: return@mapNotNull null
+                    BlockProperties.ListItemData(
+                        url = itemObj["url"]?.jsonPrimitive?.contentOrNull ?: "",
+                        title = itemObj["title"]?.jsonPrimitive?.contentOrNull ?: "",
+                        icon = itemObj["icon"]?.jsonPrimitive?.contentOrNull ?: "",
+                        name = itemObj["name"]?.jsonPrimitive?.contentOrNull ?: "",
+                        selected = itemObj["selected"]?.jsonPrimitive?.booleanOrNull ?: false,
+                        selectedTitle = itemObj["selectedTitle"]?.jsonPrimitive?.contentOrNull ?: "",
+                        selectedIcon = itemObj["selectedIcon"]?.jsonPrimitive?.contentOrNull ?: ""
+                    )
+                } ?: base.listItems
                 base.copy(
                     listLayout = propObj["listLayout"]?.jsonPrimitive?.contentOrNull ?: base.listLayout,
                     lineGap = propObj["lineGap"]?.jsonPrimitive?.intOrNull ?: base.lineGap,
                     columnGap = propObj["columnGap"]?.jsonPrimitive?.intOrNull ?: base.columnGap,
-                    itemWidth = propObj["itemWidth"]?.jsonPrimitive?.intOrNull ?: base.itemWidth,
-                    itemHeight = propObj["itemHeight"]?.jsonPrimitive?.intOrNull ?: base.itemHeight,
                     align = propObj["align"]?.jsonPrimitive?.contentOrNull ?: base.align,
                     verticalAlign = propObj["verticalAlign"]?.jsonPrimitive?.contentOrNull ?: base.verticalAlign,
                     scrollType = propObj["scrollType"]?.jsonPrimitive?.intOrNull ?: base.scrollType,
@@ -797,7 +834,14 @@ object UiStudioLayoutService {
                     defaultItem = propObj["defaultItem"]?.jsonPrimitive?.contentOrNull ?: base.defaultItem,
                     selectionMode = propObj["selectionMode"]?.jsonPrimitive?.contentOrNull ?: base.selectionMode,
                     foldHiddenItems = propObj["foldHiddenItems"]?.jsonPrimitive?.booleanOrNull ?: base.foldHiddenItems,
-                    scrollItemToViewFully = propObj["scrollItemToViewFully"]?.jsonPrimitive?.booleanOrNull ?: base.scrollItemToViewFully
+                    scrollItemToViewFully = propObj["scrollItemToViewFully"]?.jsonPrimitive?.booleanOrNull ?: base.scrollItemToViewFully,
+                    childrenRenderOrder = propObj["childrenRenderOrder"]?.jsonPrimitive?.contentOrNull ?: base.childrenRenderOrder,
+                    apexIndex = propObj["apexIndex"]?.jsonPrimitive?.intOrNull ?: base.apexIndex,
+                    selectionController = propObj["selectionController"]?.jsonPrimitive?.contentOrNull ?: base.selectionController,
+                    pageController = propObj["pageController"]?.jsonPrimitive?.contentOrNull ?: base.pageController,
+                    margin = propObj["margin"]?.jsonPrimitive?.contentOrNull ?: base.margin,
+                    treeView = propObj["treeView"]?.jsonPrimitive?.booleanOrNull ?: base.treeView,
+                    listItems = parsedItems
                 )
             }
             UIBlockType.BUTTON -> {

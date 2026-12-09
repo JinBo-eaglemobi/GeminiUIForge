@@ -1,7 +1,9 @@
 package com.uiforge.ui.uistudio.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronRight
@@ -21,18 +23,18 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.ui.component.AppButton
 import com.uiforge.ui.component.AppButtonTier
 import com.uiforge.ui.component.AppButtonVariant
-import com.uiforge.ui.component.AppMenu
+import com.uiforge.ui.component.AppDropdownMenu
 import com.uiforge.ui.component.AppMenuItemRow
 import com.uiforge.ui.component.AppMenuSectionHeader
 import com.uiforge.ui.component.AppMenuTier
 import com.uiforge.ui.component.AppSubMenu
+import com.uiforge.ui.theme.AppShapes
 import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.uistudio.UIStudioViewModel
 import com.uiforge.ui.uistudio.model.BuiltInViewPackageType
@@ -54,32 +56,33 @@ fun UIStudioViewsNewMenu(
     var showTemplateSubMenu by remember { mutableStateOf(false) }
     var templateRowWidthPx by remember { mutableStateOf(0) }
 
-    Box {
-        AppButton(
-            text = stringResource(Res.string.view_btn_new),
-            icon = Icons.Default.Add,
-            tier = AppButtonTier.COMPACT,
-            variant = AppButtonVariant.TONAL,
-            tooltip = stringResource(Res.string.view_btn_new_tip),
-            onClick = {
-                showTemplateSubMenu = false
-                showNewMenu = true
-            }
-        )
+    val chevronTint = MaterialTheme.colorScheme.onSurfaceVariant
+    val chevronSize = spacing.iconCompactSize
 
-        val chevronTint = MaterialTheme.colorScheme.onSurfaceVariant
-        val chevronSize = spacing.iconCompactSize
-        AppMenu(
-            expanded = showNewMenu,
-            onDismissRequest = {
-                showNewMenu = false
-                showTemplateSubMenu = false
-            },
-            tier = AppMenuTier.COMPACT,
-            offset = DpOffset(0.dp, spacing.extraSmall),
-            isUpwardExplicit = false,
-            title = stringResource(Res.string.view_menu_new_title)
-        ) {
+    AppDropdownMenu(
+        expanded = showNewMenu,
+        onDismissRequest = {
+            showNewMenu = false
+            showTemplateSubMenu = false
+        },
+        matchAnchorWidth = false,
+        contentWidthDp = 240.dp,
+        tier = AppMenuTier.COMPACT,
+        isUpwardExplicit = false,
+        trigger = { _, _ ->
+            AppButton(
+                text = stringResource(Res.string.view_btn_new),
+                icon = Icons.Default.Add,
+                tier = AppButtonTier.COMPACT,
+                variant = AppButtonVariant.TONAL,
+                tooltip = stringResource(Res.string.view_btn_new_tip),
+                onClick = {
+                    showTemplateSubMenu = false
+                    showNewMenu = true
+                }
+            )
+        },
+        menuContent = { dismiss ->
             AppMenuItemRow(
                 title = stringResource(Res.string.view_menu_new_blank),
                 icon = Icons.Default.NoteAdd,
@@ -87,7 +90,7 @@ fun UIStudioViewsNewMenu(
                     showTemplateSubMenu = false
                 },
                 onClick = {
-                    showNewMenu = false
+                    dismiss()
                     showTemplateSubMenu = false
                     viewModel.pageManager.openNewViewDialog()
                 }
@@ -99,7 +102,7 @@ fun UIStudioViewsNewMenu(
                     showTemplateSubMenu = false
                 },
                 onClick = {
-                    showNewMenu = false
+                    dismiss()
                     showTemplateSubMenu = false
                     viewModel.pageManager.openNewViewFolderDialog(null)
                 }
@@ -116,7 +119,13 @@ fun UIStudioViewsNewMenu(
                 AppMenuItemRow(
                     title = stringResource(Res.string.view_menu_add_template),
                     icon = Icons.Default.Inventory2,
-                    isSelected = showTemplateSubMenu,
+                    modifier = if (showTemplateSubMenu) {
+                        Modifier
+                            .clip(AppShapes.small)
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                    } else {
+                        Modifier
+                    },
                     trailingAction = {
                         Icon(
                             imageVector = Icons.Default.ChevronRight,
@@ -144,7 +153,7 @@ fun UIStudioViewsNewMenu(
                             title = pkgLabel,
                             icon = Icons.Default.Inventory2,
                             onClick = {
-                                showNewMenu = false
+                                dismiss()
                                 showTemplateSubMenu = false
                                 viewModel.pageManager.addBuiltInTemplatePackage(pkg, templateRepo)
                             }
@@ -153,5 +162,5 @@ fun UIStudioViewsNewMenu(
                 }
             }
         }
-    }
+    )
 }

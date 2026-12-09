@@ -24,6 +24,8 @@ import com.uiforge.model.ui.BlockProperties
 import com.uiforge.ui.component.*
 import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.theme.selectedBorder
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.*
 
 /**
  * 列表组件 (LIST) 专属属性配置面板。
@@ -34,9 +36,13 @@ fun ListPropertiesSection(
     properties: BlockProperties.ListProperties,
     onPropertiesChanged: (BlockProperties.ListProperties) -> Unit,
     availablePages: List<String> = emptyList(),
+    availableControllers: List<String> = emptyList(),
+    availableAssetPaths: List<String> = emptyList(),
     isPageDragging: Boolean = false,
     draggedPageId: String? = null,
+    draggedAssetHash: String? = null,
     dragCursorPosition: androidx.compose.ui.geometry.Offset? = null,
+    onOpenEditListData: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val spacing = LocalAppSpacing.current
@@ -44,8 +50,7 @@ fun ListPropertiesSection(
     val safeColumnCount = properties.columnCount.coerceAtLeast(0)
     val safeLineGap = properties.lineGap.coerceAtLeast(0)
     val safeColumnGap = properties.columnGap.coerceAtLeast(0)
-    val safeItemWidth = properties.itemWidth.coerceAtLeast(0)
-    val safeItemHeight = properties.itemHeight.coerceAtLeast(0)
+    val safeApexIndex = properties.apexIndex.coerceAtLeast(0)
 
     // 拖拽吸附检测
     var itemDropBounds by remember { mutableStateOf<Rect?>(null) }
@@ -137,30 +142,7 @@ fun ListPropertiesSection(
             )
         }
 
-        // 4. 项宽与项高
-        InspectorPropRow(label = "项宽") {
-            NumberOutlinedTextField(
-                value = safeItemWidth.toString(),
-                onValueChange = {
-                    val v = (it.toIntOrNull() ?: 0).coerceAtLeast(0)
-                    onPropertiesChanged(properties.copy(itemWidth = v))
-                },
-                isFloat = false,
-                modifier = Modifier.weight(1f).tip("卡片子项默认宽度 (px)，0 为自适应")
-            )
-            NumberOutlinedTextField(
-                value = safeItemHeight.toString(),
-                onValueChange = {
-                    val v = (it.toIntOrNull() ?: 0).coerceAtLeast(0)
-                    onPropertiesChanged(properties.copy(itemHeight = v))
-                },
-                prefixTag = "项高",
-                isFloat = false,
-                modifier = Modifier.weight(1f).tip("卡片子项默认高度 (px)，0 为自适应")
-            )
-        }
-
-        // 5. 对齐方式 (设计工具标准布局对齐图标 + 同心悬浮胶囊分段器)
+        // 4. 对齐方式 (设计工具标准布局对齐图标 + 同心悬浮胶囊分段器)
         val alignOptions = listOf(
             InspectorSegmentedIconOption("left", Icons.AutoMirrored.Filled.AlignHorizontalLeft, "水平靠左 (left)"),
             InspectorSegmentedIconOption("center", Icons.Default.AlignHorizontalCenter, "水平居中 (center)"),
@@ -223,6 +205,35 @@ fun ListPropertiesSection(
             )
         }
 
+        // 6. 渲染顺序与拱形顶峰索引
+        val renderOrderOptions = listOf(
+            "Ascent" to stringResource(Res.string.list_prop_render_order_asc),
+            "Descent" to stringResource(Res.string.list_prop_render_order_desc),
+            "Arch" to stringResource(Res.string.list_prop_render_order_arch)
+        )
+        InspectorPropRow(label = stringResource(Res.string.list_prop_render_order)) {
+            DropdownInputField(
+                value = renderOrderOptions.find { it.first == properties.childrenRenderOrder }?.second
+                    ?: stringResource(Res.string.list_prop_render_order_asc),
+                onValueChange = {},
+                items = renderOrderOptions,
+                onItemSelected = { (key, _) -> onPropertiesChanged(properties.copy(childrenRenderOrder = key)) },
+                itemLabel = { it.second },
+                isSelected = { it.first == properties.childrenRenderOrder },
+                readOnly = true,
+                modifier = Modifier.weight(1.5f)
+            )
+            NumberOutlinedTextField(
+                value = safeApexIndex.toString(),
+                onValueChange = {
+                    val v = (it.toIntOrNull() ?: 0).coerceAtLeast(0)
+                    onPropertiesChanged(properties.copy(apexIndex = v))
+                },
+                isFloat = false,
+                modifier = Modifier.weight(0.7f).tip(stringResource(Res.string.list_prop_apex_index_tip))
+            )
+        }
+
         // 7. 选择模式
         val selOptions = listOf(
             "None" to "无 (None)",
@@ -242,7 +253,55 @@ fun ListPropertiesSection(
             )
         }
 
-        // 8. 子项单页 (只读下拉 + 拖入赋值)
+        // 8. 选择控制与分页控制
+        val ctrlNoneLabel = stringResource(Res.string.list_prop_controller_none)
+        val controllerOptions = remember(availableControllers, ctrlNoneLabel) {
+            listOf("" to ctrlNoneLabel) + availableControllers.map { it to it }
+        }
+        InspectorPropRow(label = stringResource(Res.string.list_prop_sel_controller)) {
+            DropdownInputField(
+                value = properties.selectionController.ifBlank { ctrlNoneLabel },
+                onValueChange = {},
+                items = controllerOptions,
+                onItemSelected = { (key, _) -> onPropertiesChanged(properties.copy(selectionController = key)) },
+                itemLabel = { it.second },
+                isSelected = { it.first == properties.selectionController },
+                readOnly = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        InspectorPropRow(label = stringResource(Res.string.list_prop_page_controller)) {
+            DropdownInputField(
+                value = properties.pageController.ifBlank { ctrlNoneLabel },
+                onValueChange = {},
+                items = controllerOptions,
+                onItemSelected = { (key, _) -> onPropertiesChanged(properties.copy(pageController = key)) },
+                itemLabel = { it.second },
+                isSelected = { it.first == properties.pageController },
+                readOnly = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        // 9. 边缘 (top,bottom,left,right)
+        InspectorPropRow(label = stringResource(Res.string.list_prop_margin)) {
+            SelectAllOutlinedTextField(
+                value = properties.margin,
+                onValueChange = { onPropertiesChanged(properties.copy(margin = it)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().tip(stringResource(Res.string.list_prop_margin_tip))
+            )
+        }
+
+        // 10. 树视图
+        InspectorCheckboxRow(
+            label = "${stringResource(Res.string.list_prop_tree_view)} (${stringResource(Res.string.list_prop_tree_view_active)})",
+            checked = properties.treeView,
+            onCheckedChange = { onPropertiesChanged(properties.copy(treeView = it)) },
+            tooltip = stringResource(Res.string.list_prop_tree_view_tip)
+        )
+
+        // 11. 子项单页 / 项目资源 (只读下拉 + 拖入赋值)
         InspectorPropRow(label = "子项单页") {
             val dropShape = RoundedCornerShape(spacing.inspectorFieldCornerRadius)
             Box(
@@ -297,6 +356,21 @@ fun ListPropertiesSection(
             checked = properties.scrollItemToViewFully,
             onCheckedChange = { onPropertiesChanged(properties.copy(scrollItemToViewFully = it)) },
             tooltip = "点击未完全露出的边缘子项时，列表自动平滑滚动使其 100% 露出"
+        )
+
+        Spacer(modifier = Modifier.height(spacing.extraSmall))
+
+        // 12. 编辑列表数据按钮 (统一委托至 UIStudioDialogHost 全局顶层宿主打开)
+        val editBtnLabel = if (properties.listItems.isEmpty()) {
+            stringResource(Res.string.list_prop_edit_data_btn)
+        } else {
+            stringResource(Res.string.list_prop_edit_data_count, properties.listItems.size)
+        }
+        AppButton(
+            text = editBtnLabel,
+            onClick = { onOpenEditListData?.invoke() },
+            variant = AppButtonVariant.TONAL,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }

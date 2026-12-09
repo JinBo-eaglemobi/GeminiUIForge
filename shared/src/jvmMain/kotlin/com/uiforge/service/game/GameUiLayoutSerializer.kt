@@ -125,8 +125,6 @@ internal object GameUiLayoutSerializer {
                 put("listLayout", props.listLayout)
                 put("lineGap", props.safeLineGap)
                 put("columnGap", props.safeColumnGap)
-                if (props.safeItemWidth > 0) put("itemWidth", props.safeItemWidth)
-                if (props.safeItemHeight > 0) put("itemHeight", props.safeItemHeight)
                 put("align", props.align)
                 put("verticalAlign", props.verticalAlign)
                 if (props.scrollType >= 0) {

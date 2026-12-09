@@ -44,6 +44,8 @@ import com.uiforge.ui.component.getDisplayNameRes
 import com.uiforge.ui.component.getIcon
 import uiforge.composeapp.generated.resources.Res
 import uiforge.composeapp.generated.resources.*
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.compose.resources.stringResource
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.AppShapes
@@ -238,7 +240,7 @@ fun UIStudioPropertyPanel(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(end = spacing.small)
+                                .padding(end = spacing.medium + spacing.extraSmall)
                                 .verticalScroll(scrollState),
                             verticalArrangement = Arrangement.spacedBy(spacing.medium)
                         ) {
@@ -611,14 +613,30 @@ fun UIStudioPropertyPanel(
                             val allPageIds = remember(state.project?.studioPages) {
                                 state.project?.studioPages?.map { it.id } ?: emptyList()
                             }
+                            val currentControllerNames = remember(currentView.controllers) {
+                                currentView.controllers.mapNotNull {
+                                    it["name"]?.jsonPrimitive?.contentOrNull?.takeIf { name -> name.isNotBlank() }
+                                }
+                            }
+                            val availableAssetPaths = remember(viewModel.state.assetLibrary.items) {
+                                viewModel.state.assetLibrary.items.mapNotNull {
+                                    it.relativePath.ifBlank { it.hash }.takeIf { path -> path.isNotBlank() }
+                                }
+                            }
                             UIStudioSpecificProperties(
                                 block = selectedBlock,
                                 onPropertiesChanged = { updatedProps ->
                                     viewModel.canvasEditor.updateBlockProperties(selectedBlock.id, updatedProps, templateRepo)
                                 },
                                 availablePages = allPageIds,
+                                availableControllers = currentControllerNames,
+                                availableAssetPaths = availableAssetPaths,
                                 draggedPageId = state.draggedPageId,
-                                dragCursorPosition = state.dragCursorPosition
+                                draggedAssetHash = state.draggedAssetHash,
+                                dragCursorPosition = state.dragCursorPosition,
+                                onOpenEditListData = {
+                                    viewModel.canvasEditor.openEditListDataDialog(selectedBlock.id)
+                                }
                             )
                         }
 

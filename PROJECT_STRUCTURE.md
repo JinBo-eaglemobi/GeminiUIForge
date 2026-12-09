@@ -44,7 +44,7 @@
 | **工程大厅与工程卡片** | `ui/feature/HomeScreen.kt:44`<br>`ui/feature/ModuleCard.kt:54` | `HomeScreen(...)`（大厅列表与删除确认）、`ModuleCard(...)`（蓝图封面与生成锁定状态） |
 | **素材库双向同步与切片校对** | `service/studio/StudioAssetManagerService.kt:46, 533`<br>`ui/uistudio/verify/AssetSliceVerifyDialog.kt:55` | `StudioAssetManagerService.saveImageToLibrary`、`AssetSliceVerifyDialog`（图集导入与去背校对） |
 | **游戏 UI 导出与图集配置** | `jvmMain/.../service/game/GameUiExportService.kt:34, 157` | `GameUiExportService.exportPageToGameProject`（布局转译、切片与图集导出） |
-| **全局公共交互基础组件** | `ui/component/AppMenu.kt:55, 77`<br>`AppButton.kt:46` / `AppIconButton.kt:49` | `AppMenu` / `AppMenuTier`、`AppButton` / `AppButtonTier`、`AppIconButton` / `AppIconButtonTier` |
+| **全局公共交互基础组件** | `ui/component/AppMenu.kt:55, 77`<br>`AppDropdownMenu.kt`<br>`AppDropdownSelect.kt`<br>`AppButton.kt:46` / `AppIconButton.kt:49` | `AppMenu` / `AppMenuTier`、`AppDropdownMenu`、`AppDropdownSelect`、`AppButton` / `AppButtonTier`、`AppIconButton` / `AppIconButtonTier` |
 
 ---
 
@@ -61,14 +61,12 @@ GeminiUIForge/
 │   └── wrapper/                  # Gradle 9.3.1 Wrapper
 ├── .github/workflows/release.yml # GitHub Actions 按 Tag 后缀分平台发布 CI
 ├── .opencode/
-│   ├── agents/                   # 自定义智能体定义（forge-loop / hot-reloader / spec-verifier / ui-designer）
-│   └── rules/                    # 按需加载工程规范（ui-design-contract / architecture-invariants / build-release-notes）
+│   └── agents/                   # 自定义智能体定义（forge-loop / hot-reloader / spec-verifier / ui-designer）
 ├── AGENTS.md                     # 仓库 AI 智能体核心工程规范
 ├── README.md                     # 仓库说明文档
 ├── PROJECT_STRUCTURE.md          # 本文档：全库结构与代码索引
-├── RELEASE_GUIDE.md              # 版本发布操作说明
 ├── scripts/                      # 辅助脚本目录
-├── 功能说明文档/                  # 权威功能规格说明书（README + 00~09，已移除 02）
+├── docs/                         # 权威功能规格说明书（README + 00~09 共10册 + components/01~05 + rules/ 工程规范）
 ├── shared/                       # 核心 KMP 共享业务与 UI 模块
 ├── desktopApp/                   # 桌面端 JVM 独立宿主壳
 ├── androidApp/                   # Android 宿主壳
@@ -167,7 +165,7 @@ GeminiUIForge/
 - **`service/atlas/`**：`MaxRectsBinPacker.kt`、`AtlasPackerService.kt` 及 `Atlas{SpriteInput, SizeItem, PageLayout, PackedFrame, PageResult, PackResult}.kt`
 - **`service/game/`**：`GameScaffoldBridge.kt`（跨平台契约，具体实现在 `jvmMain/service/game/`）
 - **`service/sandbox/`**：`ExternalSandboxManager.kt`、`UifbBinaryCodec.kt`、`SandboxJsonLayoutParser.kt`、`SandboxLayoutMetadataExtractor.kt`、`SandboxAssetResolver.kt`、`SandboxMarkdownHeadingParser.kt`、`SandboxSecurityConfig.kt`、`SandboxParseOutcome.kt`、`SandboxPageParseStats.kt`、`AtlasFrameEntry.kt`
-- **`service/assetsheet/`、`canvas/`、`chat/`、`job/` 与顶层**：`AssetSheetAiDetector.kt`、`AssetSheetNormalizer.kt`；`CanvasScreenshotService.kt`；`ChatErrorClassifier.kt`；`ImageJobManager.kt`、`ImageJobRecord.kt`、`ImageJobStatus.kt`；顶层 `AIGenerationService.kt`、`BaseImageGenerator.kt`、`GeminiImageGenerator.kt`、`GeminiClient.kt`、`ContextCompressionEngine.kt`、`LocalMattingService.kt`、`UpdateService.kt`、`EnvironmentCheckService.kt`、`NodeEnvService.kt`、`ScriptExecutionService.kt`、`PnpmDependencyService.kt`、`GitService.kt`、`GitIgnoreMatcher.kt`、`GameProjectCloneService.kt`、`ResourceTreeService.kt`、`SystemMetricsCollector.kt`、`SystemPerformanceMonitor.kt`
+- **`service/assetsheet/`、`canvas/`、`chat/`、`job/` 与顶层**：`AssetSheetAiDetector.kt`、`AssetSheetNormalizer.kt`；`CanvasScreenshotService.kt`、`ListPreviewExpander.kt`；`ChatErrorClassifier.kt`；`ImageJobManager.kt`、`ImageJobRecord.kt`、`ImageJobStatus.kt`；顶层 `AIGenerationService.kt`、`BaseImageGenerator.kt`、`GeminiImageGenerator.kt`、`GeminiClient.kt`、`ContextCompressionEngine.kt`、`LocalMattingService.kt`、`UpdateService.kt`、`EnvironmentCheckService.kt`、`NodeEnvService.kt`、`ScriptExecutionService.kt`、`PnpmDependencyService.kt`、`GitService.kt`、`GitIgnoreMatcher.kt`、`GameProjectCloneService.kt`、`ResourceTreeService.kt`、`SystemMetricsCollector.kt`、`SystemPerformanceMonitor.kt`
 
 ### 5.5 `utils/`（通用工具层）
 - **存储与环境**：`LocalFileStorage.kt`、`GlobalAppEnv.kt`、`FileUtils.kt`、`FileSystemExtend.kt`、`FilePicker.kt`、`MultiFilePicker.kt`、`FileDownloader.kt`、`ResourceUtils.kt`、`JvmOptionsDefaults.kt`、`EnvCliPromptCoordinator.kt`
@@ -182,10 +180,10 @@ GeminiUIForge/
 - **`ui/theme/`**：`AppTheme.kt`（`IndustrialDarkColorScheme` / `AppShapes` / 紧凑排版）、`AppSpacing.kt`（`LocalAppSpacing`、5 阶弹窗宽度 Tokens）、`ColorSchemeExt.kt`、`PlatformTheme.kt`
 - **`ui/common/`**：`ScrollbarAdapter.kt`、`HorizontalScrollbarAdapter.kt`、`ScrollEdgeNavCapsule.kt`、`ScrollEdgeNavConfig.kt`
 
-### 6.2 `ui/component/`（全局公共基础组件，106 个文件）
+### 6.2 `ui/component/`（全局公共基础组件，109 个文件）
 | 子包 | 核心组件清单 |
 | :--- | :--- |
-| **`component/` 根（32 个）** | 按钮与菜单：`AppButton` / `AppButtonTier` / `AppButtonVariant`、`AppIconButton` / `AppIconButtonTier` / `AppIconButtonVariant`、`AppMenu` / `AppSubMenu` / `AppMenuItemRow` / `AppMenuSectionHeader`、`CursorMenuAnchor`；输入与检查器：`AppSearchField`、`DropdownInputField`、`NumberOutlinedTextField`、`SelectAllOutlinedTextField`、`InspectorPropRow`、`InspectorCheckboxRow`、`InspectorSectionHeader`、`InspectorSegmentedIconGroup` / `Option`；文本与图元：`RenderStyledText`、`TextAlignmentExt`、`TextStyleEditor`、`UIBlockTypeExt`；布局与系统：`AppTopBar`、`VerticalSplitter`、`HorizontalSplitter`、`AppFocusCoordinator`、`AppToast`、`AppTooltip`、`SystemResourceCapsule` / `SystemResourceBentoPopup` |
+| **`component/` 根（35 个）** | 按钮与菜单：`AppButton` / `AppButtonTier` / `AppButtonVariant`、`AppIconButton` / `AppIconButtonTier` / `AppIconButtonVariant`、`AppMenu` / `AppSubMenu` / `AppMenuItemRow` / `AppMenuSectionHeader`、`CursorMenuAnchor`、`AppDropdownMenu`、`AppDropdownSelect` / `AppDropdownSelectVariant`；输入与检查器：`AppSearchField`、`DropdownInputField`、`NumberOutlinedTextField`、`SelectAllOutlinedTextField`、`InspectorPropRow`、`InspectorCheckboxRow`、`InspectorSectionHeader`、`InspectorSegmentedIconGroup` / `Option`；文本与图元：`RenderStyledText`、`TextAlignmentExt`、`TextStyleEditor`、`UIBlockTypeExt`；布局与系统：`AppTopBar`、`VerticalSplitter`、`HorizontalSplitter`、`AppFocusCoordinator`、`AppToast`、`AppTooltip`、`SystemResourceCapsule` / `SystemResourceBentoPopup` |
 | **`component/chat/`（19 个）** | `CommonChatStudioContent`、`CommonChatStudioDialog`、`CommonChatInputBar`、`CommonChatMessageList`、`CommonChatSessionSidebar`、`CommonChatSessionItem`、`CommonChatConfig`、`CommonImageLightbox`、`CommonModelSelectionMenu`、`CommonThinkingLevelSelector` / `Card`、`CommonSystemInstructionDialog` / `Card`、`CommonConfirmModalOverlay` / `CommonConfirmCard`、`CanvasSnapshotAttachmentPill` / `PreviewDialog`、`CompressedHistoryCard`、`LayoutDiffSummaryCard` |
 | **`chat/bubble/`（6 个）** | `CommonUserBubble`、`CommonModelBubble`、`CommonGeneratingBubble`、`ThinkingProcessCard`、`ToolExecutionStatusCard`、`ChatErrorActionCard` |
 | **`chat/cards/` & `empty/`（3 个）** | `LocalToolExecutionCard`、`UiLayoutArtifactCard`；`CommonChatEmptyWelcomeView` |
@@ -218,7 +216,7 @@ GeminiUIForge/
   - 视图与图层树：`UIStudioViewsPanel`、`UIStudioViewFolderRow`、`UIStudioViewRowItem`、`UIStudioViewsNewMenu`、`UIStudioViewsBatchBar`、`UIStudioViewsBatchMoveDialog`、`UIStudioViewsPanelDialogs`、`UIStudioPageDragGhostBadge`、`ViewTreeNode`、`UIStudioHierarchyPanel`、`UIStudioHierarchyItem`
   - 素材与切片：`UIStudioAssetPanel`、`UIStudioAssetTreeLeafItem`、`UIStudioAssetBatchBar`、`UIStudioDragGhostBadge`、`AssetImportDraftDialog`、`AssetSlicingItemCard`、`AssetSlicingProgressOverlay`
   - 画布图元、检查器与对话：`UIStudioBlockItem`、`UIStudioBlockSelectionOverlay`（`T` 键激活 8 手柄）、`RenderableBlockInfo`、`UIStudioPropertyPanel`、`UIStudioMainViewInspector`、`UIStudioPreviewPanel`、`UIStudioChildPreviewThumbnail`、`UIStudioEmbeddedChatPanel`、`ChatImageActionRow`、`UIStudioSearchField`
-- **`component/property/`（13 个）**：`UIStudioSpecificProperties` + `Button`/`ComboBox`/`Component`/`Image`/`Input`/`List`/`Loader`/`ProgressBar`/`ScrollBar`/`Slider`/`Spine`/`Text` 共 12 个属性分区表单
+- **`component/property/`（14 个）**：`UIStudioSpecificProperties`、`ListDataEditorDialog` + `Button`/`ComboBox`/`Component`/`Image`/`Input`/`List`/`Loader`/`ProgressBar`/`ScrollBar`/`Slider`/`Spine`/`Text` 共 12 个属性分区表单
 - **`dialog/`（18 个）**：`ApplyLayoutConfirmDialog`、`GameProjectActivationDialog`、`ImportAssetSheetDialog`、`NestingRepairConfirmDialog`、`NewFolderDialog`、`NewViewDialog`、`ReplaceBlockDialog`、`SaveChatImageToAssetDialog`、`UIStudioAiAssetGalleryDialog`、`UIStudioHistoryDialog`、`UIStudioImageEditorDialog`、`UIStudioRenameDialog` + `component/{ActivationLogConsole, ActivationProjectSection, AtlasExportConfigSection, ExportFormatCard, MainPageConfigSection, PreviewParamsConfigSection}`
 - **`model/`（20 个）**：`AgentPreference`、`AiGeneratedAssetEntry`、`BuiltInTemplateResourceLoader`、`BuiltInViewPackageType`、`BuiltInViewTemplates`、`ImportConflictFile`、`ImportConflictState`、`ImportConflictStrategy`、`NestingRepairPlan`、`PendingExportAction`、`ReplaceBlockTab`、`TurnCheckpoint`、`TypeSwitchCacheKey`、`TypeSwitchSnapshot`、`UIStudioAssetModels`、`UIStudioDataError`、`UIStudioDataErrorType`、`UIStudioFocusArea`、`UIStudioImageEditTarget`、`UIStudioRightTab`
 - **`utils/`（2 个）**：`StudioDataDiagnostics.kt`、`StudioNestingRepairService.kt`
@@ -239,4 +237,4 @@ GeminiUIForge/
 - **`shared/src/commonMain/resources/`**：
   - `templates/builtin_ui/`：内置 UI 模板（`init/pages/` 4 个、`common/pages/` 48 个、`common/assets/` 66 张图片）
   - `templates/game_scaffold/`：TypeScript 游戏脚手架模板（根配置 4 个、`build/` 13 个、`game/` 19 个模板与定义文件）
-- **`功能说明文档/`**：`README.md`（总入口）、`00_系统架构与功能图谱总览.md`、`01_工程大厅与项目管理体系.md`、`03_UI_Studio独立工作台与切片排版系统.md`、`04_切片图集导入与透明图智能去背校对系统.md`、`05_素材资产管理与磁盘物理双向同步系统.md`、`06_AI多模态生成与智能体对话系统.md`、`07_游戏工程管线与转译导出系统.md`、`08_全局设计系统与通用基础组件规范.md`、`09_三网协同调试与MCP服务中枢.md`
+- **`docs/`**：`README.md`（总入口）、`00_architecture_overview.md`、`01_project_lobby_and_management.md`、`02_external_sandbox_preview.md`、`03_ui_studio_workbench_and_layout.md`、`04_sprite_sheet_import_and_matting.md`、`05_asset_library_and_disk_sync.md`、`06_ai_multimodal_and_agent_chat.md`、`07_game_project_pipeline_and_export.md`、`08_design_system_and_ui_components.md`、`09_mcp_debugging_and_hot_reload.md`，以及 `components/`（5 册按业务拆分组件速查库：`01_buttons_and_menus.md` ~ `05_markdown_and_ai_chat.md`）与 `rules/`（3 册工程规范：`ui-design-contract.md`、`architecture-invariants.md`、`build-release-notes.md`）

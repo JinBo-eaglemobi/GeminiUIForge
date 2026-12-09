@@ -114,12 +114,12 @@ object SandboxLayoutMetadataExtractor {
             "list" -> {
                 val src = propsObj ?: obj
                 putIfPresent("listLayout", src.str("listLayout") ?: src.str("layout"))
-                putIfPresent("itemWidth", src.str("itemWidth"))
-                putIfPresent("itemHeight", src.str("itemHeight"))
                 putIfPresent("lineGap", src.str("lineGap"))
                 putIfPresent("columnGap", src.str("columnGap"))
                 putIfPresent("selectionMode", src.str("selectionMode"))
                 putIfPresent("defaultItem", src.str("defaultItem"))
+                putIfPresent("childrenRenderOrder", src.str("childrenRenderOrder"))
+                putIfPresent("margin", src.str("margin"))
             }
 
             "progressbar", "slider" -> {

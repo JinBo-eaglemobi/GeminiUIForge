@@ -105,7 +105,25 @@ class CanvasScreenshotService {
                 allBlocksWithBounds.add(b to absRect)
 
                 val targetId = b.targetPageId
-                if (!targetId.isNullOrBlank()) {
+                val listProps = b.properties as? com.uiforge.model.ui.BlockProperties.ListProperties
+                if (b.type == com.uiforge.model.ui.UIBlockType.LIST && listProps != null && listProps.listItems.isNotEmpty()) {
+                    val placements = ListPreviewExpander.computePlacements(
+                        listBlock = b,
+                        listProps = listProps,
+                        availablePages = availablePages,
+                        visitedPageIds = visitedPages
+                    )
+                    for (placement in placements) {
+                        val previewBlocks = ListPreviewExpander.applyItemDataToBlocks(
+                            blocks = placement.page.blocks,
+                            page = placement.page,
+                            targetWidth = placement.targetWidth,
+                            targetHeight = placement.targetHeight,
+                            itemData = placement.itemData
+                        )
+                        collect(previewBlocks, absLeft + placement.relLeft, absTop + placement.relTop, visitedPages + placement.page.id)
+                    }
+                } else if (!targetId.isNullOrBlank()) {
                     val refPage = availablePages.find { it.id == targetId }
                     if (refPage != null && targetId !in visitedPages) {
                         collect(refPage.blocks, absLeft, absTop, visitedPages + targetId)

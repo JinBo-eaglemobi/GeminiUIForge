@@ -1,7 +1,6 @@
 ---
 description: Forge-Loop 专属只读代码库检索子代理（替代内置 explore）。全程只读检索定位并返回精简坐标与结构化摘要，严格拦截文件修改与 *gradlew* 命令。
 mode: subagent
-hidden: true
 permissions:
   - action: edit
     resource: "*"

@@ -923,6 +923,14 @@ class CanvasEditorDelegate(
         updateViewBlocksAndSave(view.id, updatedBlocks, repo)
     }
 
+    fun openEditListDataDialog(blockId: String) {
+        state = state.copy(editingListDataBlockId = blockId)
+    }
+
+    fun closeEditListDataDialog() {
+        state = state.copy(editingListDataBlockId = null)
+    }
+
     fun deleteSelectedBlock(blockId: String, repo: TemplateRepository) {
         val view = state.currentView ?: return
         saveSnapshot("删除组件")

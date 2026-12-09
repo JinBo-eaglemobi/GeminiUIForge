@@ -19,7 +19,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.uiforge.model.ui.UIStudioPage
 import com.uiforge.model.ui.UIViewFolder
-import com.uiforge.ui.component.AppMenu
+import com.uiforge.ui.component.AppDropdownMenu
+import com.uiforge.ui.component.AppMenuItemRow
 import com.uiforge.ui.component.AppMenuTier
 import com.uiforge.ui.component.tip
 import com.uiforge.ui.theme.LocalAppSpacing
@@ -117,72 +118,78 @@ fun MainPageConfigSection(
             }
         }
 
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(selectorShape)
-                    .background(theme.surface)
-                    .border(1.dp, theme.outlineVariant.copy(alpha = 0.6f), selectorShape)
-                    .tip(stringResource(Res.string.project_config_main_page_select_tip))
-                    .clickable(enabled = pages.isNotEmpty()) { menuExpanded = true }
-                    .padding(horizontal = spacing.medium, vertical = spacing.small),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                if (selectedPage != null) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(spacing.small)
-                    ) {
+        AppDropdownMenu(
+            expanded = menuExpanded,
+            onDismissRequest = { menuExpanded = false },
+            modifier = Modifier.fillMaxWidth(),
+            matchAnchorWidth = true,
+            tier = AppMenuTier.WIDE,
+            title = stringResource(Res.string.project_config_main_page_menu_title),
+            totalCount = pages.size,
+            trigger = { _, _ ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(selectorShape)
+                        .background(theme.surface)
+                        .border(1.dp, theme.outlineVariant.copy(alpha = 0.6f), selectorShape)
+                        .tip(stringResource(Res.string.project_config_main_page_select_tip))
+                        .clickable(enabled = pages.isNotEmpty()) { menuExpanded = !menuExpanded }
+                        .padding(horizontal = spacing.medium, vertical = spacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    if (selectedPage != null) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(spacing.small)
+                        ) {
+                            Text(
+                                text = selectedPage.id,
+                                style = typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                color = theme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "(${resolveFolderLabel(selectedPage)})",
+                                style = typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                color = theme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    } else {
                         Text(
-                            text = selectedPage.id,
-                            style = typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                            color = theme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "(${resolveFolderLabel(selectedPage)})",
-                            style = typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                            color = theme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            text = stringResource(Res.string.project_config_main_page_empty),
+                            style = typography.bodySmall,
+                            color = theme.onSurfaceVariant
                         )
                     }
-                } else {
-                    Text(
-                        text = stringResource(Res.string.project_config_main_page_empty),
-                        style = typography.bodySmall,
-                        color = theme.onSurfaceVariant
+
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = null,
+                        tint = theme.onSurfaceVariant,
+                        modifier = Modifier.size(spacing.iconStandardSize)
                     )
                 }
-
-                Icon(
-                    imageVector = Icons.Default.ArrowDropDown,
-                    contentDescription = null,
-                    tint = theme.onSurfaceVariant,
-                    modifier = Modifier.size(spacing.iconStandardSize)
-                )
+            },
+            menuContent = { dismiss ->
+                pages.forEach { page ->
+                    AppMenuItemRow(
+                        title = page.id,
+                        subtitle = resolveFolderLabel(page),
+                        trailingBadge = panelBadgeLabel,
+                        isSelected = page.id == (selectedPage?.id ?: selectedMainPageId),
+                        onClick = {
+                            onMainPageChange(page.id)
+                            dismiss()
+                        }
+                    )
+                }
             }
-
-            AppMenu(
-                expanded = menuExpanded,
-                items = pages,
-                onDismissRequest = { menuExpanded = false },
-                onItemSelected = { page ->
-                    onMainPageChange(page.id)
-                    menuExpanded = false
-                },
-                tier = AppMenuTier.WIDE,
-                title = stringResource(Res.string.project_config_main_page_menu_title),
-                emptyText = stringResource(Res.string.project_config_main_page_empty),
-                itemTitle = { it.id },
-                itemSubtitle = { resolveFolderLabel(it) },
-                itemTrailing = { panelBadgeLabel },
-                isSelected = { it.id == (selectedPage?.id ?: selectedMainPageId) }
-            )
-        }
+        )
     }
 }

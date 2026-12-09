@@ -36,11 +36,11 @@ class EditViewLayoutTool : ToolDefinition {
                     put("properties", buildJsonObject {
                         put("mode", buildJsonObject {
                             put("type", "string")
-                            put("description", "Required: Operation mode: 'REPLACE_PAGE', 'REPLACE_CONTAINER', or 'PATCH'.")
+                            put("description", "Required: Operation mode: 'REPLACE_PAGE', 'REPLACE_CONTAINER', 'PATCH', or 'DELETE_PAGE'.")
                         })
                         put("viewName", buildJsonObject {
                             put("type", "string")
-                            put("description", "Optional: Target view ID (alphanumeric/underscore). Defaults to the active canvas view.")
+                            put("description", "Target view ID (alphanumeric/underscore). Required for DELETE_PAGE; optional for others (defaults to active canvas view).")
                         })
                         put("targetId", buildJsonObject {
                             put("type", "string")
@@ -70,7 +70,7 @@ class EditViewLayoutTool : ToolDefinition {
                         })
                         put("elements", buildJsonObject {
                             put("type", "array")
-                            put("description", "Required: List of UI block elements for the operation.")
+                            put("description", "List of UI block elements for the operation (required for REPLACE_PAGE, REPLACE_CONTAINER, and PATCH; omitted for DELETE_PAGE).")
                             put("items", buildJsonObject {
                                 put("type", "object")
                                 put("properties", buildJsonObject {
@@ -105,7 +105,6 @@ class EditViewLayoutTool : ToolDefinition {
                     })
                     put("required", buildJsonArray {
                         add("mode")
-                        add("elements")
                     })
                 })
             })

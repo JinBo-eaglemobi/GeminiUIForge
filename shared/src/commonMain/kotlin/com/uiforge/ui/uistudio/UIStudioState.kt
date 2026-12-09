@@ -85,6 +85,7 @@ data class UIStudioState(
     val isSaving: Boolean = false,
     val isDirty: Boolean = false,
     val showExitConfirmDialog: Boolean = false,
+    val editingListDataBlockId: String? = null,
     val isImportSheetDialogVisible: Boolean = false,
     val sourceImagePath: String = "",
     val sourceJsonPath: String = "",

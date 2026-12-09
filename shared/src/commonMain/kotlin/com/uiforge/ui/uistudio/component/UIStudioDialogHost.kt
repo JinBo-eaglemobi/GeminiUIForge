@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import com.uiforge.data.repository.TemplateRepository
 import com.uiforge.model.app.AppScreen
 import com.uiforge.model.assetsheet.NormalizedAssetItem
+import com.uiforge.model.ui.BlockProperties
+import com.uiforge.model.ui.UIStudioBlock
 import com.uiforge.ui.component.AppButton
 import com.uiforge.ui.component.AppButtonTier
 import com.uiforge.ui.component.AppButtonVariant
@@ -17,6 +19,7 @@ import com.uiforge.ui.dialog.system.AppConfirmDialog
 import com.uiforge.ui.theme.LocalAppSpacing
 import com.uiforge.ui.uistudio.UIStudioViewModel
 import com.uiforge.ui.uistudio.chat.UIProjectAiStudioDialog
+import com.uiforge.ui.uistudio.component.property.ListDataEditorDialog
 import com.uiforge.ui.uistudio.dialog.*
 import com.uiforge.ui.uistudio.model.AiGeneratedAssetEntry
 import com.uiforge.ui.uistudio.verify.AssetSliceVerifyDialog
@@ -394,6 +397,51 @@ fun UIStudioDialogHost(
                     }
                 }
             )
+        }
+    }
+
+    // 挂载列表数据全功能编辑器浮窗 (从属性面板彻底收归至全局顶层，舒展至全屏视口 92% 规格)
+    val editingBlockId = state.editingListDataBlockId
+    if (editingBlockId != null) {
+        val targetBlock = state.currentView?.blocks?.let { blocks ->
+            fun findBlock(list: List<UIStudioBlock>): UIStudioBlock? {
+                for (b in list) {
+                    if (b.id == editingBlockId) return b
+                    val found = findBlock(b.children)
+                    if (found != null) return found
+                }
+                return null
+            }
+            findBlock(blocks)
+        }
+
+        if (targetBlock != null) {
+            val listProps = targetBlock.properties as? BlockProperties.ListProperties
+            if (listProps != null) {
+                val availableAssetPaths = remember(state.assetLibrary.items) {
+                    state.assetLibrary.items.mapNotNull { it.relativePath.takeIf { p -> p.isNotBlank() } }
+                }
+
+                ListDataEditorDialog(
+                    initialItems = listProps.listItems,
+                    defaultItem = listProps.defaultItem,
+                    availablePages = state.project?.studioPages?.map { it.id } ?: emptyList(),
+                    availableAssetPaths = availableAssetPaths,
+                    draggedPageId = state.draggedPageId,
+                    draggedAssetHash = state.draggedAssetHash,
+                    dragCursorPosition = state.dragCursorPosition,
+                    onConfirm = { updatedItems ->
+                        viewModel.canvasEditor.updateBlockProperties(
+                            blockId = targetBlock.id,
+                            properties = listProps.copy(listItems = updatedItems),
+                            repo = templateRepository
+                        )
+                    },
+                    onDismiss = {
+                        viewModel.canvasEditor.closeEditListDataDialog()
+                    }
+                )
+            }
         }
     }
 }

@@ -60,15 +60,42 @@
 
 | 编号 | 模块分册名称 | 核心职责与关键能力 | 相对跳转 (本地编辑器) | 本地服务链接 (浏览器/AI) |
 | :---: | :--- | :--- | :---: | :---: |
-| **00** | **系统架构与功能图谱总览** | 五大工作台拓扑、工程路由机制、跨系统协同网络与全局质量铁律 | [进入阅读](00_系统架构与功能图谱总览.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/GeminiUIForge/%E5%8A%9F%E8%83%BD%E8%AF%B4%E6%98%8E%E6%96%87%E6%A1%A3/00_%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84%E4%B8%8E%E5%8A%9F%E8%83%BD%E5%9B%BE%E8%B0%B1%E6%80%BB%E8%A7%88.md) |
-| **01** | **工程大厅与项目管理体系** | 网格卡片/列表视图、统一 UI Studio 路由、新建/导入导出、同名冲突仲裁、删除二次确认、目录安全定位 | [进入阅读](01_工程大厅与项目管理体系.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/GeminiUIForge/%E5%8A%9F%E8%83%BD%E8%AF%B4%E6%98%8E%E6%96%87%E6%A1%A3/01_%E5%B7%A5%E7%A8%8B%E5%A4%A7%E5%8E%85%E4%B8%8E%E9%A1%B9%E7%9B%AE%E7%AE%A1%E7%90%86%E4%BD%93%E7%B3%BB.md) |
-| **03** | **UI Studio独立工作台与切片排版系统** | 三栏响应式工作台、多视图页面管理、容器专属多Tab独立视口、T键8手柄变换、切片拖拽排版、属性检查器、AI架构师协同 | [进入阅读](03_UI_Studio独立工作台与切片排版系统.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/GeminiUIForge/%E5%8A%9F%E8%83%BD%E8%AF%B4%E6%98%8E%E6%96%87%E6%A1%A3/03_UI_Studio%E7%8B%AC%E7%AB%8B%E5%B7%A5%E4%BD%9C%E5%8F%B0%E4%B8%8E%E5%88%87%E7%89%87%E6%8E%92%E7%89%88%E7%B3%BB%E7%BB%9F.md) |
-| **04** | **切片图集导入与透明图智能去背校对系统**| SpriteSheet解析、本地RemBG去背、600dp大窗体Task独立耗时卡片、连通岛微观吸附引擎（IoU与距离打分、双向修剪）、撤销重做 | [进入阅读](04_切片图集导入与透明图智能去背校对系统.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/UIForge/%E5%8A%9F%E8%83%BD%E8%AF%B4%E6%98%8E%E6%96%87%E6%A1%A3/04_%E5%88%87%E7%89%87%E5%9B%BE%E9%9B%86%E5%AF%BC%E5%85%A5%E4%B8%8E%E9%80%8F%E6%98%8E%E5%9B%BE%E6%99%BA%E8%83%BD%E5%8E%BB%E8%83%8C%E6%A0%A1%E5%AF%B9%E7%B3%BB%E7%BB%9F.md) |
-| **05** | **素材资产管理与磁盘物理双向同步系统** | 树形文件夹层级、素材主键全量收敛为SHA-256 Hash、磁盘物理双向实时同步、冷启动双通道自愈扫描（孤儿图片收录） | [进入阅读](05_素材资产管理与磁盘物理双向同步系统.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/UIForge/%E5%8A%9F%E8%83%BD%E8%AF%B4%E6%98%8E%E6%96%87%E6%A1%A3/05_%E7%B4%A0%E6%9D%90%E8%B5%84%E4%BA%A7%E7%AE%A1%E7%90%86%E4%B8%8E%E7%A3%81%E7%9B%98%E7%89%A9%E7%90%86%E5%8F%8C%E5%90%91%E5%90%8C%E6%AD%A5%E7%B3%BB%E7%BB%9F.md) |
-| **06** | **AI多模态生成与智能体对话系统** | AI架构师会话（通用解耦插槽）、@图元切片模糊联想、四层载荷解耦、异步生图引擎、报文自愈恢复 | [进入阅读](06_AI多模态生成与智能体对话系统.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/GeminiUIForge/%E5%8A%9F%E8%83%BD%E8%AF%B4%E6%98%8E%E6%96%87%E6%A1%A3/06_AI%E5%A4%9A%E6%A8%A1%E6%80%81%E7%94%9F%E6%88%90%E4%B8%8E%E6%99%BA%E8%83%BD%E4%BD%93%E5%AF%B9%E8%AF%9D%E7%B3%BB%E7%BB%9F.md) |
-| **07** | **游戏工程管线与转译导出系统** | 游戏项目创建向导、专属工作台、HTML实时热预览、UIFactory 纯代码与切片导出管线 | [进入阅读](07_游戏工程管线与转译导出系统.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/GeminiUIForge/%E5%8A%9F%E8%83%BD%E8%AF%B4%E6%98%8E%E6%96%87%E6%A1%A3/07_%E6%B8%B8%E6%88%8F%E5%B7%A5%E7%A8%8B%E7%AE%A1%E7%BA%BF%E4%B8%8E%E8%BD%AC%E8%AF%91%E5%AF%BC%E5%87%BA%E7%B3%BB%E7%BB%9F.md) |
-| **08** | **全局设计系统与通用基础组件规范** | 五阶弹窗宽度体系（Tokens 440~1280dp）、强制封装组件注册表（AppMenu、Splitter、滚动条适配器、数值输入、Tooltip翻转）、单实体单文件红线 | [进入阅读](08_全局设计系统与通用基础组件规范.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/UIForge/%E5%8A%9F%E8%83%BD%E8%AF%B4%E6%98%8E%E6%96%87%E6%A1%A3/08_%E5%85%A8%E5%B1%80%E8%AE%BE%E8%AE%A1%E7%B3%BB%E7%BB%9F%E4%B8%8E%E9%80%9A%E7%94%A8%E5%9F%BA%E7%A1%80%E7%BB%84%E4%BB%B6%E8%A7%84%E8%8C%83.md) |
-| **09** | **三网协同调试与MCP服务中枢** | IDEA MCP（增量编译与断点取证）、Compose官方热重载（保活与原生重启）、18330业务MCP（语义树交互、整窗/局部高清截图）、双层回显铁律 | [进入阅读](09_三网协同调试与MCP服务中枢.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/UIForge/%E5%8A%9F%E8%83%BD%E8%AF%B4%E6%98%8E%E6%96%87%E6%A1%A3/09_%E4%B8%89%E7%BD%91%E5%8D%8F%E5%90%8C%E8%B0%83%E8%AF%95%E4%B8%8EMCP%E6%9C%8D%E5%8A%A1%E4%B8%AD%E6%9E%A2.md) |
+| **00** | **系统架构与功能图谱总览** | 五大工作台拓扑、工程路由机制、跨系统协同网络与全局质量铁律 | [进入阅读](00_architecture_overview.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/GeminiUIForge/docs/00_architecture_overview.md) |
+| **01** | **工程大厅与项目管理体系** | 网格卡片/列表视图、统一 UI Studio 路由、新建/导入导出、同名冲突仲裁、删除二次确认、目录安全定位 | [进入阅读](01_project_lobby_and_management.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/GeminiUIForge/docs/01_project_lobby_and_management.md) |
+| **02** | **外部文件只读隔离沙盒预览系统** | 外部 `.json`/`.md`/`UIFB .bin` 零污染只读沙盒、三栏界面还原、JSON DOM 树与 Markdown 标题大纲联动 | [进入阅读](02_external_sandbox_preview.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/GeminiUIForge/docs/02_external_sandbox_preview.md) |
+| **03** | **UI Studio独立工作台与切片排版系统** | 三栏响应式工作台、多视图页面管理、容器专属多Tab独立视口、T键8手柄变换、切片拖拽排版、属性检查器、AI架构师协同 | [进入阅读](03_ui_studio_workbench_and_layout.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/GeminiUIForge/docs/03_ui_studio_workbench_and_layout.md) |
+| **04** | **切片图集导入与透明图智能去背校对系统**| SpriteSheet解析、本地RemBG去背、600dp大窗体Task独立耗时卡片、连通岛微观吸附引擎（IoU与距离打分、双向修剪）、撤销重做 | [进入阅读](04_sprite_sheet_import_and_matting.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/GeminiUIForge/docs/04_sprite_sheet_import_and_matting.md) |
+| **05** | **素材资产管理与磁盘物理双向同步系统** | 树形文件夹层级、素材主键全量收敛为SHA-256 Hash、磁盘物理双向实时同步、冷启动双通道自愈扫描（孤儿图片收录） | [进入阅读](05_asset_library_and_disk_sync.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/GeminiUIForge/docs/05_asset_library_and_disk_sync.md) |
+| **06** | **AI多模态生成与智能体对话系统** | AI架构师会话（通用解耦插槽）、@图元切片模糊联想、四层载荷解耦、异步生图引擎、报文自愈恢复 | [进入阅读](06_ai_multimodal_and_agent_chat.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/GeminiUIForge/docs/06_ai_multimodal_and_agent_chat.md) |
+| **07** | **游戏工程管线与转译导出系统** | 游戏项目创建向导、专属工作台、HTML实时热预览、UIFactory 纯代码与切片导出管线 | [进入阅读](07_game_project_pipeline_and_export.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/GeminiUIForge/docs/07_game_project_pipeline_and_export.md) |
+| **08** | **全局设计系统与通用基础组件规范** | 五阶弹窗宽度体系（Tokens 440~1280dp）、强制封装组件注册表（AppMenu、Splitter、滚动条适配器、数值输入、Tooltip翻转）、单实体单文件红线 | [进入阅读](08_design_system_and_ui_components.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/GeminiUIForge/docs/08_design_system_and_ui_components.md) |
+| **09** | **三网协同调试与MCP服务中枢** | IDEA MCP（增量编译与断点取证）、Compose官方热重载（保活与原生重启）、18330业务MCP（语义树交互、整窗/局部高清截图）、双层回显铁律 | [进入阅读](09_mcp_debugging_and_hot_reload.md) | [本地直达](http://localhost:1234/D/WorkSpace/Idea/Kotlin/GeminiUIForge/docs/09_mcp_debugging_and_hot_reload.md) |
+
+---
+
+## 📦 通用 UI 组件速查分册矩阵 (`docs/components/`)
+
+按业务领域拆分的公共基础组件速查手册（含精确 `@Composable` 签名、枚举定义与强约束）：
+
+| 编号 | 分册文件名 | 涵盖核心组件 (`com.uiforge.ui.*`) | 相对跳转 |
+| :---: | :--- | :--- | :---: |
+| **01** | `buttons_and_menus` | `AppButton`、`AppIconButton`、`AppMenu`、`AppDropdownMenu`、`AppDropdownSelect`、`AppSubMenu`、`AppMenuItemRow`、`AppMenuSectionHeader`、`CursorMenuAnchor` | [进入阅读](components/01_buttons_and_menus.md) |
+| **02** | `inputs_and_inspectors` | `DropdownInputField`、`SelectAllOutlinedTextField`、`NumberOutlinedTextField`、`AppSearchField`、`ColorPickerField`、`TextStyleToolbar`、`InspectorPropRow`、`InspectorSectionHeader`、`InspectorCheckboxRow`、`InspectorSegmentedIconGroup`、`SettingItemRow` | [进入阅读](components/02_inputs_and_inspectors.md) |
+| **03** | `dialogs_and_feedback` | `AppDraggableDialog`、`AppDraggableAlertDialog`、`AppDialogHeader`、`DraggableDialogState`、`AppConfirmDialog`、`executeConfirmedAction`、`AppCrashDialog`、`Toast`、`Modifier.tip` / `GlobalTooltipHost` | [进入阅读](components/03_dialogs_and_feedback.md) |
+| **04** | `layout_scroll_and_topbar` | `VerticalSplitter`、`HorizontalSplitter`、`VerticalScrollbarAdapter`、`HorizontalScrollbarAdapter`、`ScrollEdgeNavConfig`、`AppTopBar`、`TopBarItem`、`TopBarPipelineHelper`、`SystemResourceCapsule`、`AppFocusCoordinator` | [进入阅读](components/04_layout_scroll_and_topbar.md) |
+| **05** | `markdown_and_ai_chat` | `AppMarkdown`、`AppMarkdownCodeBlock`、`RenderStyledText`、`CommonChatStudioContent`、`CommonChatStudioDialog`、`CommonChatStudioConfig`、`CommonModelSelectionMenu`、`CommonThinkingLevelSelector`、`CommonSkillSelectionMenu`、`MentionDropdownPanel` | [进入阅读](components/05_markdown_and_ai_chat.md) |
+
+---
+
+## 🛡️ 工程强约束规范集 (`docs/rules/`)
+
+面向编码与交付校验的按需加载高密度工程契约（由 `AGENTS.md` 按场景路由）：
+
+| 规范文件 | 适用场景与核心约束 | 相对跳转 |
+| :--- | :--- | :---: |
+| `ui-design-contract.md` | Compose UI 设计系统、颜色/字号/间距 Tokens、单实体单文件、公共组件强制复用红线与 I18n | [进入阅读](rules/ui-design-contract.md) |
+| `architecture-invariants.md` | UI Studio 工程架构、图元树坐标系、画布 8 手柄、AI 四层载荷与统一工具域契约 | [进入阅读](rules/architecture-invariants.md) |
+| `build-release-notes.md` | Gradle 依赖、版本生成 (`ProjectConfig`)、GitHub Actions CI、Android 签名与环境脚本 | [进入阅读](rules/build-release-notes.md) |
 
 ---
 
@@ -77,15 +104,15 @@
 若您正在处理特定研发或排查任务，可参考以下场景入口一键跳转：
 
 - ❓ **如何解决透明切片去背后吸附偏大或吞噬隔壁图元？**  
-  👉 请直接进入：[04_切片图集导入与透明图智能去背校对系统 - 核心算法解析](04_切片图集导入与透明图智能去背校对系统.md#3-透明底图各向独立连通岛智能吸附引擎-smartedgesnapper)
+  👉 请直接进入：[04_切片图集导入与透明图智能去背校对系统 - 核心算法解析](04_sprite_sheet_import_and_matting.md#4-透明底图各向独立连通岛智能吸附引擎-smartedgesnapper)
 - ❓ **为什么素材重命名后画布图元仍然能精准显示不丢图？**  
-  👉 请直接进入：[05_素材资产管理与磁盘物理双向同步系统 - Hash唯一主键闭环](05_素材资产管理与磁盘物理双向同步系统.md#1-素材资源唯一标识统归为-hash-闭环体系)
+  👉 请直接进入：[05_素材资产管理与磁盘物理双向同步系统 - Hash唯一主键闭环](05_asset_library_and_disk_sync.md#1-素材资源唯一标识统归为-hash-闭环体系)
 - ❓ **双击画布容器后如何进入独立标签页进行深层子图元微观排版？**  
-  👉 请直接进入：[03_UI_Studio独立工作台与切片排版系统 - 独立视口多Tab体系](03_UI_Studio独立工作台与切片排版系统.md#3-多标签独立视口画布系统-viewport-tabs--active-container)
+  👉 请直接进入：[03_UI_Studio独立工作台与切片排版系统 - 独立视口多Tab体系](03_ui_studio_workbench_and_layout.md#3-多标签独立视口画布系统-viewport-tabs--active-container)
 - ❓ **为什么弹窗宽度严禁随意写死 800dp？标准宽度有哪些？**  
-  👉 请直接进入：[08_全局设计系统与通用基础组件规范 - 五阶弹窗Tokens体系](08_全局设计系统与通用基础组件规范.md#1-五阶标准弹窗宽度-tokens-体系)
+  👉 请直接进入：[08_全局设计系统与通用基础组件规范 - 五阶弹窗Tokens体系](08_design_system_and_ui_components.md#1-五阶标准弹窗宽度-tokens-体系)
 - ❓ **代码修改后如何利用局部增量编译与 Compose 热重载秒级生效？**  
-  👉 请直接进入：[09_三网协同调试与MCP服务中枢 - 官方三级生效标准](09_三网协同调试与MCP服务中枢.md#2-第二梯队compose-官方专属热重载体系-compose-hot-reload_)
+  👉 请直接进入：[09_三网协同调试与MCP服务中枢 - 官方三级生效标准](09_mcp_debugging_and_hot_reload.md#2-第二梯队compose-官方专属热重载体系-compose-hot-reload_)
 
 ---
 

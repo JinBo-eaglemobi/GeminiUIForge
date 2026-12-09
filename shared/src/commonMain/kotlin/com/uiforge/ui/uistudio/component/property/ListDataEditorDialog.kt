@@ -1,0 +1,499 @@
+package com.uiforge.ui.uistudio.component.property
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.PlaylistAdd
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.uiforge.model.ui.BlockProperties
+import com.uiforge.ui.component.AppIconButton
+import com.uiforge.ui.component.AppIconButtonTier
+import com.uiforge.ui.component.AppIconButtonVariant
+import com.uiforge.ui.component.DropdownInputField
+import com.uiforge.ui.component.SelectAllOutlinedTextField
+import com.uiforge.ui.component.dialog.AppDialogHeader
+import com.uiforge.ui.component.dialog.AppDraggableDialog
+import com.uiforge.ui.component.dialog.rememberDraggableDialogState
+import com.uiforge.ui.theme.LocalAppSpacing
+import org.jetbrains.compose.resources.stringResource
+import uiforge.composeapp.generated.resources.Res
+import uiforge.composeapp.generated.resources.list_data_col_icon
+import uiforge.composeapp.generated.resources.list_data_col_name
+import uiforge.composeapp.generated.resources.list_data_col_selected_icon
+import uiforge.composeapp.generated.resources.list_data_col_selected_title
+import uiforge.composeapp.generated.resources.list_data_col_title
+import uiforge.composeapp.generated.resources.list_data_col_url
+
+/**
+ * 列表数据编辑器 (ListDataEditorDialog) - 单表全功能编辑 + 自适应可拖拽弹窗
+ *
+ * 核心特性：
+ * 1. 采用项目中成熟的 AppDraggableDialog，全屏 BoxWithConstraints 动态自适应屏幕宽高（默认占 88% 宽度与 82% 高度）；
+ * 2. 彻底取消右侧重复列检查器，所有字段（资源、名称、标题、选中标题、图标、选中图标）全部在主数据列表中单表内联编辑；
+ * 3. 单元格采用「可敲键盘手动输入 + 可下拉点选」复合输入框，并支持从左侧视图树/素材库拖拽切片或页面到对应单元格自动填入；
+ * 4. 具备「保存」（提交并关闭）、「应用」（实时应用不关闭窗口）与「取消」（丢弃修改关闭）完整操作流水线。
+ */
+@Composable
+fun ListDataEditorDialog(
+    initialItems: List<BlockProperties.ListItemData>,
+    defaultItem: String,
+    availablePages: List<String>,
+    availableAssetPaths: List<String>,
+    draggedPageId: String? = null,
+    draggedAssetHash: String? = null,
+    dragCursorPosition: Offset? = null,
+    onConfirm: (List<BlockProperties.ListItemData>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val spacing = LocalAppSpacing.current
+    val items = remember { mutableStateListOf<BlockProperties.ListItemData>().apply { addAll(initialItems) } }
+    var selectedRowIndex by remember { mutableStateOf(if (initialItems.isNotEmpty()) 0 else -1) }
+    val listState = rememberLazyListState()
+    val draggableState = rememberDraggableDialogState()
+
+    val horizontalScrollState = rememberScrollState()
+
+    // 自动修正选中行边界
+    LaunchedEffect(items.size) {
+        if (items.isEmpty()) {
+            selectedRowIndex = -1
+        } else if (selectedRowIndex !in items.indices) {
+            selectedRowIndex = items.lastIndex
+        }
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        // 全局集中挂载在 UIStudioDialogHost 后，拥有整屏视口；
+        // 按照 70% 视口宽度占比呈现，高度占 85%，兼顾视觉紧凑与工作区背景透视
+        val targetWidth = (maxWidth * 0.70f).coerceAtLeast(860.dp)
+        val targetHeight = (maxHeight * 0.85f).coerceIn(520.dp, 960.dp)
+
+        AppDraggableDialog(
+            onDismissRequest = onDismiss,
+            state = draggableState
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 6.dp,
+                modifier = Modifier.size(targetWidth, targetHeight)
+            ) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // 1. 顶部标题栏 + 拖拽抓手 + 工具栏
+                    AppDialogHeader(
+                        title = "编辑列表数据",
+                        state = draggableState,
+                        onClose = onDismiss,
+                        leftActions = {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AppIconButton(
+                                    onClick = {
+                                        val newItem = BlockProperties.ListItemData(
+                                            url = defaultItem.ifBlank { availablePages.firstOrNull().orEmpty() },
+                                            name = "item_${items.size + 1}"
+                                        )
+                                        items.add(newItem)
+                                        selectedRowIndex = items.lastIndex
+                                    },
+                                    imageVector = Icons.Default.Add,
+                                    tooltip = "添加项",
+                                    tier = AppIconButtonTier.STANDARD,
+                                    variant = AppIconButtonVariant.GHOST
+                                )
+                                AppIconButton(
+                                    onClick = {
+                                        val baseCount = items.size
+                                        val fillUrl = defaultItem.ifBlank { availablePages.firstOrNull().orEmpty() }
+                                        for (i in 1..5) {
+                                            items.add(BlockProperties.ListItemData(url = fillUrl, name = "item_${baseCount + i}"))
+                                        }
+                                        selectedRowIndex = items.lastIndex
+                                    },
+                                    imageVector = Icons.Default.PlaylistAdd,
+                                    tooltip = "添加多项",
+                                    tier = AppIconButtonTier.STANDARD,
+                                    variant = AppIconButtonVariant.GHOST
+                                )
+                                AppIconButton(
+                                    onClick = {
+                                        if (selectedRowIndex in items.indices) {
+                                            val removedIdx = selectedRowIndex
+                                            items.removeAt(removedIdx)
+                                            selectedRowIndex = if (items.isEmpty()) -1 else (removedIdx - 1).coerceAtLeast(0)
+                                        }
+                                    },
+                                    imageVector = Icons.Default.Delete,
+                                    tooltip = "删除",
+                                    enabled = selectedRowIndex in items.indices,
+                                    tier = AppIconButtonTier.STANDARD,
+                                    variant = AppIconButtonVariant.GHOST
+                                )
+                                AppIconButton(
+                                    onClick = {
+                                        val idx = selectedRowIndex
+                                        if (idx > 0) {
+                                            val item = items.removeAt(idx)
+                                            items.add(idx - 1, item)
+                                            selectedRowIndex = idx - 1
+                                        }
+                                    },
+                                    imageVector = Icons.Default.KeyboardArrowUp,
+                                    tooltip = "上移",
+                                    enabled = selectedRowIndex > 0 && items.isNotEmpty(),
+                                    tier = AppIconButtonTier.STANDARD,
+                                    variant = AppIconButtonVariant.GHOST
+                                )
+                                AppIconButton(
+                                    onClick = {
+                                        val idx = selectedRowIndex
+                                        if (idx >= 0 && idx < items.lastIndex) {
+                                            val item = items.removeAt(idx)
+                                            items.add(idx + 1, item)
+                                            selectedRowIndex = idx + 1
+                                        }
+                                    },
+                                    imageVector = Icons.Default.KeyboardArrowDown,
+                                    tooltip = "下移",
+                                    enabled = selectedRowIndex >= 0 && selectedRowIndex < items.lastIndex,
+                                    tier = AppIconButtonTier.STANDARD,
+                                    variant = AppIconButtonVariant.GHOST
+                                )
+                                AppIconButton(
+                                    onClick = {
+                                        items.clear()
+                                        selectedRowIndex = -1
+                                    },
+                                    imageVector = Icons.Default.Clear,
+                                    tooltip = "清空全部",
+                                    enabled = items.isNotEmpty(),
+                                    tier = AppIconButtonTier.STANDARD,
+                                    variant = AppIconButtonVariant.GHOST
+                                )
+                            }
+                        }
+                    )
+
+                    // 2. 表头与数据表格（自适应撑满父级宽度；当窗口过小时通过 horizontalScroll 安全横向滚动）
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = spacing.medium, vertical = spacing.small)
+                    ) {
+                        val minTableWidth = 1140.dp
+                        val actualTableWidth = maxOf(minTableWidth, maxWidth)
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .horizontalScroll(horizontalScrollState)
+                                .width(actualTableWidth)
+                        ) {
+                            // 表头
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small)
+                                    .padding(vertical = spacing.small, horizontal = spacing.extraSmall),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "#",
+                                    modifier = Modifier.width(44.dp),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = stringResource(Res.string.list_data_col_url),
+                                    modifier = Modifier.weight(1.8f).padding(horizontal = 4.dp),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = stringResource(Res.string.list_data_col_name),
+                                    modifier = Modifier.weight(1.2f).padding(horizontal = 4.dp),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = stringResource(Res.string.list_data_col_title),
+                                    modifier = Modifier.weight(1.4f).padding(horizontal = 4.dp),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = stringResource(Res.string.list_data_col_selected_title),
+                                    modifier = Modifier.weight(1.4f).padding(horizontal = 4.dp),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = stringResource(Res.string.list_data_col_icon),
+                                    modifier = Modifier.weight(1.6f).padding(horizontal = 4.dp),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = stringResource(Res.string.list_data_col_selected_icon),
+                                    modifier = Modifier.weight(1.6f).padding(horizontal = 4.dp),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+
+                            Spacer(Modifier.height(spacing.extraSmall))
+
+                            if (items.isEmpty()) {
+                                Box(
+                                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "列表数据为空，请点击上方工具栏「+」添加项目",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                    )
+                                }
+                            } else {
+                                LazyColumn(
+                                    state = listState,
+                                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    itemsIndexed(items) { index, item ->
+                                        val isSelected = index == selectedRowIndex
+                                        val rowBg = if (isSelected) {
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
+                                        } else if (index % 2 == 1) {
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f)
+                                        } else {
+                                            androidx.compose.ui.graphics.Color.Transparent
+                                        }
+
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .background(rowBg, MaterialTheme.shapes.extraSmall)
+                                                .border(
+                                                    width = if (isSelected) 1.dp else 0.dp,
+                                                    color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else androidx.compose.ui.graphics.Color.Transparent,
+                                                    shape = MaterialTheme.shapes.extraSmall
+                                                )
+                                                .clickable { selectedRowIndex = index }
+                                                .padding(vertical = 3.dp, horizontal = spacing.extraSmall),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            // 序号
+                                            Text(
+                                                text = "${index + 1}",
+                                                modifier = Modifier.width(44.dp),
+                                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal),
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                textAlign = TextAlign.Center
+                                            )
+
+                                            // 资源 (url) - 可键盘输入 + 可下拉选择 + 可从视图面板拖入页面
+                                            Box(modifier = Modifier.weight(1.8f).padding(horizontal = 2.dp)) {
+                                                DropdownInputField(
+                                                    value = item.url,
+                                                    onValueChange = { newUrl ->
+                                                        items[index] = item.copy(url = newUrl)
+                                                    },
+                                                    items = availablePages,
+                                                    onItemSelected = { selectedPage ->
+                                                        items[index] = item.copy(url = selectedPage)
+                                                    },
+                                                    itemLabel = { it },
+                                                    isSelected = { it == item.url },
+                                                    compactCell = true,
+                                                    draggedValue = draggedPageId,
+                                                    dragCursorPosition = dragCursorPosition,
+                                                    onDropValue = { droppedUrl ->
+                                                        items[index] = item.copy(url = droppedUrl)
+                                                    },
+                                                    showClearButton = false,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                            }
+
+                                            // 名称 (name) - 纯文本输入
+                                            Box(modifier = Modifier.weight(1.2f).padding(horizontal = 2.dp)) {
+                                                SelectAllOutlinedTextField(
+                                                    value = item.name,
+                                                    onValueChange = { newName ->
+                                                        items[index] = item.copy(name = newName)
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth().height(32.dp),
+                                                    singleLine = true,
+                                                    textStyle = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
+                                                )
+                                            }
+
+                                            // 标题 (title) - 纯文本输入
+                                            Box(modifier = Modifier.weight(1.4f).padding(horizontal = 2.dp)) {
+                                                SelectAllOutlinedTextField(
+                                                    value = item.title,
+                                                    onValueChange = { newTitle ->
+                                                        items[index] = item.copy(title = newTitle)
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth().height(32.dp),
+                                                    singleLine = true,
+                                                    textStyle = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
+                                                )
+                                            }
+
+                                            // 选中时标题 (selectedTitle) - 纯文本输入
+                                            Box(modifier = Modifier.weight(1.4f).padding(horizontal = 2.dp)) {
+                                                SelectAllOutlinedTextField(
+                                                    value = item.selectedTitle,
+                                                    onValueChange = { newSelectedTitle ->
+                                                        items[index] = item.copy(selectedTitle = newSelectedTitle)
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth().height(32.dp),
+                                                    singleLine = true,
+                                                    textStyle = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp)
+                                                )
+                                            }
+
+                                            // 图标 (icon) - 可键盘输入 + 可下拉选择 + 可从素材库拖入切片
+                                            Box(modifier = Modifier.weight(1.6f).padding(horizontal = 2.dp)) {
+                                                DropdownInputField(
+                                                    value = item.icon,
+                                                    onValueChange = { newIcon ->
+                                                        items[index] = item.copy(icon = newIcon)
+                                                    },
+                                                    items = availableAssetPaths,
+                                                    onItemSelected = { selectedAsset ->
+                                                        items[index] = item.copy(icon = selectedAsset)
+                                                    },
+                                                    itemLabel = { it },
+                                                    isSelected = { it == item.icon },
+                                                    compactCell = true,
+                                                    draggedValue = draggedAssetHash,
+                                                    dragCursorPosition = dragCursorPosition,
+                                                    onDropValue = { droppedAsset ->
+                                                        items[index] = item.copy(icon = droppedAsset)
+                                                    },
+                                                    showClearButton = false,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                            }
+
+                                            // 选中时图标 (selectedIcon) - 可键盘输入 + 可下拉选择 + 可从素材库拖入切片
+                                            Box(modifier = Modifier.weight(1.6f).padding(horizontal = 2.dp)) {
+                                                DropdownInputField(
+                                                    value = item.selectedIcon,
+                                                    onValueChange = { newSelectedIcon ->
+                                                        items[index] = item.copy(selectedIcon = newSelectedIcon)
+                                                    },
+                                                    items = availableAssetPaths,
+                                                    onItemSelected = { selectedAsset ->
+                                                        items[index] = item.copy(selectedIcon = selectedAsset)
+                                                    },
+                                                    itemLabel = { it },
+                                                    isSelected = { it == item.selectedIcon },
+                                                    compactCell = true,
+                                                    draggedValue = draggedAssetHash,
+                                                    dragCursorPosition = dragCursorPosition,
+                                                    onDropValue = { droppedAsset ->
+                                                        items[index] = item.copy(selectedIcon = droppedAsset)
+                                                    },
+                                                    showClearButton = false,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 3. 底部操作按钮栏
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                            .padding(horizontal = spacing.medium, vertical = spacing.small),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = onDismiss) {
+                            Text("取消")
+                        }
+                        Spacer(Modifier.width(spacing.small))
+                        Button(
+                            onClick = { onConfirm(items.toList()) }
+                        ) {
+                            Text("应用")
+                        }
+                        Spacer(Modifier.width(spacing.small))
+                        Button(
+                            onClick = {
+                                onConfirm(items.toList())
+                                onDismiss()
+                            }
+                        ) {
+                            Text("保存")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

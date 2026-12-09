@@ -2,7 +2,7 @@
 
 > **模块归属**：三网协同调试体系、业务 MCP（端口 18330）、Compose 官方热重载与 IntelliJ IDEA MCP  
 > **文档定位**：全自主研发闭环、毫秒级增量编译、保活热重载、实机语义交互与物理窗口二元截图审查体系  
-> **页面导航**：[返回总览目录](README.md) · [上一章：08 全局设计系统与通用基础组件规范](08_全局设计系统与通用基础组件规范.md)
+> **页面导航**：[返回总览目录](README.md) · [上一章：08 全局设计系统与通用基础组件规范](08_design_system_and_ui_components.md)
 
 ---
 
@@ -19,11 +19,12 @@
 ├─────────────────┼────────────────────┼─────────────────────────────────┤
 │ - 文件精准定位   │ - 纯 UI 秒级热替换 │ - 运行时状态探测                │
 │ - 毫秒级增量编译 │   (reload)         │ - 动态语义树查询                │
-│   (build_project│ - 状态零杀重置     │   (get_semantic_tree)           │
-│   filesToRebuild)│   (reset_ui)       │ - 拟人化事件分发                │
-│ - 语法 0 报错初筛│ - 官方原生极速重启 │   (click_ui_node)               │
-│ - 运行时断点取证 │   (restart 3~5s)   │ - 实机二元高清截图              │
-│   (xdebug_*)    │ - 严禁滥杀保活铁律 │   (capture_ui_snapshot)         │
+│ - 语法 0 报错初筛│ - 官方原生极速重启 │   (get_runtime_status)          │
+│   (get_file_     │   (restart 3~5s)   │ - 排版与资产工具链              │
+│    problems)     │ - 严禁滥杀保活铁律 │   (edit_view_layout 等)         │
+│ - 运行时断点取证 │ - 动态语义树与交互 │ - 实机二元离屏高清截图          │
+│   (xdebug_*)     │   (get_semantic_tree│   (capture_ui_snapshot)         │
+│                  │   / click / type_text)│                               │
 └─────────────────┴────────────────────┴─────────────────────────────────┘
 ```
 
@@ -67,9 +68,10 @@
 - **运行态工作区实时感知 (`get_runtime_status`)**：
   - 除返回软件版本与 API 凭证脱敏状态外，实时通过 `McpUiActionPipeline` 暴露 `activeWorkspace` 对象；
   - 涵盖当前活跃工作区模式（`UI_STUDIO`）、工程名（`projectName`）、当前活动视图与分辨率、当前页面被选中的元素组件（`selectedBlock` 及其内部子组件 `children` 的 ID/类型/宽高摘要）以及当前激活容器视口（`activeContainer`），供 AI 自主调用工具查询，零上下文注入污染；
-- **Compose 动态语义感知与拟人化交互**：
-  - 调用 `get_semantic_tree` 实时获取运行中 UI 的原生无障碍语义树；
-  - 杜绝硬编码易失性数字 Node ID，动态检索文本与特征后调用 `click_ui_node` / `set_ui_input_text` 进行真实事件分发；
+- **Compose 动态语义感知与拟人化交互（由 `compose-hot-reload` 提供）**：
+  - 调用 `compose-hot-reload_get_semantic_tree` 实时获取运行中 UI 的原生无障碍语义树（含 `isPopup` 浮层弹窗节点与精确 `bounds`）；
+  - 杜绝硬编码易失性数字 Node ID，动态检索文本与特征后调用 `compose-hot-reload_click` / `compose-hot-reload_long_click` / `compose-hot-reload_type_text` / `compose-hot-reload_scroll` 进行真实事件分发；
+  - 注：`ui-forge`（18330）已剥离通用 UI 树点击工具，专职提供 `get_runtime_status`、业务排版/资产工具链及离屏截图 `capture_ui_snapshot`（在 `click` 触发弹层后，先调用 `compose-hot-reload_get_semantic_tree` 确认 `isPopup` 节点已渲染就绪再截图，即可完整捕获包含下拉菜单/弹窗在内的离屏画面）。
 - **实机物理窗口审查与二元截图铁律 (Dual-Mode Visual Inspection)**：
   - **微观组件对齐特写**：单图元、按键或切片校准时，截取目标局部区域并外扩 32~48px 呼吸边距，呈现 1:1 细节；
   - **宏观工作台全景审查**：涉及三栏布局、标签页联动、画布视口全景时，必须截取整窗大图；
@@ -105,11 +107,11 @@
 
 三网协同中枢是整个 UI Forge 项目所有业务模块的研发运行与测试底座：
 - **全业务模块热更与验证闭环**：
-  无论是 [01 工程大厅](01_工程大厅与项目管理体系.md)、[03 UI Studio独立工作台](03_UI_Studio独立工作台与切片排版系统.md)、[04 切片图集校对](04_切片图集导入与透明图智能去背校对系统.md)、[05 素材资产管理](05_素材资产管理与磁盘物理双向同步系统.md)、[06 AI多模态生成](06_AI多模态生成与智能体对话系统.md)、[07 游戏工程管线](07_游戏工程管线与转译导出系统.md) 还是 [08 全局设计系统](08_全局设计系统与通用基础组件规范.md)，任何代码修改均必须通过 IDEA MCP 的 `idea_get_file_problems` / `idea_build_project` 进行单/多文件静态检查与局部增量编译，随后通过 Compose 官方热重载秒级生效，杜绝全量 Gradle 冗长构建；
+  无论是 [01 工程大厅](01_project_lobby_and_management.md)、[03 UI Studio独立工作台](03_ui_studio_workbench_and_layout.md)、[04 切片图集校对](04_sprite_sheet_import_and_matting.md)、[05 素材资产管理](05_asset_library_and_disk_sync.md)、[06 AI多模态生成](06_ai_multimodal_and_agent_chat.md)、[07 游戏工程管线](07_game_project_pipeline_and_export.md) 还是 [08 全局设计系统](08_design_system_and_ui_components.md)，任何代码修改均必须通过 IDEA MCP 的 `idea_get_file_problems` / `idea_build_project` 进行单/多文件静态检查与局部增量编译，随后通过 Compose 官方热重载秒级生效，杜绝全量 Gradle 冗长构建；
 - **业务 MCP 工具中枢契约**：
-  业务 MCP (18330) 暴露的所有工具（包括模板提取、用户通知、节点交互等）均统一挂载在 [06 分册中定义的 ToolHub 单例中枢](06_AI多模态生成与智能体对话系统.md) 中，遵循中立的 `ToolDefinition` 协议；
+  业务 MCP (18330) 暴露的所有工具（包括模板提取、用户通知、节点交互等）均统一挂载在 [06 分册中定义的 ToolHub 单例中枢](06_ai_multimodal_and_agent_chat.md) 中，遵循中立的 `ToolDefinition` 协议；
 - **实机视觉审查与回显闭环**：
-  截取的窗口图片直接内嵌渲染于 AI 对话与工程日志中，为 [04 分册中的去背与吸附校对](04_切片图集导入与透明图智能去背校对系统.md) 以及 [03 分册中的 UI Studio 画布排版](03_UI_Studio独立工作台与切片排版系统.md) 提供了 100% 真实透明的物理事实依据。
+  截取的窗口图片直接内嵌渲染于 AI 对话与工程日志中，为 [04 分册中的去背与吸附校对](04_sprite_sheet_import_and_matting.md) 以及 [03 分册中的 UI Studio 画布排版](03_ui_studio_workbench_and_layout.md) 提供了 100% 真实透明的物理事实依据。
 
 ---
 
@@ -122,4 +124,4 @@
 
 ---
 
-> 📖 **全书导航**：[返回总览目录](README.md) · [上一章：08 全局设计系统与通用基础组件规范](08_全局设计系统与通用基础组件规范.md)
+> 📖 **全书导航**：[返回总览目录](README.md) · [上一章：08 全局设计系统与通用基础组件规范](08_design_system_and_ui_components.md)

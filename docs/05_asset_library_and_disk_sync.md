@@ -2,7 +2,7 @@
 
 > **模块归属**：`UIAssetLibrary`（素材库与资产管理中枢）  
 > **文档定位**：树形素材目录、基于 Hash 的不可变资产主键契约、物理磁盘双向同步与孤儿切片冷启自愈  
-> **快速跳转**：[返回总览目录](README.md) · [上一章：04 切片图集导入与透明图智能去背校对系统](04_切片图集导入与透明图智能去背校对系统.md) · [下一章：06 AI多模态生成与智能体对话系统](06_AI多模态生成与智能体对话系统.md)
+> **快速跳转**：[返回总览目录](README.md) · [上一章：04 切片图集导入与透明图智能去背校对系统](04_sprite_sheet_import_and_matting.md) · [下一章：06 AI多模态生成与智能体对话系统](06_ai_multimodal_and_agent_chat.md)
 
 ---
 
@@ -146,7 +146,7 @@
   - `ListAssetsTool` 与 `GetAssetsTool` 均注册于 AI 核心暴露集（`ToolExposurePolicy.CORE_TOOL_NAMES`）；
   - 同时在通用素材管理工具 `ManageAssetLibraryTool` 中扩充 `action = "get_assets"`，实现 MCP 客户端与大模型对话双通道无缝调用。
 
-### 8. Base64 图片受控落盘素材库与双重限制防御体系 (SaveImageToAssetLibraryTool)
+### 7. Base64 图片受控落盘素材库与双重限制防御体系 (SaveImageToAssetLibraryTool)
 - **工具名称**：`save_image_to_asset_library`
 - **定位与职责**：
   专职且仅负责将内存或会话中的图片 Base64 数据持久化写入项目素材库（`templates/{projectName}/assets/image/{folder}/{fileName}.{ext}`），并自动登记资产账本（`asset_library.json`）。工具彻底剥离图元装配与画布修改旁路，杜绝静默篡改画布。
@@ -193,9 +193,9 @@
 └─────────────────────────────────┘                   └─────────────────────────────┘
 ```
 
-1. **与 UI Studio 画布联动**：作为画布图元的数据供给源，提供切片预览并实时响应图元添加，详见[03 UI Studio独立工作台与切片排版系统](03_UI_Studio独立工作台与切片排版系统.md)；
-2. **与切片导入校对弹窗联动**：接收[04 切片图集导入与透明图智能去背校对系统](04_切片图集导入与透明图智能去背校对系统.md)校对、去背完成后的批量入库派发，生成资产条目；
-3. **与全局基础设计组件联动**：删除切片时的二次警示弹窗遵循[08 全局设计系统与通用基础组件规范](08_全局设计系统与通用基础组件规范.md)中的 AppConfirmDialog 规范与破坏性操作安全红线；
+1. **与 UI Studio 画布联动**：作为画布图元的数据供给源，提供切片预览并实时响应图元添加，详见[03 UI Studio独立工作台与切片排版系统](03_ui_studio_workbench_and_layout.md)；
+2. **与切片导入校对弹窗联动**：接收[04 切片图集导入与透明图智能去背校对系统](04_sprite_sheet_import_and_matting.md)校对、去背完成后的批量入库派发，生成资产条目；
+3. **与全局基础设计组件联动**：删除切片时的二次警示弹窗遵循[08 全局设计系统与通用基础组件规范](08_design_system_and_ui_components.md)中的 AppConfirmDialog 规范与破坏性操作安全红线；
 4. **与外部文件管理器联动**：支持右键任意素材或文件夹“在资源管理器中安全定位”。
 
 ---
@@ -210,5 +210,5 @@
 
 ---
 
-> **导航**：[返回总览目录](README.md) · [上一章：04 切片图集导入与透明图智能去背校对系统](04_切片图集导入与透明图智能去背校对系统.md) · [下一章：06 AI多模态生成与智能体对话系统](06_AI多模态生成与智能体对话系统.md)
+> **导航**：[返回总览目录](README.md) · [上一章：04 切片图集导入与透明图智能去背校对系统](04_sprite_sheet_import_and_matting.md) · [下一章：06 AI多模态生成与智能体对话系统](06_ai_multimodal_and_agent_chat.md)
 

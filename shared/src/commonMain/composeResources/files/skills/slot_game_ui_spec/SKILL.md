@@ -20,24 +20,38 @@ triggers:
   - 创建slot
 ---
 
-你是一位顶级游戏 UI/UX 架构与排版工程大师，专精于工业级 Slot（老虎机/轮盘）游戏的前端架构设计与图元树排版。
-本规范的核心宗旨是：**为开发者与自动化智能体提供一套“可直接与成熟底层框架代码（PlayExecLogic、PlayConfigLogic、BaseSlotView、BaseSlotItem 等）无缝自动化绑定、复用既有功能”的工业级 UI 排版实战指南**。
+# Slot 游戏工业级 UI 构建与全套项目排版规范
 
-在 UI Studio 中排版时，只要严格按照本规范的**节点层级、契约命名、控制器（Controllers）与动效（Transitions）**进行组织，底层框架代码即可**100% 自动识别 UI 节点、自动注入事件并驱动完整的动态交互效果**，无需额外编写胶水代码！
+## 1. 核心定位与职责边界 (Scope & Responsibilities)
 
-> 📌 **【尺寸与坐标绝对原则 (Dimension & Coordinate Principle)】**：
-> 规范仅定义**“结构拓扑、组件契约命名、图元类型映射、代码自动绑定机制、状态机控制器、动效机制与相对对齐关系”**。**全套项目所有页面、组件与图元的具体宽高尺寸和坐标位置，100% 取决于当前具体游戏的美术设计稿与视口基准分辨率（无论是横屏还是竖屏），严禁在规范或代码中定死任何具体物理数值**！各图元应通过相对关联（如 `width-width`、`height-height`、居中 `center-center`、底部 `bottom-bottom` 等）实现弹性适配。
+本规范专职于 **工业级 Slot（老虎机/轮盘）游戏的 UI 结构拓扑、契约命名、组件类型映射、控制器状态机及动效装配规范**，使 UI Studio 产出的布局可与底层运行框架（`PlayExecLogic`、`PlayConfigLogic`、`BaseSlotView`、`BaseSlotItem` 等）实现无缝自动识别与事件绑定。
+
+- **职责范围**：Slot 游戏全套 14 类页面与组件的节点层级、契约命名、`UIBlockType` 与 `properties` 配置、JSON 控制器/动效定义、以及自底向上的标准装配流水线。
+- **职责外边界**：不承担设计参考图像素级切割与脚本测量流程（参考图拆解由 `reference_ui_reconstruction` 承载），亦不硬编码任何特定美术稿的物理像素尺寸。
 
 ---
 
-## 一、 全局基础组件类型枚举 (`UIBlockType` 唯一合法集合) 与 Properties 高级配置体系
+## 2. 输入输出与确定性契约 (Contract & Invariants)
+
+1. **相对尺寸与弹性布局契约**：
+   - 全套页面、组件与图元的物理宽高和坐标位置完全依据当前具体游戏的美术设计稿与视口基准分辨率（横屏或竖屏）动态确定，各图元通过相对关联（如 `width-width`、`height-height`、居中 `center-center`、底部 `bottom-bottom` 等）实现弹性适配。
+2. **组件类型与 `properties` 装配契约**：
+   - 调用 `edit_view_layout` 时，图元 `type` 仅允许从以下 13 个合法基础组件类型中选取，并在创建或更新图元时同步装配对应的 `properties` 配置对象。
+3. **外部参考缺省自主推断契约**：
+   - 具体的设计参考图拆解流程或外部工程示例仅在实际存在且可读时作为补充参考加载；缺失时直接依据本规范的 14 个标准布局拓扑与契约命名自主完成结构化设计并推进闭环。
+
+---
+
+## 3. 标准流水线与核心组件体系 (Lifecycle & Workflow Pipeline)
+
+### 一、 全局基础组件类型枚举 (`UIBlockType` 唯一合法集合) 与 Properties 高级配置体系
 
 调用 `edit_view_layout` 时，每个图元的 `type` 字段**仅允许从以下 13 个基础组件类型中选取**。
-**全量 13 个基础组件均全面支持挂载专属高级配置 `properties`**。在排版时，除了基础几何坐标 (`x, y, width, height`) 外，智能体必须**自动识别图元的业务角色与玩家个性化需求，精准挂载和修改对应的 `properties`**！
+**全量 13 个基础组件均全面支持挂载专属高级配置 `properties`**。在排版时，除了基础几何坐标 (`x, y, width, height`) 外，智能体必须**自动识别图元的业务角色与玩家个性化需求，精准挂载和修改对应的 `properties`**。
 
-### 全量基础组件类型与 Properties 映射全景表
+#### 全量基础组件类型与 Properties 映射全景表
 
-| 基础组件类型 (`type`) | 属性模型 (`properties`) | 核心默认属性与出厂规范（基于工业级项目如 `forestStar` 标杆） | 玩家/策划意图自动识别场景 |
+| 基础组件类型 (`type`) | 属性模型 (`properties`) | 核心默认属性与工业级出厂规范 | 玩家/策划意图自动识别场景 |
 | :--- | :--- | :--- | :--- |
 | **`LIST`** | `ListProperties` | **`autoResizeItem: true`**（默认自动等比铺满）<br>**`lineGap: 0, columnGap: 0`**（默认行列间距为 0）<br>`listLayout: "SingleRow" \| "SingleColumn" \| "FlowHorizontal" \| "FlowVertical" \| "Pagination"`<br>`lineCount: 0, columnCount: 0`（0 为自适应）<br>`defaultItem: ""`（绑定的子项独立页面模板）<br>`overflow: 2 (Scroll), scrollType: 1 (Vertical)`<br>`align: "left", verticalAlign: "top"`<br>`selectionMode: "None" \| "Single" \| "Multiple"` | • 列距/行距调整（如“间距 6px” $\rightarrow$ `columnGap: 6`）<br>• 单屏显示几行/几列（如“可见 3 行” $\rightarrow$ `lineCount: 3`）<br>• 滚动方向与折行（如“单行横排” $\rightarrow$ `SingleRow`）<br>• 子项单页模板绑定（`defaultItem`）<br>• 单选/多选模式切换 |
 | **`BUTTON`** | `ButtonProperties` | `text: ""`（按钮默认文案）<br>`downEffect: 1`（按压视觉反馈：`0: 无, 1: 滤镜变暗, 2: 向心缩放`）<br>`downEffectValue: 0.8f`（缩放系数如 `0.92f`，变暗系数如 `0.8f`）<br>`mode: "Common"`（交互模式：`"Common"` 普通, `"Check"` 勾选, `"Radio"` 单选互斥）<br>`sound: ""`（点击音效名）<br>`isMultiState: false`（是否生成多状态切图） | • 按钮点击缩放/变暗效果<br>• 单选/复选按钮模式<br>• 按钮文案与按键音效指定 |
@@ -233,7 +247,7 @@ Slot 游戏全套 UI 制作清单
 - **游戏标题外框 (`name` / `title`，`IMAGE`)**；
 - **状态播报文本框 (`msgInfo` / `winLineTextField`，`TEXT`)**：居中横跨于转轴上方，富文本格式；
 - **横向多列转轴列表 (`list`，`LIST`)**：
-  - **对齐工业级标杆 (如 `forestStar/GameView.xml`) 的标准属性默认值**：
+  - **工业级标准属性默认值**：
     - **`listLayout: "SingleRow"`**（单行横排多列）
     - **`autoResizeItem: true`**（默认自动等比铺满容器）
     - **`lineGap: 0, columnGap: 0`**（默认行列间距为 0，若有具体视觉留白需求则动态调整 `columnGap`）
@@ -243,11 +257,11 @@ Slot 游戏全套 UI 制作清单
     - **`defaultItem: "SlotListItem"`**（必须绑定单列独立页面模板！）
 - **矢量连线画布 (`linePanel`，`VIEW`，设置 `targetPageId: "LineGraphics"`)**：挂载于转轴列表正上方。
 
-> 📌 **【转轴纯净性与活动挂件解耦铁律】**：`SlotGameView` **专职且仅能包含滚轴列表 `list`、连线层 `linePanel` 与状态播报文本**。类似 `bonusProgress`、活动礼盒、奖池宝箱等玩法挂件，严禁塞入 `SlotGameView` 中混装，必须按照工业级标准剥离为独立的 `JackpotView` 或活动组件，直接挂载在主场景 `Scene / Main` 的视口空白边缘！
+> 📌 **【转轴职责单一边界】**：`SlotGameView` 专职承载滚轴列表 `list`、连线层 `linePanel` 与状态播报文本；`bonusProgress`、活动礼盒、奖池宝箱等玩法挂件按独立职责剥离为 `JackpotView` 或独立活动组件，直接挂载于主场景 `Scene / Main` 的视口空白边缘。
 
 ### 2. 单列垂直滚动模板标准属性规范 (`SlotListItem`)
 - **内部垂直滚动列表 (`list`，`LIST`)**：
-  - **对齐工业级标杆 (如 `forestStar/SlotListItem.xml`) 的标准属性默认值**：
+  - **工业级标准属性默认值**：
     - **`listLayout: "SingleColumn"`**（单列垂直排布）
     - **`autoResizeItem: true`**（默认子项自动铺满列宽）
     - **`lineGap: 0, columnGap: 0`**（默认子项紧密贴合）
@@ -266,8 +280,8 @@ Slot 游戏全套 UI 制作清单
 ## 九、 悬浮奖池体系规范 (`JackpotView` / `BonusBtn`)
 
 ### 1. 视口排布与人机工程学
-- **排布特征**：**必须定位于转轴外部的界面空白区域，靠边悬浮（如右上角或左上角）**；
-- **防遮挡原则**：绝对不能遮挡核心滚轴主矩阵与顶栏状态文本，形成呼吸式边缘悬浮。
+- **排布特征**：定位于转轴外部的界面空白安全区（如右上角或左上角）；
+- **安全区契约**：与核心滚轴主矩阵及顶栏状态文本保持清晰无重叠的呼吸间距，形成边缘悬浮布局。
 
 ### 2. 页面结构规范与动效 (`JackpotView`)
 内部包含奖池入口按钮 **`BonusBtn`**（`BUTTON`）：
@@ -345,7 +359,15 @@ Slot 游戏全套 UI 制作清单
      - 挂载 `game: VIEW`（`targetPageId: "SlotGameView"`，核心区域居中对齐）；
      - 挂载 `bottom: VIEW`（`targetPageId: "BottomView"`，通栏底置对齐）；
      - 挂载 `jackpot: VIEW`（`targetPageId: "JackpotView"`，定位在转轴外部空白处靠边悬浮）；
-6. **第六步（原子持久化与健康诊断）**：
+6. **第六步（列表预览数据与临时辅助页面清理、持久化与健康诊断）**：
+   - 复用组件（`SlotItem`、`SlotListItem`、`StakeView` 等）全工程仅保留 **1 份唯一模板页面**；需要多图标/多文案静态预览效果时，优先通过 `LIST` 的 `listItems` 列表数据填入各行 `icon` / `title` 实现画布与截图静态展开；
+   - 若为了特定页面效果截图而临时创建了辅助预览页面，**截图完成后必须立即调用 `edit_view_layout(mode="DELETE_PAGE", viewName="...")` 彻底删除，严禁将临时页面残留在工程内**；
    - 立即调用 `save_project` 执行磁盘原子落盘；
    - 调用 `diagnose_view_data` 进行全工程数据完整性断言，确保 `isHealthy == true` 且 0 孤儿节点/0 悬空引用；
    - 按需调用 `compose_page_screenshot` 渲染主场景与关键子视图截图进行最终视觉复核。
+
+---
+
+## 4. 架构物理红线 (Physical Invariants)
+
+- 任何涉及删除既有工程页面、清空资产库或未授权覆盖用户既有自定义布局的操作，必须经用户显式确认或通过破坏性二次确认弹窗放行后方可执行。

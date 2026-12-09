@@ -98,6 +98,14 @@ class GetTemplateTool(
         }
 
         onProgress?.invoke(1.0f, "工程全量结构读取就绪")
-        return ToolResult.text(looseJson.encodeToString(template))
+        val fullResult = buildJsonObject {
+            put("projectId", template.projectId)
+            put("studioPages", looseJson.encodeToJsonElement(template.studioPages))
+            put("studioViewFolders", looseJson.encodeToJsonElement(template.studioViewFolders))
+            put("createdAt", template.createdAt)
+            put("updatedAt", template.updatedAt)
+            if (template.gameProjectPath != null) put("gameProjectPath", template.gameProjectPath)
+        }
+        return ToolResult.text(fullResult.toString())
     }
 }

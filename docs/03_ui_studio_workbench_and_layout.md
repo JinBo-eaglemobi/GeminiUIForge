@@ -2,7 +2,7 @@
 
 > **模块归属**：`AppScreen.UI_STUDIO`（UI Studio 独立工作台）  
 > **文档定位**：素材驱动排版、三栏响应式工作台、多视图多标签独立视口、图元编排与属性检查体系  
-> **快速跳转**：[返回总览目录](README.md) · [上一章：01 工程大厅与项目管理体系](01_工程大厅与项目管理体系.md) · [下一章：04 切片图集导入与透明图智能去背校对系统](04_切片图集导入与透明图智能去背校对系统.md)
+> **快速跳转**：[返回总览目录](README.md) · [上一章：02 外部文件只读隔离沙盒预览系统](02_external_sandbox_preview.md) · [下一章：04 切片图集导入与透明图智能去背校对系统](04_sprite_sheet_import_and_matting.md)
 
 ---
 
@@ -166,7 +166,7 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
 ### 8. 悬浮式 AI 架构师协同入口
 - 画布右下角常驻悬浮轻量级 AI 对话胶囊，一键唤起 `UIProjectAiStudioDialog` 项目级 AI 架构师；
 - 架构师具备完整感知当前视口图元树、素材库清单与排版状态的能力，支持自然语言分发排版指令；
-- **生图执行引擎合一**：架构师对话中无论选择普通对话模型（Function Calling）还是生图专属模型（生图轮直调），生图执行统一经 `generate_image` 工具管道（重试/抠图/素材库归档齐备）；模型菜单保持自由选择不变，详见[06 AI多模态生成与智能体对话系统](06_AI多模态生成与智能体对话系统.md)；
+- **生图执行引擎合一**：架构师对话中无论选择普通对话模型（Function Calling）还是生图专属模型（生图轮直调），生图执行统一经 `generate_image` 工具管道（重试/抠图/素材库归档齐备）；模型菜单保持自由选择不变，详见[06 AI多模态生成与智能体对话系统](06_ai_multimodal_and_agent_chat.md)；
 - **同尺寸重生链路**：选中画布图元后以文案要求“换风格重生”，架构师可经 `get_runtime_status` 查询选中图元精确 bounds → `generate_image(targetWidth/targetHeight)` 以像素级同尺寸生成 → `patch_view_elements` 原位替换素材绑定。
 
 ### 9. 全局统一顶部专业工具栏 (`AppTopBar` + `UIStudioTopBarItems`)
@@ -233,17 +233,17 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
 └───────────────────────────┘                     └─────────────────────────────┘
 ```
 
-1. **与切片导入校对弹窗联动**：外部导入 SpriteSheet 图集后，自动进入[04 切片图集导入与透明图智能去背校对系统](04_切片图集导入与透明图智能去背校对系统.md)的校对界面，完成去背与吸附后批量入库并展现在 AssetPanel；
-2. **与磁盘物理文件实时双向同步**：任何素材文件的重命名、文件夹归类或删除，秒级同步更新磁盘物理文件与 JSON 元数据，详见[05 素材资产管理与磁盘物理双向同步系统](05_素材资产管理与磁盘物理双向同步系统.md)；
-3. **与项目级 AI 对话中枢联动**：常驻悬浮入口一键唤起架构师，详见[06 AI多模态生成与智能体对话系统](06_AI多模态生成与智能体对话系统.md)，生成的切片排版方案在气泡中以常驻操作胶囊呈现，仅在用户主动点击「应用排版方案到画布」时才弹出确认弹窗，彻底杜绝会话结束或生图完毕时的突兀强弹窗打断；
-4. **与游戏工程转译管线联动**：完成界面切片排版后，通过[07 游戏工程管线与转译导出系统](07_游戏工程管线与转译导出系统.md)一键导出为 FGUI 布局与 HTML 预览。
+1. **与切片导入校对弹窗联动**：外部导入 SpriteSheet 图集后，自动进入[04 切片图集导入与透明图智能去背校对系统](04_sprite_sheet_import_and_matting.md)的校对界面，完成去背与吸附后批量入库并展现在 AssetPanel；
+2. **与磁盘物理文件实时双向同步**：任何素材文件的重命名、文件夹归类或删除，秒级同步更新磁盘物理文件与 JSON 元数据，详见[05 素材资产管理与磁盘物理双向同步系统](05_asset_library_and_disk_sync.md)；
+3. **与项目级 AI 对话中枢联动**：常驻悬浮入口一键唤起架构师，详见[06 AI多模态生成与智能体对话系统](06_ai_multimodal_and_agent_chat.md)，生成的切片排版方案在气泡中以常驻操作胶囊呈现，仅在用户主动点击「应用排版方案到画布」时才弹出确认弹窗，彻底杜绝会话结束或生图完毕时的突兀强弹窗打断；
+4. **与游戏工程转译管线联动**：完成界面切片排版后，通过[07 游戏工程管线与转译导出系统](07_game_project_pipeline_and_export.md)一键导出为 FGUI 布局与 HTML 预览。
 
 ---
 
 ## 四、 行业业务规则与安全红线
 
 1. **【素材唯一主键 Hash 守恒】**：素材切片在整个工作台内以内容 SHA-256 Hash 为唯一不可变标识，杜绝同名重命名引发的资产错乱；
-2. **【分割线手势保活铁律】**：严禁在业务界面裸调手势，必须统一复用[08 全局设计系统与通用基础组件规范](08_全局设计系统与通用基础组件规范.md)中的标准 Splitter 组件，确保拖拽停止时 100% 释放拖拽状态；
+2. **【分割线手势保活铁律】**：严禁在业务界面裸调手势，必须统一复用[08 全局设计系统与通用基础组件规范](08_design_system_and_ui_components.md)中的标准 Splitter 组件，确保拖拽停止时 100% 释放拖拽状态；
 3. **【视口状态无损切换与脏状态隔离】**：多标签页切换或退出进入容器视口时，原视口的缩放比例与平移偏移行程必须无损保留；视口平移/缩放仅写入 `viewport_cache.json`，严禁污染 `dirtyPageIds` 误标页面未保存状态；
 4. **【排版应用显式授权触发红线】**：AI 生成的排版方案严禁在对话流式结束或生图工具收口时自动向画布中央强推全屏模态弹窗，必须严格遵循“气泡常驻操作胶囊 + 用户主动点击按需唤起确认”的无感原则，保障用户视觉审阅与排版探索的绝对掌控权；
 5. **【全平级页面与多重引用实例架构红线】**：UI Studio 内部所有页面（`UIStudioPage`）地位完全平级，无任何硬编码的“谁是谁的子页面”层级从属。页面间通过组件实例的 `targetPageId` 进行单向或多重随意引用；源页面修改时自动跨页面将内部元素镜像同步到所有引用实例中，而在宿主页面调整实例坐标与宽高仅影响其实例外观，确保任意组件可在全项目多页面中自由复用；
@@ -268,23 +268,18 @@ UI Studio 独立工作台是 UI Forge 针对现代游戏 UI 切片资产拼合�
     - **页面引用实例智能自动路由与零反向污染**：在执行 `ADD` 增量补丁时，若目标父节点（`parentBlockId`）为页面引用组件（`targetPageId != null`），系统严禁将其直接追加到当前宿主页面的 children 中，而是智能拦截并自动路由重定向追加至对应的目标独立子页面（`targetSubPage`）顶层；同时在任何子页面更新或保存时，**绝对禁止调用 `syncReferencedPageRecursively` 将子页面的图元反向复制塞回宿主引用节点的 `children` 中**；当外部通过 `REPLACE_PAGE` 重建页面、或通过 `PATCH` (`op = "UPDATE"`) 显式传入 `children: []` / 绑定 `targetPageId` 清理了该节点的 `children` 时，其 `children` 彻底清空为 `emptyList()` 并落盘，不再保存任何历史 `children`（而对于未经外部触碰处理的历史本地文件节点，仍原样保留磁盘原有的 `children` 供后续新建页面提取）；
     - **纯容器/引用节点免误绑与切片槽位内切等比适配 (Contain Fit)**：`autoFitAssetsToSlots` 严格跳过 `isPureContainer == true` 与 `targetPageId != null` 的节点，杜绝容器被自动绑上贴图或篡改尺寸；当绑定切片的图元顯式指定了槽位框 `[x, y, w, h]` 且与切片原生宽高比存在偏差（$> 5\%$）时，采用框内等比内切居中（`scale = minOf(w / assetW, h / assetH)`），确保切片既保持原生纵横比不变形，又绝不超出或撑破父容器底边。
 
-11. **【游戏项目独立保存目录与防缓存污染红线】**：游戏项目的源码、依赖库与运行编译产物必须保存在用户显式指定的外部独立物理目录中，**绝对严禁**存放在程序自身私有缓存目录（如 `~/.uiforge/templates/...`）下，从底层杜绝因程序缓存清理导致用户代码被误删的严重隐患；
-12. **【专属配置文件单一事实源红线 (forge-game.json)】**：未包含有效专属识别配置文件 `forge-game.json` 的目录，系统坚决不认定为有效游戏工程；运行预览时若项目已激活则直接浏览器极速拉起，未激活则强制弹出向导弹窗完成环境就绪、脚手架写入与完整构建流水线校验；
-13. **【纯代码 UIFactory 界面导出与切片物理同步红线】**：
-    - **规范化纯代码构建**：游戏端 UI 一律严格遵循《纯代码创建UI规则 (UIFactory)》标准规范，通过 `tsCore.UIFactory` 配置化工厂驱动纯代码 FGUI 界面（严禁使用 Laya 原生对象）。UI Studio 当前视图自动转换为 `game/src/ui/layoutConfig.ts`（包含 icon、panel、尺寸、坐标、不透明度与层级树），并在主类 `game/src/Main.ts` 中通过 `UIFactory.createPanel(layoutConfig, width, height)` 纯代码构建并挂载至 `fgui.GRoot.inst`；
-    - **切片素材原子物理同步**：每次导出时，系统自动扫描当前视图引用的全部素材切片，并将其从程序数据目录（`~/.uiforge/templates/{projectName}/assets/...`）物理同步拷贝至游戏工程的静态资源目录（`build/res/gameui/<fileName>`）；全局统一配置 `tsCore.UIFactory.resBasePath = "res/gameui/"`，实现切片相对路径的无缝静态寻址与加载；
-    - **GM 动态脚本批加载流水线与 Google Analytics 脱敏**：静态脚手架（`build/index.html` 与 `build/index.js`）完全对齐 GM 商业工程的动态分批脚本加载流水线，统一引入 `common.min.js` 及其类型定义 `common.d.ts`，彻底剥离第三方谷歌统计（Google Analytics）逻辑，确保单机纯净、秒级启动并在本地 `http://localhost:1234/` 端口实现 100% 视觉无损预览。
-14. **【纯代码组件按 Type 严格分发与按钮点击变暗特效红线】**：
-    - **严格 Type 单一事实源分发**：系统将 UI Studio 图元树转换为 `layoutConfig.ts` 时，**必须 100% 严格依据图元自身的强类型字段 `block.type`（`UIBlockType`）决定导出组件类型，绝对禁止依据图元名称（如包含 btn/button）进行任何模糊猜测**；
-    - **按钮默认点击变暗特效**：凡 `block.type == UIBlockType.BUTTON` 的组件，导出为 UIFactory 的 `type: "button"`（对应 `fgui.GButton`），并**默认且强制注入点击变暗特效**（`downEffect: 1, downEffectValue: 0.8`）；若按钮自身绑定切片资产，自动将其作为内部 `icon` 元件填充至 `elements` 中（若有子图元则一并嵌套）；当鼠标点击该按钮时，子元件亮度自动降为 80% 产生自然的点击变暗视觉反馈，松开时平滑恢复。
-15. **【页面扁平化架构契约、官方复合组件白名单与 Root-Only 导出透传红线 (Flat Page Hierarchy & Root-Only Export)】**：
+11. **【页面扁平化架构契约、官方复合组件白名单与 Root-Only 导出透传红线 (Flat Page Hierarchy & Root-Only Export)】**：
     - **规范 S1 页面扁平化与界面级复合单元外连引用**：单页面（`UIStudioPage`）内所有图元必须直接平铺于根级 `blocks`；界面级复合单元（如 `lineStake`、`settlementArea`）必须拆分为独立页面文件（`pages/{id}.json`），并在宿主页面中以 `type=COMPONENT + targetPageId` 引用实例存在；无引用的普通 `COMPONENT` 严禁携带 `children`（违规将触发 `INLINE_PAGE_NESTED` 阻断诊断与横幅警示）；
     - **规范 S2 官方复合组件白名单与契约子节点约束**：仅官方复合组件（`BUTTON`、`PROGRESS_BAR`、`SLIDER`、`SCROLL_BAR`）允许携带子节点，且子节点必须为叶子图元；受限类型的子节点命名受严格契约集合约束（`PROGRESS_BAR` 仅限 `bar/bar_v/title`；`SLIDER` 仅限 `bar/bar_v/grip/title`；`SCROLL_BAR` 仅限 `grip/bar/arrow1/arrow2/title`；`BUTTON` 允许自由命名叶子装饰槽，上限 8 个）；
     - **规范 S2-1 LIST 预置 item 特权与引用解耦**：`LIST` 具备定制数据功能，其携带 `children` 的合法性与 `targetPageId` 完全解耦——无论 `LIST` 是否引用了其它页面，均允许携带 `children` 预置 item 数据；item 可为叶子图元、`targetPageId` 引用实例、或内联定制容器（如 `CouponItem`，此为 S1 红线的唯一合法豁免位）；但内联定制 item 自身的 children（孙层）必须全部为叶子或引用实例，**孙层封死**，严禁在 item 内部再嵌套界面级复合单元；
     - **规范 S3 控制器与动效 Root-Only 声明与导出原样透传**：页面状态机控制器（`controllers`）与补间动效（`transitions`）必须且只能在单页面根节点（`UIStudioPage`）声明，图元层严禁携带；数据模型以 `List<JsonObject>` 原样保真存储（对齐 UIFactory 规范 §4.1 与 §4.3 全系 10 大 Gears 契约）；在通过 `GameUiExportService` 导出 `layoutConfig.ts` 时，页面根级的 `controllers` 与 `transitions` 100% 原样透传输出至 Root panel 节点，实现零损耗纯代码编译闭环；
     - **数据完整性常驻诊断与迭代收敛一键修复**：画布顶部横幅（`UIStudioDataIntegrityBanner`）实时对工程全量页面执行契约扫描；检测到 `INLINE_PAGE_NESTED` 时动态呈现「一键修复」按钮，经用户弹窗二次确认后，通过 `StudioNestingRepairService` 迭代收敛拆分，利用图元局部相对坐标天然无损的几何优势自动生成独立页面并建立引用，全程支持 `Ctrl+Z` 整体撤销。
+12. **【列表属性对齐、删除项宽高、编辑列表数据与 `DELETE_PAGE` 清理红线】**：
+    - **标签亮度统一与删除冗余项宽高**：`NumberOutlinedTextField` 内嵌 `prefixTag` 统一采用 `MaterialTheme.colorScheme.onSurfaceVariant`，与主标签保持一致亮度；彻底删除 `ListProperties` 的 `itemWidth`、`itemHeight` 及属性面板对应输入框。
+    - **全量列表高级属性与编辑列表数据**：`ListProperties` 补齐 `childrenRenderOrder`（`Ascent` / `Descent` / `Arch` + `apexIndex`）、`selectionController`、`pageController`、`margin`（`top,bottom,left,right`）、`treeView` 与 `listItems: List<ListItemData>`；属性面板提供「编辑列表数据」弹窗（`ListDataEditorDialog`），画布实时渲染（`UIStudioCanvasArea`）与离屏截图（`CanvasScreenshotService`）统一通过 `ListPreviewExpander` 内存级展开 `listItems` 多实例静态预览（支持按 `icon`、`title` 覆写子项），零篡改模板页。
+    - **AI 临时页面清理能力**：`edit_view_layout` 新增 `DELETE_PAGE` 操作模式，允许并约束 AI 在为特定截图效果创建临时辅助页面后立即删除清理，严禁残留于工程目录。
 
 ---
 
-> **导航**：[返回总览目录](README.md) · [上一章：01 工程大厅与项目管理体系](01_工程大厅与项目管理体系.md) · [下一章：04 切片图集导入与透明图智能去背校对系统](04_切片图集导入与透明图智能去背校对系统.md)
+> **导航**：[返回总览目录](README.md) · [上一章：02 外部文件只读隔离沙盒预览系统](02_external_sandbox_preview.md) · [下一章：04 切片图集导入与透明图智能去背校对系统](04_sprite_sheet_import_and_matting.md)
 

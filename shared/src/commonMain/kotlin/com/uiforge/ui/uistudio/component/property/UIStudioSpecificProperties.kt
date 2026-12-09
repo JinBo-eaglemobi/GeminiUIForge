@@ -30,8 +30,12 @@ fun UIStudioSpecificProperties(
     block: UIStudioBlock,
     onPropertiesChanged: (BlockProperties) -> Unit,
     availablePages: List<String> = emptyList(),
+    availableControllers: List<String> = emptyList(),
+    availableAssetPaths: List<String> = emptyList(),
     draggedPageId: String? = null,
+    draggedAssetHash: String? = null,
     dragCursorPosition: androidx.compose.ui.geometry.Offset? = null,
+    onOpenEditListData: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val spacing = LocalAppSpacing.current
@@ -50,8 +54,12 @@ fun UIStudioSpecificProperties(
                         properties = listProps,
                         onPropertiesChanged = onPropertiesChanged,
                         availablePages = availablePages,
+                        availableControllers = availableControllers,
+                        availableAssetPaths = availableAssetPaths,
                         draggedPageId = draggedPageId,
-                        dragCursorPosition = dragCursorPosition
+                        draggedAssetHash = draggedAssetHash,
+                        dragCursorPosition = dragCursorPosition,
+                        onOpenEditListData = onOpenEditListData
                     )
                 }
 

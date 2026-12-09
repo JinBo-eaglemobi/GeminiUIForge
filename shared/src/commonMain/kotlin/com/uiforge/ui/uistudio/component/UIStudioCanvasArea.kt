@@ -985,7 +985,38 @@ private fun collectRenderableBlocks(
         )
 
         val targetId = b.targetPageId
-        if (!targetId.isNullOrBlank()) {
+        val listProps = b.properties as? BlockProperties.ListProperties
+        if (b.type == UIBlockType.LIST && listProps != null && listProps.listItems.isNotEmpty()) {
+            val placements = com.uiforge.service.canvas.ListPreviewExpander.computePlacements(
+                listBlock = b,
+                listProps = listProps,
+                availablePages = availablePages,
+                visitedPageIds = visitedPageIds
+            )
+            for (placement in placements) {
+                val previewBlocks = com.uiforge.service.canvas.ListPreviewExpander.applyItemDataToBlocks(
+                    blocks = placement.page.blocks,
+                    page = placement.page,
+                    targetWidth = placement.targetWidth,
+                    targetHeight = placement.targetHeight,
+                    itemData = placement.itemData
+                )
+                result.addAll(
+                    collectRenderableBlocks(
+                        blocks = previewBlocks,
+                        availablePages = availablePages,
+                        parentOffsetX = absLeft + placement.relLeft,
+                        parentOffsetY = absTop + placement.relTop,
+                        parentLocked = currentLocked,
+                        parentVisible = currentVisible,
+                        parentOpacity = currentCumulativeOpacity,
+                        currentRootBlockId = effectiveRootId,
+                        visitedPageIds = visitedPageIds + placement.page.id,
+                        isReferenceScope = true
+                    )
+                )
+            }
+        } else if (!targetId.isNullOrBlank()) {
             val refPage = availablePages.find { it.id == targetId }
             if (refPage != null && !visitedPageIds.contains(targetId)) {
                 result.addAll(

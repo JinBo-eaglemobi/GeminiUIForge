@@ -1096,4 +1096,43 @@
     <!-- AI 脚本执行授权 -->
     <string name="settings_allow_ai_script_auto_exec_title">允许 AI 免确认执行本地脚本</string>
     <string name="settings_allow_ai_script_auto_exec_desc">开启后，AI 调用 execute_script 工具将直接运行本地 Python / Node.js / Shell 脚本，不再每次弹出确认框（默认关闭）。</string>
+
+    <!-- 列表属性与列表数据编辑器 -->
+    <string name="list_prop_render_order">渲染顺序</string>
+    <string name="list_prop_render_order_asc">升序 (Ascent)</string>
+    <string name="list_prop_render_order_desc">降序 (Descent)</string>
+    <string name="list_prop_render_order_arch">拱形 (Arch)</string>
+    <string name="list_prop_apex_index_tip">拱形渲染顶峰索引（从 0 开始）</string>
+    <string name="list_prop_sel_controller">选择控制</string>
+    <string name="list_prop_page_controller">分页控制</string>
+    <string name="list_prop_controller_none">(无)</string>
+    <string name="list_prop_margin">边缘</string>
+    <string name="list_prop_margin_tip">列表四边内边距，格式：上,下,左,右（如 0,0,0,0）</string>
+    <string name="list_prop_tree_view">树视图</string>
+    <string name="list_prop_tree_view_active">激活</string>
+    <string name="list_prop_tree_view_tip">启用列表的树状层级缩进与折叠视图</string>
+    <string name="list_prop_edit_data_btn">编辑列表数据</string>
+    <string name="list_prop_edit_data_count">编辑列表数据 (%1$d)</string>
+    <string name="list_data_editor_title">编辑列表数据</string>
+    <string name="list_data_editor_subtitle">配置列表的初始静态数据条目，无需创建大量重复子页面即可直接预览。</string>
+    <string name="list_data_editor_add_row">添加行</string>
+    <string name="list_data_editor_add_multiple">批量添加</string>
+    <string name="list_data_editor_clear_all">清空全部</string>
+    <string name="list_data_editor_empty">暂无列表数据，点击“添加行”即可配置静态预览条目。</string>
+    <string name="list_data_col_url">资源 (url)</string>
+    <string name="list_data_col_title">标题 (title)</string>
+    <string name="list_data_col_icon">图标/素材 (icon)</string>
+    <string name="list_data_col_name">名称 (name)</string>
+    <string name="list_data_col_selected_title">选中时标题</string>
+    <string name="list_data_col_selected_icon">选中时图标</string>
+    <string name="list_data_inspector_title">列表项目检查器</string>
+    <string name="list_data_inspector_tip">在左侧选中一行即可在此编辑详细项目属性。</string>
+    <string name="list_data_url_default">(默认项资源)</string>
+    <string name="list_data_pick_asset_tip">从工程素材库选择图片</string>
+    <string name="list_data_move_up_tip">上移此行</string>
+    <string name="list_data_move_down_tip">下移此行</string>
+    <string name="list_data_delete_tip">删除行</string>
+    <string name="list_data_confirm">保存</string>
+    <string name="list_data_apply">应用</string>
+    <string name="list_data_cancel">取消</string>
 </resources>

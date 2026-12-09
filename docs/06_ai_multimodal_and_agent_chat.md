@@ -2,7 +2,7 @@
 
 > **模块归属**：AI 生成服务、`CommonChatStudioDialog` 与 `UIProjectAiStudioDialog`  
 > **文档定位**：视觉多模态生图、项目级 AI 架构师对话、四层协议载荷解耦与通信自愈审计  
-> **快速跳转**：[返回总览目录](README.md) · [上一章：05 素材资产管理与磁盘物理双向同步系统](05_素材资产管理与磁盘物理双向同步系统.md) · [下一章：07 游戏工程管线与转译导出系统](07_游戏工程管线与转译导出系统.md)
+> **快速跳转**：[返回总览目录](README.md) · [上一章：05 素材资产管理与磁盘物理双向同步系统](05_asset_library_and_disk_sync.md) · [下一章：07 游戏工程管线与转译导出系统](07_game_project_pipeline_and_export.md)
 
 ---
 
@@ -50,7 +50,7 @@ AI 体系是 UI Forge 的智能大脑与核心生产力引擎。系统聚焦**�
   - 动态从 `AiModelRegistry`（外置缓存 `models/ai_models.json` + 内置 `files/default_ai_models.json`）/ `AiModelResolver` 读取最新可用模型矩阵及外置 `defaults` 默认角色配置（源码中不预置任何具体模型 ID），支持设置页与对话菜单手动在线更新（刷新时保留既有 `defaults` 配置）；
   - 集成思考等级调节器，按需调节思考深度（Low、Medium、High）。
 
-### 4. 四层协议载荷解耦架构规范 (Four-Tier Payload Decoupling)
+### 2. 四层协议载荷解耦架构规范 (Four-Tier Payload Decoupling)
 系统与大语言模型通信严格遵循工业级四层物理载荷解耦：
 1. **纯净静态系统指令 (Pure Static System Instruction)**：
    - `systemInstruction` 专职且仅承载智能体元身份定位与安全准则；
@@ -66,7 +66,7 @@ AI 体系是 UI Forge 的智能大脑与核心生产力引擎。系统聚焦**�
    - 默认下发精炼核心工具（`CORE_TOOL_NAMES`），并专属配备素材资产清单查询工具 **`list_assets`** 与批量素材详情提取工具 **`get_assets`**，支持大模型在规划布局或发现引用失效时，全景获取库内切片清单与 Hash，并通过 `assetHashes: Array<String>` 批量提取素材真实规格、语义角色与可选的 Base64 图像，彻底打通“清单检索 -> Hash定位 -> 排版装配”的完整闭环链路；
    - **跨通道人机问询与交互工具常驻暴露与宿主窗口工具隔离**：问询与通知工具（`ask_user_question`、`ask_user_choice`、`ask_user_confirmation`、`notify_user`）统一定位于 `service.tool.shared` 共享包并在 `AiToolRegistry` 注册；其中核心问询工具 **`ask_user_question`** 与即时通知 **`notify_user`** 纳入 `ToolExposurePolicy.CORE_TOOL_NAMES` 常驻下发给大模型，确保大模型在提呈界面方案、收集修改意见或执行重大操作前，主动分发结构化单选/多选卡片弹窗，杜绝退化为纯文本问答；同时 `AiToolRegistry` 与 `AiToolExecutionDispatcher` 严格隔离外部 MCP 专用的宿主窗口 UI 自动化工具（`get_semantic_tree`、`click_ui_node`、`set_ui_input_text`、`get_ui_roadmap`），防止内置排版 AI 越权调用宿主窗口树，且 `ComposeAccessibilityGateway` 自动剪除聊天消息 Markdown 正文内容树与离屏零尺寸节点。
 
-### 5. 通信报文审计与本地缓存自愈机制
+### 3. 通信报文审计与本地缓存自愈机制
 - **标准化磁盘分级存储**：
   - 生成图片落盘：`~/.uiforge/templates/{projectName}/assets/{blockId}/`；
   - 原始通信完整报文：`~/.uiforge/sessions/{safeScope}/{sessionId}/traffic/`；
@@ -76,7 +76,7 @@ AI 体系是 UI Forge 的智能大脑与核心生产力引擎。系统聚焦**�
 - **自动再次缓存与自愈恢复**：
   - 当本地磁盘的生成图片被意外删除或转移时，用户在历史会话中点击「应用」，系统自动回溯读取对应轮次的 `RESP.json` 完整通信报文，重新解码提取 Base64 图片数据并无感重新写回磁盘，实现绝对的高可用闭环。
 
-### 6. Interactions API 云端全生命周期管控与过期自愈重锚定机制
+### 4. Interactions API 云端全生命周期管控与过期自愈重锚定机制
 - **云端状态物理销毁闭环 (DELETE /v1beta/interactions/{id})**：
   - **单轮撤销回退**：当用户删除单条模型消息（`deleteChatMessage`）时，系统自动提取该轮次绑定的 `interactionId`，在后台异步分发调用 Google 官方 DELETE 接口注销云端节点；同时自动将会话的 `latestInteractionId` 精确回退至剩余有效历史消息中的最后一条节点 ID 并原子持久化；
   - **全会话物理注销**：当用户清空当前会话（`clearCurrentChatSessionMessages`）或删除完整会话（`deleteChatSession`）时，系统不仅清理本地磁盘文件，还自动遍历提取会话生命周期内全部关联的 `interactionId` 集合，在后台多协程并发调用注销接口彻底销毁云端资源，杜绝云端幽灵节点残留；
@@ -85,7 +85,7 @@ AI 体系是 UI Forge 的智能大脑与核心生产力引擎。系统聚焦**�
   - 系统采用零时延乐观推进策略（杜绝前置 GET 探测增加网络往返延迟），在多轮对话首轮与重新生成时，若捕获到云端 Interaction 出现 404、`expired`、`not_found`、或 `interaction does not exist` 时，底层自动将本地保存的历史消息序列化转换为标准化的 `<conversation_history>` 容器无缝拼装至当前提示词头部，自动重置 `previousInteractionId = null` 并发起无缝重试；
   - 自愈重试成功后，系统自动提取生成的新 `interactionId` 重新锚定为会话主键并持久化落盘，确保用户在经历长期会话间隔后完全无感知、零报错、零断流。
 
-### 7. 异步生图任务中枢与结果就地内联呈现机制
+### 5. 异步生图任务中枢与结果就地内联呈现机制
 - **秒级异步提交与任务句柄**：
   - `generate_image` 改造为秒级异步提交机制，入参校验通过后立即返回唯一的 `jobId` 与后台执行状态，彻底消除大模型与网络客户端的长耗时等待阻塞；
 - **状态轮询工具与四阶生命周期**：
@@ -121,9 +121,9 @@ AI 体系是 UI Forge 的智能大脑与核心生产力引擎。系统聚焦**�
                        └─────────────────────────────┘└─────────────────────────────┘└─────────────────────────────┘
 ```
 
-1. **与 UI Studio 独立工作台联动**：常驻悬浮架构师感知视口切片树并执行自然语言排版协同，详见[03 UI Studio独立工作台与切片排版系统](03_UI_Studio独立工作台与切片排版系统.md)；
-2. **与统一工具域中枢联动**：AI Function Calling 工具库与外部 MCP 服务共用架构契约，详见[09 三网协同调试与MCP服务中枢](09_三网协同调试与MCP服务中枢.md)；
-3. **与全局基础设计组件联动**：对话弹窗与浮层严格遵循[08 全局设计系统与通用基础组件规范](08_全局设计系统与通用基础组件规范.md)组件复用红线。
+1. **与 UI Studio 独立工作台联动**：常驻悬浮架构师感知视口切片树并执行自然语言排版协同，详见[03 UI Studio独立工作台与切片排版系统](03_ui_studio_workbench_and_layout.md)；
+2. **与统一工具域中枢联动**：AI Function Calling 工具库与外部 MCP 服务共用架构契约，详见[09 三网协同调试与MCP服务中枢](09_mcp_debugging_and_hot_reload.md)；
+3. **与全局基础设计组件联动**：对话弹窗与浮层严格遵循[08 全局设计系统与通用基础组件规范](08_design_system_and_ui_components.md)组件复用红线。
 
 ---
 
@@ -137,7 +137,7 @@ AI 体系是 UI Forge 的智能大脑与核心生产力引擎。系统聚焦**�
    - 气泡组件必须支持直接接入 `streamingText` 流式文本，保证模型在逐字生成阶段即时渲染打字流效果，并在多轮工具执行后等待最终文本时提供平滑微光加载提示；
 5. **【非阻塞防假死】**：AI 生成与多模态推理必须运行在后台异步协程调度器，严禁阻塞 UI 渲染主线程；
 6. **【AI 声明式万能排版与复合流水线规范】**：AI 针对界面的排版与图元微调，强制统一调用工业级万能排版工具（`edit_view_layout`）。工具采用 `operations` 数组流水线机制，统一使用 `elements` 描述图元载荷，支持三大核心模式组合调用：① `REPLACE_PAGE`（整页重构/新建，自适应更新视口宽高）；② `REPLACE_CONTAINER`（指定 `targetId` 目标容器，仅局部替换其子图元，杜绝误杀整页）；③ `PATCH`（声明式精确补丁，按 `op: UPDATE/ADD/REMOVE` 执行局部增删改）；修改后系统自动针对变动页面执行原子落盘与多层引用组件树的跨页面镜像同步，且排版工具执行后系统自动构造 `ToolCallRecord` 向大模型反哺 FunctionResponse，彻底解除工具循环硬中断；
-7. **【异步生图轮询与下游依赖阻断红线】**：`generate_image` 属于秒级提交任务，返回 `jobId` 并不代表生图完成；AI 在调用 `generate_image` 后必须循环调用 `query_image_job(jobId)` 轮询其完成状态；在 `query_image_job` 确凿确认产物就绪（返回 `SUCCESS`）之前，**绝对严禁**执行任何依赖该生图结果的下游联动任务（如界面排版 `edit_view_layout`、节点点击 `click_ui_node`、截图或下发关联操作），确保上下游依赖链条严格守恒闭环。
+7. **【异步生图轮询与下游依赖阻断红线】**：`generate_image` 属于秒级提交任务，返回 `jobId` 并不代表生图完成；AI 在调用 `generate_image` 后必须循环调用 `query_image_job(jobId)` 轮询其完成状态；在 `query_image_job` 确凿确认产物就绪（返回 `SUCCESS`）之前，**绝对严禁**执行任何依赖该生图结果的下游联动任务（如界面排版 `edit_view_layout`、截图 `capture_ui_snapshot` 或下发关联操作），确保上下游依赖链条严格守恒闭环。
 8. **【界面修改后原子持久化与保存闭环铁律】**：系统为 AI 核心工具白名单常驻配备 `save_project` 工具；凡是通过 `edit_view_layout` 或其他手段对图元、样式、尺寸进行修改后，系统在底层自动执行全工程（所有变动页面 + `template.json` + `workspace_layout.json`）原子持久化刷盘并清空脏状态（`isDirty = false`），同时约束 AI 必须主动调度 `save_project` 工具闭环确认落盘，杜绝仅在内存留存导致软件关闭时修改丢失。
 9. **【AI 会话异常自动重试与零污染错误自愈铁律】**：
    - 系统为网络瞬态异常（包括 `UnresolvedAddressException`、网络连接超时、SocketTimeout、503 服务过载、429 配额限制等）提供全链路自动退避重试能力；重试次数由设置面板“AI 会话异常自动重试次数”动态管控（出厂默认 10 次，不设人为上限，支持任意非负整数）；
@@ -200,5 +200,5 @@ AI 体系是 UI Forge 的智能大脑与核心生产力引擎。系统聚焦**�
 
 ---
 
-> **导航**：[返回总览目录](README.md) · [上一章：05 素材资产管理与磁盘物理双向同步系统](05_素材资产管理与磁盘物理双向同步系统.md) · [下一章：07 游戏工程管线与转译导出系统](07_游戏工程管线与转译导出系统.md)
+> **导航**：[返回总览目录](README.md) · [上一章：05 素材资产管理与磁盘物理双向同步系统](05_asset_library_and_disk_sync.md) · [下一章：07 游戏工程管线与转译导出系统](07_game_project_pipeline_and_export.md)
 

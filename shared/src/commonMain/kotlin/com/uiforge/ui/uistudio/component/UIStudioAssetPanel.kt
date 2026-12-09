@@ -82,6 +82,7 @@ import com.uiforge.extend.contextMenuClickableAt
 import com.uiforge.extend.rememberClipboardAction
 import com.uiforge.ui.common.VerticalScrollbarAdapter
 import com.uiforge.ui.common.ScrollEdgeNavConfig
+import com.uiforge.ui.component.AppDropdownMenu
 import com.uiforge.ui.component.AppIconButton
 import com.uiforge.ui.component.AppIconButtonTier
 import com.uiforge.ui.component.AppMenu
@@ -440,29 +441,32 @@ fun UIStudioAssetPanel(
                         )
 
                         // 导入三通道菜单：图集切片 / 多选混合文件 / 目录浏览
-                        Box {
-                            FilledTonalButton(
-                                onClick = { showImportMenu = true },
-                                contentPadding = PaddingValues(horizontal = spacing.small, vertical = spacing.inspectorFieldPaddingVertical),
-                                shape = RoundedCornerShape(spacing.inspectorFieldCornerRadius),
-                                modifier = Modifier
-                                    .height(spacing.inspectorFieldHeight)
-                                    .tip("导入外部图集并切片 / 导入图片文件或文件夹")
-                            ) {
-                                Icon(Icons.Default.AddPhotoAlternate, contentDescription = "Import", modifier = Modifier.size(spacing.inspectorInlineIconSize))
-                                Spacer(modifier = Modifier.width(2.dp))
-                                Text("导入", style = dynamicChipStyle)
-                            }
-                            AppMenu(
-                                expanded = showImportMenu,
-                                onDismissRequest = { showImportMenu = false },
-                                tier = AppMenuTier.COMPACT
-                            ) {
+                        AppDropdownMenu(
+                            expanded = showImportMenu,
+                            onDismissRequest = { showImportMenu = false },
+                            matchAnchorWidth = false,
+                            contentWidthDp = 240.dp,
+                            tier = AppMenuTier.COMPACT,
+                            trigger = { _, _ ->
+                                FilledTonalButton(
+                                    onClick = { showImportMenu = true },
+                                    contentPadding = PaddingValues(horizontal = spacing.small, vertical = spacing.inspectorFieldPaddingVertical),
+                                    shape = RoundedCornerShape(spacing.inspectorFieldCornerRadius),
+                                    modifier = Modifier
+                                        .height(spacing.inspectorFieldHeight)
+                                        .tip("导入外部图集并切片 / 导入图片文件或文件夹")
+                                ) {
+                                    Icon(Icons.Default.AddPhotoAlternate, contentDescription = "Import", modifier = Modifier.size(spacing.inspectorInlineIconSize))
+                                    Spacer(modifier = Modifier.width(2.dp))
+                                    Text("导入", style = dynamicChipStyle)
+                                }
+                            },
+                            menuContent = { dismiss ->
                                 AppMenuItemRow(
                                     title = "导入图集切片",
                                     icon = Icons.Default.Collections,
                                     onClick = {
-                                        showImportMenu = false
+                                        dismiss()
                                         viewModel.sliceImport.openImportSheetDialog()
                                     }
                                 )
@@ -470,7 +474,7 @@ fun UIStudioAssetPanel(
                                     title = stringResource(Res.string.uistudio_import_files_mixed),
                                     icon = Icons.Default.AddPhotoAlternate,
                                     onClick = {
-                                        showImportMenu = false
+                                        dismiss()
                                         launchMultiFilePicker()
                                     }
                                 )
@@ -478,12 +482,12 @@ fun UIStudioAssetPanel(
                                     title = stringResource(Res.string.uistudio_import_folder),
                                     icon = Icons.Default.FolderOpen,
                                     onClick = {
-                                        showImportMenu = false
+                                        dismiss()
                                         launchFolderPicker()
                                     }
                                 )
                             }
-                        }
+                        )
                     }
                 }
             }
